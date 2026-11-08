@@ -9,7 +9,10 @@ import {
   ChevronDown,
   ShieldAlert,
   Sun,
-  Moon
+  Moon,
+  Code2,
+  Database,
+  Wrench
 } from 'lucide-react';
 import type { User, Subject } from '../types';
 import { getSubjectMeta } from './SubjectBadge';
@@ -32,6 +35,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onUserLogout
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
   const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
 
@@ -51,7 +55,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </div>
             <div>
               <span className="font-semibold text-slate-100 tracking-tight flex items-center gap-1.5">
-                StudyHub <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">UTS</span>
+                StudyHub <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">TI</span>
               </span>
             </div>
           </Link>
@@ -95,6 +99,50 @@ export const Navbar: React.FC<NavbarProps> = ({
                       </Link>
                     );
                   })}
+                </div>
+              )}
+            </div>
+
+            {/* Universal Tools Dropdown */}
+            <div className="relative">
+              <button
+                onClick={() => setToolsDropdownOpen(!toolsDropdownOpen)}
+                onBlur={() => setTimeout(() => setToolsDropdownOpen(false), 200)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  location.pathname.startsWith('/tools')
+                    ? 'bg-white/[0.06] text-white'
+                    : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+                }`}
+              >
+                <Wrench size={13} />
+                <span>Tools & Sandbox</span>
+                <ChevronDown size={14} />
+              </button>
+
+              {toolsDropdownOpen && (
+                <div className="absolute left-0 mt-2 w-60 rounded-xl bg-[#0e1422] border border-white/10 shadow-2xl p-2 z-50 space-y-1">
+                  <Link
+                    to="/tools/php"
+                    onClick={() => setToolsDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/[0.04] hover:text-white transition-colors"
+                  >
+                    <Code2 size={15} className="text-emerald-400" />
+                    <div>
+                      <div className="font-medium text-slate-200">PHP Training</div>
+                      <div className="text-[10px] text-slate-400">Editor kode interaktif & runner</div>
+                    </div>
+                  </Link>
+                  <Link
+                    to="/tools/sql"
+                    onClick={() => setToolsDropdownOpen(false)}
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs text-slate-300 hover:bg-white/[0.04] hover:text-white transition-colors"
+                  >
+                    <Database size={15} className="text-cyan-400" />
+                    <div>
+                      <div className="font-medium text-slate-200">SQL Database Sandbox</div>
+                      <div className="text-[10px] text-slate-400">Query runner & skema restoran</div>
+                    </div>
+                  </Link>
                 </div>
               )}
             </div>

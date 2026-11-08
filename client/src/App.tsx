@@ -7,6 +7,7 @@ import { HomePage } from './pages/HomePage';
 import { SubjectPage } from './pages/SubjectPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AdminPage } from './pages/AdminPage';
+import { ToolPage } from './pages/ToolPage';
 import { fetchSubjects, getStoredUser } from './lib/api';
 import type { Subject, User } from './types';
 
@@ -47,6 +48,8 @@ export function App() {
             <Route path="/subject/:slug" element={<SubjectPage subjects={subjects} />} />
             <Route path="/dashboard" element={<DashboardPage user={user} onOpenAuth={() => setIsAuthOpen(true)} />} />
             <Route path="/admin" element={<AdminPage subjects={subjects} user={user} onOpenAuth={() => setIsAuthOpen(true)} />} />
+            <Route path="/tools/php" element={<ToolPage tool="php" />} />
+            <Route path="/tools/sql" element={<ToolPage tool="sql" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </main>
@@ -54,12 +57,12 @@ export function App() {
         <footer className="border-t border-white/[0.08] bg-[#090d16] py-8 text-xs text-slate-500">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="font-semibold text-slate-300">StudyHub</span>
+              <span className="font-semibold text-slate-300">StudyHub TI</span>
               <span>•</span>
-              <span>Portal Bank Soal & Materi Kuliah UTS</span>
+              <span>Portal Pembelajaran & Ujian Mahasiswa Teknik Informatika</span>
             </div>
             <div className="flex items-center gap-4 font-mono text-[11px]">
-              <span>TI Semester 1</span>
+              <span>Kurikulum Semester 1–4</span>
               {user ? (
                 <>
                   <span>•</span>
