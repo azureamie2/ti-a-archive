@@ -85,3 +85,33 @@ export interface User {
   name: string;
   role: string;
 }
+
+export type ExamPeriod = 'pre_uts' | 'post_uts';
+
+export interface SemesterCardItem {
+  id: string;
+  slug: string;
+  name: string;
+  code?: string;
+  description: string;
+  isAvailable: boolean;
+  statusBadge?: string;
+  accent?: string;
+  icon?: string;
+}
+
+export interface SemesterSectionData {
+  title: string;
+  period: ExamPeriod;
+  description: string;
+  items: SemesterCardItem[];
+}
+
+export interface SemesterInfo {
+  semester: number;
+  title: string;
+  description: string;
+  preUts: SemesterSectionData;
+  postUts: SemesterSectionData;
+}
+
