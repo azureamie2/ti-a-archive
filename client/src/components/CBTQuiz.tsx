@@ -126,10 +126,10 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const handleSelectOption = (questionId: string, optionIndex: number) => {
     if (isSubmitted) return;
     setSelectedAnswers(prev => ({ ...prev, [questionId]: optionIndex }));
+  };
 
-    if (mode === 'practice') {
-      setShowPracticeRationale(prev => ({ ...prev, [questionId]: true }));
-    }
+  const handleRevealRationale = (questionId: string) => {
+    setShowPracticeRationale(prev => ({ ...prev, [questionId]: true }));
   };
 
   const handleToggleFlag = (questionId: string) => {
@@ -580,14 +580,18 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             const isCorrectAnswer = currentQ.correct_index === oIdx;
 
             let tileClasses = 'bg-[#12192b] border-white/10 hover:border-white/20 text-slate-200';
+            let badgeClasses = 'bg-white/[0.05] border-white/10 text-slate-300';
 
             if (isChosen && !showRationale) {
-              tileClasses = 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 ring-1 ring-emerald-500/30';
+              tileClasses = 'bg-indigo-500/15 border-indigo-500/50 text-indigo-200 ring-1 ring-indigo-500/40';
+              badgeClasses = 'bg-indigo-500/30 border-indigo-500/50 text-indigo-200 font-bold';
             } else if (showRationale) {
               if (isCorrectAnswer) {
-                tileClasses = 'bg-emerald-500/10 border-emerald-500/50 text-emerald-300 font-medium';
+                tileClasses = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-medium';
+                badgeClasses = 'bg-emerald-500/30 border-emerald-500/50 text-emerald-200 font-bold';
               } else if (isChosen && !isCorrectAnswer) {
-                tileClasses = 'bg-rose-500/10 border-rose-500/50 text-rose-300';
+                tileClasses = 'bg-rose-500/15 border-rose-500/50 text-rose-300';
+                badgeClasses = 'bg-rose-500/30 border-rose-500/50 text-rose-200 font-bold';
               }
             }
 
@@ -598,7 +602,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                 className={`w-full text-left p-4 rounded-xl border text-xs sm:text-sm transition-all flex items-center justify-between gap-3 ${tileClasses}`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-md bg-white/[0.05] border border-white/10 flex items-center justify-center font-mono text-xs font-medium text-slate-300 shrink-0">
+                  <span className={`w-6 h-6 rounded-md border flex items-center justify-center font-mono text-xs shrink-0 ${badgeClasses}`}>
                     {String.fromCharCode(65 + oIdx)}
                   </span>
                   <span>{opt}</span>
@@ -609,6 +613,19 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             );
           })}
         </div>
+
+        {mode === 'practice' && selectedAnswers[currentQ.id] !== undefined && !showPracticeRationale[currentQ.id] && (
+          <div className="pt-2 flex justify-end">
+            <button
+              type="button"
+              onClick={() => handleRevealRationale(currentQ.id)}
+              className="px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-medium transition-colors flex items-center gap-1.5"
+            >
+              <Sparkles size={14} />
+              <span>Cek Jawaban & Pembahasan Soal Ini</span>
+            </button>
+          </div>
+        )}
 
         {mode === 'practice' && showPracticeRationale[currentQ.id] && currentQ.explanation && (
           <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 text-xs text-slate-300 animate-in fade-in duration-200">
@@ -664,7 +681,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             } else if (flagged) {
               btnClass = 'bg-amber-500/20 text-amber-400 border-amber-500/30 font-medium';
             } else if (answered) {
-              btnClass = 'bg-emerald-500/20 text-emerald-400 border-emerald-500/30 font-medium';
+              btnClass = 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 font-medium';
             }
 
             return (
