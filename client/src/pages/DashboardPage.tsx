@@ -292,7 +292,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
 
   return (
     <div className="space-y-8 py-6">
-      <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors">
+      <div className="p-6 sm:p-8 rounded-3xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors">
         <div className="flex items-center gap-4">
           <div className="w-14 h-14 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 shrink-0 font-bold text-lg font-mono">
             {user ? user.name.charAt(0) : 'G'}
@@ -356,7 +356,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
           {/* Top 3 Stat Cards with Metric Gauges */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {/* Card 1: Total Kuis */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl space-y-3">
+            <div className="p-5 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-mono text-slate-400">Total Kuis Dikerjakan</span>
                 <span className="p-1.5 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
@@ -396,7 +396,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
             </div>
 
             {/* Card 2: Rata-Rata Skor with Circular Ring Gauge */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl flex items-center justify-between gap-4">
+            <div className="p-5 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl flex items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-mono text-slate-400">
                   <Target size={13} className="text-emerald-400" />
@@ -445,7 +445,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
             </div>
 
             {/* Card 3: Mata Kuliah Siap UTS with 8-Segment Radial Ring */}
-            <div className="p-5 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl flex items-center justify-between gap-4">
+            <div className="p-5 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl flex items-center justify-between gap-4">
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 text-xs font-mono text-slate-400">
                   <CheckCircle2 size={13} className="text-cyan-400" />
@@ -493,7 +493,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
           </div>
 
           {/* Section: Radar Kesiapan 8 Mata Kuliah UTS with Real Radar Chart */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl space-y-6">
+          <div className="p-6 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-white/10 gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-200">Radar Kesiapan 8 Mata Kuliah UTS</h3>
@@ -592,7 +592,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
           </div>
 
           {/* Section: Riwayat Pengerjaan Kuis Terkini + Score Trend Graph */}
-          <div className="p-6 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl space-y-5">
+          <div className="p-6 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-3 border-b border-white/10 gap-2">
               <div>
                 <h3 className="text-sm font-semibold text-slate-200">Riwayat Pengerjaan Kuis Terkini</h3>
@@ -705,7 +705,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ user, onOpenAuth }
       )}
 
       {activeTab === 'leaderboard' && (
-        <div className="p-6 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl space-y-4">
+        <div className="p-6 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl space-y-4">
           <div className="flex items-center justify-between pb-3 border-b border-white/10">
             <div>
               <h3 className="text-sm font-semibold text-slate-200">Papan Peringkat Skor Simulasi Ujian Resmi</h3>

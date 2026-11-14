@@ -43,19 +43,19 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-      <nav className="pointer-events-auto w-full max-w-6xl rounded-full px-4 sm:px-6 py-2.5 bg-white/[0.08] dark:bg-white/[0.08] light:bg-white/90 border border-white/15 dark:border-white/15 light:border-slate-200/90 backdrop-blur-2xl shadow-2xl flex items-center justify-between transition-colors duration-300">
+      <nav className="pointer-events-auto w-full max-w-6xl rounded-full px-4 sm:px-6 py-2.5 bg-slate-950/40 border border-white/10 backdrop-blur-xl shadow-2xl flex items-center justify-between transition-colors">
         
         {/* Brand Logo */}
         <div className="flex items-center gap-6">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="w-8 h-8 rounded-full bg-white/10 dark:bg-white/10 light:bg-slate-100 border border-white/20 dark:border-white/20 light:border-slate-300 flex items-center justify-center text-slate-100 dark:text-slate-100 light:text-slate-900 group-hover:scale-105 transition-transform">
+            <div className="w-8 h-8 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-slate-100 group-hover:scale-105 transition-transform">
               <GraduationCap size={16} />
             </div>
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-sm tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900">
+              <span className="font-bold text-sm tracking-tight text-slate-100">
                 StudyHub
               </span>
-              <span className="text-[10px] font-mono tracking-wider uppercase px-1.5 py-0.5 rounded bg-white/10 dark:bg-white/10 light:bg-slate-100 text-slate-300 dark:text-slate-300 light:text-slate-700 border border-white/10 dark:border-white/10 light:border-slate-200">
+              <span className="text-[10px] font-mono tracking-wider uppercase px-1.5 py-0.5 rounded bg-white/10 text-slate-300 border border-white/10">
                 TI
               </span>
             </div>
@@ -67,8 +67,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               to="/"
               className={`px-3 py-1.5 rounded-full transition-colors ${
                 location.pathname === '/'
-                  ? 'bg-white/15 dark:bg-white/15 light:bg-slate-200 text-slate-100 dark:text-slate-100 light:text-slate-900 font-semibold'
-                  : 'text-slate-300 dark:text-slate-300 light:text-slate-600 hover:text-white dark:hover:text-white light:hover:text-slate-900'
+                  ? 'bg-white/15 text-slate-100 font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               Beranda
@@ -83,8 +83,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`flex items-center gap-1 px-3 py-1.5 rounded-full transition-colors ${
                   location.pathname.startsWith('/subject')
-                    ? 'bg-white/15 dark:bg-white/15 light:bg-slate-200 text-slate-100 dark:text-slate-100 light:text-slate-900 font-semibold'
-                    : 'text-slate-300 dark:text-slate-300 light:text-slate-600 hover:text-white dark:hover:text-white light:hover:text-slate-900'
+                    ? 'bg-white/15 text-slate-100 font-semibold'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <span>Mata Kuliah</span>
@@ -93,10 +93,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {dropdownOpen && (
                 <div
-                  className="absolute left-0 mt-3 w-64 rounded-2xl bg-[#0b0f1a] dark:bg-[#0b0f1a] light:bg-white border border-white/15 dark:border-white/15 light:border-slate-200 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
+                  className="absolute left-0 mt-3 w-64 rounded-2xl bg-slate-950/85 border border-white/15 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
                   onMouseLeave={() => setDropdownOpen(false)}
                 >
-                  <div className="px-3 py-1.5 text-[10px] font-mono text-slate-400 dark:text-slate-400 light:text-slate-500 uppercase tracking-wider border-b border-white/5 dark:border-white/5 light:border-slate-100">
+                  <div className="px-3 py-1.5 text-[10px] font-mono text-slate-400 uppercase tracking-wider border-b border-white/5">
                     Kurikulum Semester 1 (Pre-UTS)
                   </div>
                   {subjects.map(s => {
@@ -107,7 +107,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         key={s.slug}
                         to={`/subject/${s.slug}`}
                         onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 dark:text-slate-200 light:text-slate-700 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-slate-100 transition-colors"
+                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10 transition-colors"
                       >
                         <Icon size={14} className={meta.color} />
                         <span className="truncate">{s.name}</span>
@@ -127,8 +127,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                 }}
                 className={`flex items-center gap-1 px-3 py-1.5 rounded-full transition-colors ${
                   location.pathname.startsWith('/tools')
-                    ? 'bg-white/15 dark:bg-white/15 light:bg-slate-200 text-slate-100 dark:text-slate-100 light:text-slate-900 font-semibold'
-                    : 'text-slate-300 dark:text-slate-300 light:text-slate-600 hover:text-white dark:hover:text-white light:hover:text-slate-900'
+                    ? 'bg-white/15 text-slate-100 font-semibold'
+                    : 'text-slate-300 hover:text-white'
                 }`}
               >
                 <Wrench size={13} />
@@ -138,34 +138,34 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {toolsDropdownOpen && (
                 <div
-                  className="absolute left-0 mt-3 w-64 rounded-2xl bg-[#0b0f1a] dark:bg-[#0b0f1a] light:bg-white border border-white/15 dark:border-white/15 light:border-slate-200 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
+                  className="absolute left-0 mt-3 w-64 rounded-2xl bg-slate-950/85 border border-white/15 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
                   onMouseLeave={() => setToolsDropdownOpen(false)}
                 >
                   <Link
                     to="/tools/php"
                     onClick={() => setToolsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 dark:text-slate-200 light:text-slate-700 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-slate-100 transition-colors"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10 transition-colors"
                   >
                     <div className="w-7 h-7 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 shrink-0">
                       <Code2 size={14} />
                     </div>
                     <div>
                       <div className="font-medium">PHP Training</div>
-                      <div className="text-[10px] text-slate-400 dark:text-slate-400 light:text-slate-500">Editor interaktif & runner</div>
+                      <div className="text-[10px] text-slate-400">Editor interaktif & runner</div>
                     </div>
                   </Link>
 
                   <Link
                     to="/tools/sql"
                     onClick={() => setToolsDropdownOpen(false)}
-                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 dark:text-slate-200 light:text-slate-700 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-slate-100 transition-colors"
+                    className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10 transition-colors"
                   >
                     <div className="w-7 h-7 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 shrink-0">
                       <Database size={14} />
                     </div>
                     <div>
                       <div className="font-medium">SQL Sandbox</div>
-                      <div className="text-[10px] text-slate-400 dark:text-slate-400 light:text-slate-500">Query runner & skema DB</div>
+                      <div className="text-[10px] text-slate-400">Query runner & skema DB</div>
                     </div>
                   </Link>
                 </div>
@@ -176,8 +176,8 @@ export const Navbar: React.FC<NavbarProps> = ({
               to="/dashboard"
               className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors ${
                 location.pathname === '/dashboard'
-                  ? 'bg-white/15 dark:bg-white/15 light:bg-slate-200 text-slate-100 dark:text-slate-100 light:text-slate-900 font-semibold'
-                  : 'text-slate-300 dark:text-slate-300 light:text-slate-600 hover:text-white dark:hover:text-white light:hover:text-slate-900'
+                  ? 'bg-white/15 text-slate-100 font-semibold'
+                  : 'text-slate-300 hover:text-white'
               }`}
             >
               <BarChart3 size={13} />

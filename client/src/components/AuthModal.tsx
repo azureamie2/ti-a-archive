@@ -55,7 +55,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
       <div 
-        className="w-full max-w-md bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden"
+        className="w-full max-w-md bg-slate-950/85 border border-white/15 rounded-2xl shadow-2xl overflow-hidden backdrop-blur-2xl"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-white/10">

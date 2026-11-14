@@ -57,7 +57,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ tool }) => {
       </div>
 
       {/* Tool Header Banner */}
-      <div className="relative overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0e1422] p-6 sm:p-8 shadow-xl transition-colors">
+      <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950/40 p-6 sm:p-8 shadow-xl backdrop-blur-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-mono font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">

@@ -870,17 +870,17 @@ export const PHPSandbox: React.FC = () => {
               id="php-topic"
               value={selectedId}
               onChange={event => handleSelectTopic(event.target.value)}
-              className="mt-1 w-full bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-emerald-500/40"
+              className="mt-1 w-full bg-slate-950/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500/40 backdrop-blur-md"
             >
               {PHP_TOPICS.map((item, index) => (
-                <option key={item.id} value={item.id}>
+                <option key={item.id} value={item.id} className="bg-slate-900 text-slate-100">
                   {index + 1}. {item.title}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="hidden lg:block bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-3 max-h-[calc(100vh-8rem)] overflow-y-auto">
+          <div className="hidden lg:block bg-slate-950/40 border border-white/10 rounded-2xl p-3 max-h-[calc(100vh-8rem)] overflow-y-auto backdrop-blur-md">
             <div className="flex items-center gap-2 px-2 pb-2 mb-2 border-b border-white/5">
               <BookOpen size={14} className="text-emerald-400" />
               <span className="text-[11px] font-semibold tracking-wide text-slate-300 uppercase">
@@ -934,9 +934,9 @@ export const PHPSandbox: React.FC = () => {
         </aside>
 
         <div className="space-y-5 min-w-0">
-          <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-5 sm:p-6 transition-colors shadow-sm">
+          <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-5 sm:p-6 backdrop-blur-md">
             <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono mb-3">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/20">
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
                 {topic.group}
               </span>
               <span className="text-slate-500">
@@ -944,27 +944,27 @@ export const PHPSandbox: React.FC = () => {
               </span>
             </div>
 
-            <h3 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-slate-100">{topic.title}</h3>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">{topic.summary}</p>
+            <h3 className="text-lg sm:text-xl font-bold text-slate-100">{topic.title}</h3>
+            <p className="text-xs text-slate-400 mt-1">{topic.summary}</p>
 
             <div className="mt-4 space-y-2.5">
               {topic.intro.map((paragraph, index) => (
-                <p key={index} className="text-xs sm:text-[13px] text-slate-700 dark:text-slate-300 leading-relaxed">
+                <p key={index} className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
                   {paragraph}
                 </p>
               ))}
             </div>
 
-            <div className="mt-5 rounded-xl border border-slate-200 dark:border-white/10 bg-slate-50 dark:bg-white/[0.02] p-4">
+            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-4">
               <div className="flex items-center gap-2 mb-2">
-                <CheckCircle2 size={14} className="text-emerald-500 dark:text-emerald-400" />
-                <span className="text-[11px] font-semibold text-slate-800 dark:text-slate-200 uppercase tracking-wide">
+                <CheckCircle2 size={14} className="text-emerald-400" />
+                <span className="text-[11px] font-semibold text-slate-200 uppercase tracking-wide">
                   Yang akan dipelajari
                 </span>
               </div>
               <ul className="space-y-1.5">
                 {topic.points.map((point, index) => (
-                  <li key={index} className="flex items-start gap-2 text-[11.5px] text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <li key={index} className="flex items-start gap-2 text-[11.5px] text-slate-400 leading-relaxed">
                     <span className="mt-1.5 w-1 h-1 rounded-full bg-emerald-500 shrink-0" />
                     <span>{point}</span>
                   </li>
@@ -974,14 +974,14 @@ export const PHPSandbox: React.FC = () => {
 
             {topic.note && (
               <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3.5">
-                <Lightbulb size={14} className="text-amber-500 dark:text-amber-400 shrink-0 mt-0.5" />
-                <p className="text-[11.5px] text-amber-900/80 dark:text-amber-200/80 leading-relaxed">{topic.note}</p>
+                <Lightbulb size={14} className="text-amber-400 shrink-0 mt-0.5" />
+                <p className="text-[11.5px] text-amber-200/80 leading-relaxed">{topic.note}</p>
               </div>
             )}
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-            <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+            <div className="bg-slate-950/40 border border-white/10 rounded-2xl overflow-hidden shadow-xl flex flex-col backdrop-blur-md">
               <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.02] gap-2">
                 <div className="flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0">
                   <Terminal size={14} className="text-emerald-400 shrink-0" />
@@ -1034,7 +1034,7 @@ export const PHPSandbox: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-xl flex flex-col">
+            <div className="bg-slate-950/40 border border-white/10 rounded-2xl overflow-hidden shadow-xl flex flex-col backdrop-blur-md">
               <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.02] gap-2">
                 <div className="flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0">
                   <Globe size={14} className="text-cyan-400 shrink-0" />

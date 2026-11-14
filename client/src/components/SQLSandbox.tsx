@@ -96,15 +96,15 @@ export const SQLSandbox: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="bg-white dark:bg-[#0e1422] border border-cyan-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden transition-colors">
+      <div className="bg-slate-950/40 border border-cyan-500/20 rounded-2xl p-6 shadow-xl relative overflow-hidden backdrop-blur-md">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div>
             <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-cyan-500/10 text-cyan-400 border border-cyan-500/20 mb-2">
               <Database size={13} />
               <span>Praktikum Basis Data Interaktif</span>
             </div>
-            <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100">Sandbox SQL & Panduan Skema Restoran</h2>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-1 max-w-2xl">
+            <h2 className="text-xl font-bold text-slate-100">Sandbox SQL & Panduan Skema Restoran</h2>
+            <p className="text-xs text-slate-400 mt-1 max-w-2xl">
               Model basis data relasional tunggal terstandarisasi untuk persiapan UTS Basis Data.
               Mendukung eksekusi perintah DDL, DML, DQL (SELECT, JOIN, GROUP BY, HAVING) secara langsung.
             </p>
@@ -137,7 +137,7 @@ export const SQLSandbox: React.FC = () => {
         ))}
       </div>
 
-      <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl overflow-hidden shadow-xl">
+      <div className="bg-slate-950/40 border border-white/10 rounded-2xl overflow-hidden shadow-xl backdrop-blur-md">
         <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.02]">
           <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
             <Sparkles size={14} className="text-cyan-400" />
@@ -172,7 +172,7 @@ export const SQLSandbox: React.FC = () => {
       </div>
 
       {result && (
-        <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+        <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4 backdrop-blur-md">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
               <Table size={16} className="text-cyan-400" />
@@ -233,7 +233,7 @@ export const SQLSandbox: React.FC = () => {
       )}
 
       {schema && (
-        <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-xl space-y-4">
+        <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 shadow-xl space-y-4 backdrop-blur-md">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <div>
               <h3 className="text-sm font-semibold text-slate-200">Inspektor Skema Tabel Restoran</h3>

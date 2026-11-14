@@ -202,7 +202,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   if (isSubmitted && result) {
     return (
       <div className="space-y-6 max-w-4xl mx-auto">
-        <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden transition-colors">
+        <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-md">
           <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl -z-10" />
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-white/10">
@@ -303,7 +303,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
           </div>
         </div>
 
-        <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6 transition-colors">
+        <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <h3 className="font-semibold text-slate-100 text-base">Pembahasan Lengkap Tiap Butir Soal</h3>
             <span className="text-xs font-mono text-slate-500">{result.breakdown.length} Soal Dinilai</span>
@@ -383,7 +383,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   if (!isStarted && !isSubmitted) {
     return (
       <div className="max-w-3xl mx-auto py-6 space-y-6">
-        <div className="p-8 rounded-3xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-2xl relative overflow-hidden transition-colors">
+        <div className="p-8 rounded-3xl bg-slate-950/40 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-md">
           <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl -z-10" />
 
           <div className="flex items-center gap-2.5 text-emerald-400 text-xs font-mono mb-3">
@@ -503,7 +503,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl transition-colors">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-950/40 border border-white/10 shadow-xl backdrop-blur-md">
         <div className="flex items-center gap-2">
           <button
             onClick={() => switchMode('exam')}
@@ -551,7 +551,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6 transition-colors">
+      <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2">
             <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.06] text-slate-300">
@@ -667,7 +667,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xl transition-colors">
+      <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-4 shadow-xl backdrop-blur-md">
         <div className="text-xs font-mono text-slate-400 mb-3 px-1">Navigasi Nomor Soal</div>
         <div className="flex flex-wrap gap-2">
           {questions.map((q, idx) => {
