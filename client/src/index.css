@@ -146,13 +146,14 @@ html.light ::-webkit-scrollbar-thumb {
    ============================================================================== */
 
 ::view-transition-old(root) {
-  animation: none;
+  animation: 0.72s cubic-bezier(0.16, 1, 0.3, 1) both themeStayVisible;
   z-index: 1;
 }
 
 ::view-transition-new(root) {
-  animation: none;
+  animation: 0.72s cubic-bezier(0.16, 1, 0.3, 1) both inkRevealSpread;
   z-index: 999999;
+  mix-blend-mode: normal;
 }
 
 @keyframes inkRevealSpread {
@@ -161,5 +162,14 @@ html.light ::-webkit-scrollbar-thumb {
   }
   100% {
     clip-path: circle(160vmax at var(--ink-x, calc(100vw - 80px)) var(--ink-y, 35px));
+  }
+}
+
+@keyframes themeStayVisible {
+  0% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
   }
 }

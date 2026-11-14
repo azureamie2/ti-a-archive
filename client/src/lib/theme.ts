@@ -96,34 +96,15 @@ export function useTheme() {
 
     const doc = document as any;
     if (doc.startViewTransition) {
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
-      );
-
-      const transition = doc.startViewTransition(() => {
+      try {
+        doc.startViewTransition(() => {
+          applyTheme(nextTheme);
+          setTheme(nextTheme);
+        });
+      } catch (err) {
         applyTheme(nextTheme);
         setTheme(nextTheme);
-      });
-
-      transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${endRadius}px at ${x}px ${y}px)`
-            ]
-          },
-          {
-            duration: 700,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-            pseudoElement: '::view-transition-new(root)'
-          }
-        );
-      }).catch(() => {
-        applyTheme(nextTheme);
-        setTheme(nextTheme);
-      });
+      }
     } else {
       applyTheme(nextTheme);
       setTheme(nextTheme);

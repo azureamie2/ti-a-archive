@@ -119,52 +119,52 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             remarkPlugins={[remarkGfm]}
             components={{
               h1: ({ children }) => (
-                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 mt-6 mb-4 border-b border-white/10 dark:border-white/10 light:border-slate-200 pb-3">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-100 mt-6 mb-4 border-b border-slate-200 dark:border-white/10 pb-3">
                   {children}
                 </h1>
               ),
               h2: ({ children }) => (
-                <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 mt-8 mb-3 border-l-2 border-slate-400 pl-3">
+                <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-slate-900 dark:text-slate-100 mt-8 mb-3 border-l-2 border-slate-400 pl-3">
                   {children}
                 </h2>
               ),
               h3: ({ children }) => (
-                <h3 className="text-sm sm:text-base font-semibold text-emerald-400 mt-5 mb-2 font-mono">
+                <h3 className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400 mt-5 mb-2 font-mono">
                   {children}
                 </h3>
               ),
               p: ({ children }) => (
-                <p className="text-xs sm:text-sm leading-relaxed text-slate-300 my-2.5">
+                <p className="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-300 my-2.5">
                   {children}
                 </p>
               ),
               strong: ({ children }) => (
-                <strong className="font-bold text-slate-100">
+                <strong className="font-bold text-slate-950 dark:text-slate-100">
                   {children}
                 </strong>
               ),
               em: ({ children }) => (
-                <em className="italic text-slate-200">
+                <em className="italic text-slate-900 dark:text-slate-200 font-medium">
                   {children}
                 </em>
               ),
               ul: ({ children }) => (
-                <ul className="list-disc ml-5 space-y-1.5 my-3 text-xs sm:text-sm text-slate-300">
+                <ul className="list-disc ml-5 space-y-1.5 my-3 text-xs sm:text-sm text-slate-800 dark:text-slate-300">
                   {children}
                 </ul>
               ),
               ol: ({ children }) => (
-                <ol className="list-decimal ml-5 space-y-1.5 my-3 text-xs sm:text-sm text-slate-300">
+                <ol className="list-decimal ml-5 space-y-1.5 my-3 text-xs sm:text-sm text-slate-800 dark:text-slate-300">
                   {children}
                 </ol>
               ),
               li: ({ children }) => (
-                <li className="leading-relaxed">
+                <li className="leading-relaxed text-slate-800 dark:text-slate-300">
                   {children}
                 </li>
               ),
               blockquote: ({ children }) => (
-                <blockquote className="my-4 p-4 rounded-xl bg-amber-500/10 border-l-4 border-amber-500 text-amber-200 text-xs sm:text-sm leading-relaxed">
+                <blockquote className="my-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border-l-4 border-amber-500 text-amber-950 dark:text-amber-200 text-xs sm:text-sm leading-relaxed font-medium">
                   {children}
                 </blockquote>
               ),

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -21,12 +21,46 @@ import type { Subject } from '../types';
 import { getSubjectMeta } from '../components/SubjectBadge';
 import { SEMESTERS_CONFIG } from '../data/semestersData';
 
+const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: string }> = ({
+  end,
+  duration = 1300,
+  suffix = ''
+}) => {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let startTimestamp: number | null = null;
+    let frameId: number;
+
+    const step = (timestamp: number) => {
+      if (!startTimestamp) startTimestamp = timestamp;
+      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+      // easeOutExpo for fast initial count up then smooth settle
+      const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
+      setCount(Math.floor(ease * end));
+
+      if (progress < 1) {
+        frameId = requestAnimationFrame(step);
+      } else {
+        setCount(end);
+      }
+    };
+
+    frameId = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frameId);
+  }, [end, duration]);
+
+  return <span>{count}{suffix}</span>;
+};
+
 interface HomePageProps {
   subjects: Subject[];
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
   const [activeNotice, setActiveNotice] = useState<{ title: string; period: string } | null>(null);
+
+  const totalMaterials = subjects.reduce((sum, s) => sum + (s.materials_count || 0), 0) || 95;
 
   const scrollToSemester = (semesterNumber: number) => {
     const el = document.getElementById(`semester-${semesterNumber}`);
@@ -54,7 +88,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-300 dark:text-slate-300 light:text-slate-600 border border-white/10 dark:border-white/10 light:border-slate-200">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>D3 Teknik Informatika • Kurikulum 1–4</span>
+              <span>D3 Teknik Informatika • Kurikulum 1–4 (UTS + UAS)</span>
             </div>
 
             <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 leading-[1.04]">
@@ -90,7 +124,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
               </div>
               <div className="flex items-center gap-1.5">
                 <Check size={13} className="text-emerald-400" />
-                <span>Siklus Pre-UTS & Post-UTS</span>
+                <span>Siklus Pre-UTS & Post-UTS (UTS + UAS)</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <Check size={13} className="text-emerald-400" />
@@ -190,46 +224,54 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
         </div>
 
-        {/* 2. Metric Statistics Ribbon with Interactive Highlight Animations (Image 1) */}
+        {/* 2. Metric Statistics Ribbon with Interactive Highlight Animations (Image 1 & 3) */}
         <div className="mt-12 pt-8 border-t border-white/10 dark:border-white/10 light:border-slate-200 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          <div className="group cursor-pointer p-3 sm:p-4 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200">
-            <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-all duration-300 origin-left">
-              4
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200 flex flex-col justify-between">
+            <div>
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 transition-all duration-300 origin-left">
+                <AnimatedCounter end={4} />
+              </div>
+              <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
+                Semester Terstruktur (D3 TI)
+              </div>
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
-              Semester Terstruktur (D3 TI)
-            </div>
-            <div className="w-0 group-hover:w-8 h-0.5 bg-emerald-400 mt-2 transition-all duration-300 rounded-full" />
+            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-500 dark:bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
 
-          <div className="group cursor-pointer p-3 sm:p-4 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200">
-            <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 font-normal transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 origin-left">
-              8
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200 flex flex-col justify-between">
+            <div>
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 font-normal transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 origin-left">
+                <AnimatedCounter end={8} />
+              </div>
+              <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
+                Mata Kuliah Lengkap (UTS + UAS)
+              </div>
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
-              Mata Kuliah Pre-UTS Lengkap
-            </div>
-            <div className="w-0 group-hover:w-8 h-0.5 bg-emerald-400 mt-2 transition-all duration-300 rounded-full" />
+            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-500 dark:bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
 
-          <div className="group cursor-pointer p-3 sm:p-4 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200">
-            <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 font-normal transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 origin-left">
-              270+
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200 flex flex-col justify-between">
+            <div>
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 font-normal transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 origin-left">
+                <AnimatedCounter end={270} suffix="+" />
+              </div>
+              <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
+                Bank Soal CBT Terstandarisasi
+              </div>
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
-              Bank Soal CBT Terstandarisasi
-            </div>
-            <div className="w-0 group-hover:w-8 h-0.5 bg-emerald-400 mt-2 transition-all duration-300 rounded-full" />
+            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-500 dark:bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
 
-          <div className="group cursor-pointer p-3 sm:p-4 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200">
-            <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 font-normal transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 origin-left">
-              100%
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl hover:bg-white/[0.04] dark:hover:bg-white/[0.04] light:hover:bg-slate-100/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-transparent hover:border-white/10 dark:hover:border-white/10 light:hover:border-slate-200 flex flex-col justify-between">
+            <div>
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 font-normal transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-500 dark:group-hover:text-emerald-400 origin-left">
+                <AnimatedCounter end={totalMaterials} suffix="+" />
+              </div>
+              <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
+                Berkas Modul PDF & PPT
+              </div>
             </div>
-            <div className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 font-sans group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-900 transition-colors">
-              Akses Terbuka & Live Runner
-            </div>
-            <div className="w-0 group-hover:w-8 h-0.5 bg-emerald-400 mt-2 transition-all duration-300 rounded-full" />
+            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-500 dark:bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
         </div>
       </section>
