@@ -117,12 +117,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             remarkPlugins={[remarkGfm]}
             components={{
               h1: ({ children }) => (
-                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-100 mt-6 mb-4 border-b border-white/10 pb-3">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 mt-6 mb-4 border-b border-white/10 dark:border-white/10 light:border-slate-200 pb-3">
                   {children}
                 </h1>
               ),
               h2: ({ children }) => (
-                <h2 className="text-lg sm:text-xl font-bold tracking-tight text-slate-100 mt-8 mb-3 border-l-4 border-emerald-500 pl-3">
+                <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 mt-8 mb-3 border-l-2 border-slate-400 pl-3">
                   {children}
                 </h2>
               ),

@@ -64,7 +64,7 @@ export const ToolPage: React.FC<ToolPageProps> = ({ tool }) => {
               <Sparkles size={12} />
               <span>{isPhp ? 'Praktikum Universal Algoritma & PHP' : 'Praktikum Universal Relational Database'}</span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-100 flex items-center gap-2.5">
+            <h1 className="font-serif text-2xl sm:text-3xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 flex items-center gap-2.5">
               {isPhp ? (
                 <>
                   <Code2 className="text-emerald-400" size={24} />

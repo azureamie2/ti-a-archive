@@ -97,10 +97,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                 <Icon size={24} />
               </div>
               <div>
-                <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
-                  Mata Kuliah Semester 1
+                <span className="text-xs font-mono text-slate-400 dark:text-slate-400 light:text-slate-500 uppercase tracking-wider">
+                  Mata Kuliah Semester 1 • Pre-UTS
                 </span>
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-100 tracking-tight">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 tracking-tight">
                   {subject.name}
                 </h1>
               </div>

@@ -207,11 +207,11 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
 
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-white/10">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono uppercase bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-300 dark:text-slate-300 light:text-slate-700 border border-white/10 dark:border-white/10 light:border-slate-200 mb-2">
                 <Award size={14} />
-                <span>Hasil Evaluasi CBT UTS</span>
+                <span>Hasil Evaluasi CBT</span>
               </div>
-              <h2 className="text-2xl font-bold text-slate-100">{subjectName}</h2>
+              <h2 className="font-serif text-3xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 tracking-tight">{subjectName}</h2>
               <p className="text-xs text-slate-400 mt-0.5">
                 Mode: {mode === 'exam' ? 'Simulasi Ujian Resmi (Batas Waktu)' : 'Latihan Mandiri'}
               </p>
