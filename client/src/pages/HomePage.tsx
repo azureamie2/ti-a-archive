@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Download,
@@ -23,12 +23,19 @@ import { SEMESTERS_CONFIG } from '../data/semestersData';
 
 const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: string }> = ({
   end,
-  duration = 1300,
+  duration = 1000,
   suffix = ''
 }) => {
   const [count, setCount] = useState(0);
+  const animatedRef = useRef(false);
 
   useEffect(() => {
+    if (animatedRef.current) {
+      setCount(end);
+      return;
+    }
+    animatedRef.current = true;
+
     let startTimestamp: number | null = null;
     let frameId: number;
 
@@ -359,73 +366,8 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
         </div>
       </section>
 
-      {/* 3. Universal Interactive Tools with Hover Highlight Animations (Image 3) */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Terminal size={17} className="text-cyan-400" />
-            <h2 className="text-sm sm:text-base font-bold text-slate-100 dark:text-slate-100 light:text-slate-900 uppercase tracking-wider font-mono">
-              Universal Interactive Tools
-            </h2>
-          </div>
-          <span className="text-[11px] font-mono text-slate-500">Akses Langsung Tanpa Masuk Mata Kuliah</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* PHP Training Card with Shimmer Reflection */}
-          <Link
-            to="/tools/php"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950/40 p-6 transition-all duration-300 hover:border-emerald-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
-                <Code2 size={22} />
-              </div>
-              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:border-emerald-400/50 transition-colors">
-                PHP Runner
-              </span>
-            </div>
-            <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-400 transition-colors">
-              PHP Training & Interactive Playground
-            </h3>
-            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-              Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-              <span>Buka Editor PHP</span>
-              <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
-            </div>
-          </Link>
-
-          {/* SQL Sandbox Card with Shimmer Reflection */}
-          <Link
-            to="/tools/sql"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950/40 p-6 transition-all duration-300 hover:border-cyan-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
-                <Database size={22} />
-              </div>
-              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:border-cyan-400/50 transition-colors">
-                SQLite Engine
-              </span>
-            </div>
-            <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
-              SQL Database Sandbox & Skema Restoran
-            </h3>
-            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-              Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
-              <span>Buka SQL Sandbox</span>
-              <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
-            </div>
-          </Link>
-        </div>
-      </section>
-
       {/* 4. Sticky Quick Jump Anchor Bar */}
-      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-slate-950/70 backdrop-blur-md border-y border-white/10 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
+      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-black/20 backdrop-blur-md border-y border-white/10 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
         <div className="flex items-center gap-2 text-xs font-mono text-slate-400 font-semibold shrink-0">
           <Layers size={14} className="text-slate-300" />
           <span className="hidden sm:inline">Navigasi Semester:</span>
