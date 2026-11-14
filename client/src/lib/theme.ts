@@ -27,6 +27,36 @@ export function applyTheme(theme: Theme) {
   localStorage.setItem('studyhub_theme', theme);
 }
 
+function triggerThemeFrontierRipple(x: number, y: number, isToLight: boolean) {
+  const ring = document.createElement('div');
+  ring.style.position = 'fixed';
+  ring.style.left = `${x}px`;
+  ring.style.top = `${y}px`;
+  ring.style.width = '8px';
+  ring.style.height = '8px';
+  ring.style.borderRadius = '50%';
+  ring.style.transform = 'translate(-50%, -50%) scale(0)';
+  ring.style.border = isToLight ? '3px solid rgba(14, 165, 233, 0.85)' : '3px solid rgba(99, 102, 241, 0.85)';
+  ring.style.boxShadow = isToLight ? '0 0 35px 4px rgba(14, 165, 233, 0.6)' : '0 0 35px 4px rgba(99, 102, 241, 0.6)';
+  ring.style.pointerEvents = 'none';
+  ring.style.zIndex = '9999999';
+  ring.style.transition = 'transform 0.72s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.72s ease-out';
+  document.body.appendChild(ring);
+
+  requestAnimationFrame(() => {
+    const maxRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    ) * 2.3;
+    ring.style.transform = `translate(-50%, -50%) scale(${maxRadius / 4})`;
+    ring.style.opacity = '0';
+  });
+
+  setTimeout(() => {
+    ring.remove();
+  }, 750);
+}
+
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
@@ -36,6 +66,7 @@ export function useTheme() {
 
   const toggleTheme = useCallback((e?: React.MouseEvent | Point) => {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
+    const isToLight = nextTheme === 'light';
 
     // Determine click coordinate origin (default: top-right area where button sits)
     let x = window.innerWidth - 80;
@@ -61,6 +92,8 @@ export function useTheme() {
       return;
     }
 
+    triggerThemeFrontierRipple(x, y, isToLight);
+
     const doc = document as any;
     if (doc.startViewTransition) {
       const endRadius = Math.hypot(
@@ -82,7 +115,7 @@ export function useTheme() {
             ]
           },
           {
-            duration: 650,
+            duration: 700,
             easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
             pseudoElement: '::view-transition-new(root)'
           }

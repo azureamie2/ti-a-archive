@@ -186,34 +186,34 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 </figure>
               ),
               table: ({ children }) => (
-                <div className="my-6 overflow-x-auto rounded-xl border border-white/10 shadow-lg">
+                <div className="my-6 overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10 shadow-sm bg-white dark:bg-[#0e1422]">
                   <table className="w-full text-left text-xs border-collapse">
                     {children}
                   </table>
                 </div>
               ),
               thead: ({ children }) => (
-                <thead className="bg-[#12192b] border-b border-white/10 text-slate-200 font-semibold font-mono">
+                <thead className="bg-slate-100 dark:bg-[#12192b] border-b border-slate-200 dark:border-white/10 text-slate-900 dark:text-slate-200 font-bold font-mono">
                   {children}
                 </thead>
               ),
               th: ({ children }) => (
-                <th className="px-4 py-3 border-r border-white/5 last:border-r-0">
+                <th className="px-4 py-3 border-r border-slate-200 dark:border-white/5 last:border-r-0 text-slate-900 dark:text-slate-200 font-semibold">
                   {children}
                 </th>
               ),
               tbody: ({ children }) => (
-                <tbody className="divide-y divide-white/5">
+                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
                   {children}
                 </tbody>
               ),
               tr: ({ children }) => (
-                <tr className="hover:bg-white/[0.02] transition-colors">
+                <tr className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
                   {children}
                 </tr>
               ),
               td: ({ children }) => (
-                <td className="px-4 py-3 text-slate-300 border-r border-white/5 last:border-r-0 text-xs leading-relaxed">
+                <td className="px-4 py-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/5 last:border-r-0 text-xs leading-relaxed">
                   {children}
                 </td>
               ),
@@ -226,7 +226,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
                 if (isInline) {
                   return (
-                    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/10 text-emerald-300 font-mono text-[11px] border border-emerald-500/20" {...props}>
+                    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-mono text-[11px] border border-emerald-200 dark:border-emerald-500/20 font-semibold" {...props}>
                       {children}
                     </code>
                   );
@@ -235,12 +235,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 const codeId = `code_${Math.random().toString(36).substring(2, 7)}`;
 
                 return (
-                  <div className="my-5 rounded-xl border border-white/10 bg-[#070a10] overflow-hidden shadow-lg">
-                    <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/[0.02] text-xs font-mono text-slate-400">
-                      <span>{lang || 'php'}</span>
+                  <div className="my-5 rounded-xl border border-slate-700 dark:border-white/10 bg-[#0d1117] dark:bg-[#070a10] overflow-hidden shadow-lg">
+                    <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 dark:border-white/10 bg-slate-800/50 dark:bg-white/[0.02] text-xs font-mono text-slate-400">
+                      <span>{lang || 'text'}</span>
                       <button
                         onClick={() => handleCopy(codeString, codeId)}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/[0.05] hover:bg-white/[0.1] text-[11px] text-slate-300 transition-colors"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/[0.08] hover:bg-white/[0.14] text-[11px] text-slate-200 transition-colors"
                       >
                         {copiedCodeId === codeId ? (
                           <>
@@ -255,7 +255,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                         )}
                       </button>
                     </div>
-                    <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed text-slate-200">
+                    <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed text-slate-100">
                       <code>{children}</code>
                     </pre>
                   </div>
