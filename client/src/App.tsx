@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { FlutedBackground } from './components/FlutedBackground';
+import { AsciiBackground } from './components/AsciiBackground';
 import { HomePage } from './pages/HomePage';
 import { SubjectPage } from './pages/SubjectPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -17,10 +18,15 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false);
 
   useEffect(() => {
     setUser(getStoredUser());
     loadSubjects();
+
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', checkMobile);
+    return () => window.removeEventListener('resize', checkMobile);
   }, []);
 
   const loadSubjects = async () => {
@@ -34,9 +40,9 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#030712]">
-        {/* Device-Aware Aurora & Fluted Glass Background */}
-        <FlutedBackground />
+      <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]">
+        {/* Dynamic Background: ASCII Art on Desktop (8bf4086), Smooth CSS Aurora on Mobile */}
+        {!isMobile ? <AsciiBackground /> : <FlutedBackground />}
 
         {/* Floating Frosted Pill Navbar */}
         <Navbar
