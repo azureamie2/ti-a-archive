@@ -5,12 +5,10 @@
 :root {
   color-scheme: dark;
   --bg-primary: #04060c;
-  --bg-card: rgba(10, 15, 29, 0.45);
+  --bg-card: rgba(4, 6, 12, 0.25);
   --border-card: rgba(255, 255, 255, 0.1);
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
-  --pill-bg: rgba(255, 255, 255, 0.08);
-  --pill-border: rgba(255, 255, 255, 0.16);
 }
 
 html {
@@ -29,7 +27,7 @@ body {
 }
 
 ::selection {
-  background: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.35);
   color: #ffffff;
 }
 
@@ -52,19 +50,26 @@ body {
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* Semi-transparent frosted glass panel */
+/* Semi-transparent frosted glass panel - High transparency so ASCII art shows through clearly */
 .glass-panel {
-  background-color: rgba(10, 15, 29, 0.45);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  background-color: rgba(4, 6, 12, 0.25);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
   border: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* Subtle Matrix Grid */
-.square-grid-overlay {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px);
-  background-size: 24px 24px;
-  pointer-events: none;
+/* Smooth Fade In Up Animation for Main Page */
+@keyframes heroFadeInUp {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in-up {
+  animation: heroFadeInUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
