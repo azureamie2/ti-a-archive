@@ -4,11 +4,11 @@ import {
   Download,
   BookOpen,
   HelpCircle,
-  Database,
   HardDrive,
   Search,
   ChevronLeft,
-  Code2
+  Code2,
+  Database
 } from 'lucide-react';
 import type { Subject, Material, Chapter, Question } from '../types';
 import { fetchMaterials, fetchExplanations, fetchQuiz } from '../lib/api';
@@ -63,8 +63,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
   if (!subject) {
     return (
       <div className="py-20 text-center">
-        <h2 className="text-xl font-bold text-slate-200">Mata Kuliah Tidak Ditemukan</h2>
-        <Link to="/" className="text-xs text-emerald-400 hover:underline mt-2 inline-block">
+        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-200">Mata Kuliah Tidak Ditemukan</h2>
+        <Link to="/" className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline mt-2 inline-block">
           Kembali ke Beranda
         </Link>
       </div>
@@ -84,28 +84,29 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
       <div>
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-400 hover:text-slate-200 transition-colors mb-4"
+          className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors mb-4"
         >
           <ChevronLeft size={14} />
           <span>Kembali ke Beranda</span>
         </Link>
 
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#0e1422] border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+        {/* Hero Card with Crisp Contrast in Both Light and Dark Themes */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-xl transition-colors">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-xl border ${meta.bg} ${meta.border} ${meta.color}`}>
                 <Icon size={24} />
               </div>
               <div>
-                <span className="text-xs font-mono text-slate-400 dark:text-slate-400 light:text-slate-500 uppercase tracking-wider">
+                <span className="text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
                   Mata Kuliah Semester 1 • Pre-UTS
                 </span>
-                <h1 className="font-serif text-3xl sm:text-4xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 tracking-tight">
+                <h1 className="font-serif text-3xl sm:text-4xl font-normal text-slate-900 dark:text-slate-100 tracking-tight">
                   {subject.name}
                 </h1>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
               {subject.description}
             </p>
           </div>
@@ -116,13 +117,14 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
         </div>
       </div>
 
-      <div className="flex items-center gap-2 border-b border-white/10 overflow-x-auto pb-1">
+      {/* Tabs */}
+      <div className="flex items-center gap-2 border-b border-slate-200 dark:border-white/10 overflow-x-auto pb-1">
         <button
           onClick={() => handleTabChange('materials')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
             currentTab === 'materials'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 font-semibold'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.03]'
           }`}
         >
           <Download size={15} />
@@ -133,8 +135,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
           onClick={() => handleTabChange('explanations')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
             currentTab === 'explanations'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 font-semibold'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.03]'
           }`}
         >
           <BookOpen size={15} />
@@ -145,8 +147,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
           onClick={() => handleTabChange('quiz')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
             currentTab === 'quiz'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.03]'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 font-semibold'
+              : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.03]'
           }`}
         >
           <HelpCircle size={15} />
@@ -158,8 +160,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
             onClick={() => handleTabChange('sandbox')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
               currentTab === 'sandbox'
-                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-                : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/5'
+                ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.03]'
             }`}
           >
             <Code2 size={15} />
@@ -172,8 +174,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
             onClick={() => handleTabChange('sql')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
               currentTab === 'sql'
-                ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-semibold'
-                : 'text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/5'
+                ? 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-800 dark:text-cyan-400 border border-cyan-300 dark:border-cyan-500/30 font-semibold'
+                : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.03]'
             }`}
           >
             <Database size={15} />
@@ -182,17 +184,18 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
         )}
       </div>
 
+      {/* Tab: Materials Download */}
       {currentTab === 'materials' && (
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="relative w-full sm:w-80">
-              <Search size={16} className="absolute left-3 top-2.5 text-slate-500" />
+              <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Cari nama berkas, modul, atau format..."
                 value={searchFilter}
                 onChange={e => setSearchFilter(e.target.value)}
-                className="w-full bg-[#0e1422] border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/40"
+                className="w-full bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-emerald-500/40 transition-colors shadow-sm"
               />
             </div>
             <span className="text-xs font-mono text-slate-500">
@@ -201,15 +204,15 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
           </div>
 
           {filteredMaterials.length === 0 ? (
-            <div className="p-12 text-center border border-dashed border-white/10 rounded-2xl bg-white/[0.01]">
-              <HardDrive size={36} className="mx-auto text-slate-500 mb-3" />
-              <h3 className="text-sm font-semibold text-slate-300">Belum Ada Berkas Bahan Kuliah</h3>
+            <div className="p-12 text-center border border-dashed border-slate-200 dark:border-white/10 rounded-2xl bg-slate-50 dark:bg-white/[0.01]">
+              <HardDrive size={36} className="mx-auto text-slate-400 dark:text-slate-500 mb-3" />
+              <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-300">Belum Ada Berkas Bahan Kuliah</h3>
               <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
                 Berkas untuk mata kuliah ini belum diunggah atau disinkronkan ke server.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               {filteredMaterials.map(mat => {
                 const isPdf = mat.file_format === 'PDF';
                 const isPpt = ['PPT', 'PPTX'].includes(mat.file_format);
@@ -217,20 +220,20 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                 return (
                   <div
                     key={mat.id}
-                    className="p-4 rounded-xl bg-[#0e1422] border border-white/10 hover:border-white/20 transition-all flex items-center justify-between gap-4 group"
+                    className="p-4 rounded-xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 hover:border-emerald-500/50 hover:shadow-lg transition-all flex items-center justify-between gap-4 group"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
                         isPdf
-                          ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-200 dark:border-rose-500/20'
                           : isPpt
-                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
+                          ? 'bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-500/20'
+                          : 'bg-cyan-50 dark:bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-200 dark:border-cyan-500/20'
                       }`}>
                         {mat.file_format}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-200 group-hover:text-white truncate">
+                        <div className="text-xs font-semibold text-slate-900 dark:text-slate-200 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors truncate">
                           {mat.title}
                         </div>
                         <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 mt-1">
@@ -244,7 +247,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                     <a
                       href={`/api/materials/download/${mat.id}`}
                       download
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.04] hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-300 border border-white/10 transition-all shrink-0"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-white/[0.04] hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-white/10 transition-all shrink-0"
                     >
                       <Download size={13} />
                       <span className="hidden sm:inline">Unduh</span>

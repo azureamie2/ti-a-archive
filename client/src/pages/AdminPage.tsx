@@ -304,7 +304,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   if (!isAuthenticated) {
     return (
       <div className="max-w-md mx-auto py-16">
-        <div className="p-8 rounded-2xl bg-[#0e1422] border border-white/10 shadow-2xl space-y-4">
+        <div className="p-8 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-2xl space-y-4">
           <div className="flex items-center gap-3 text-amber-400">
             <ShieldAlert size={24} />
             <h2 className="font-bold text-slate-100 text-lg">Autentikasi Administrator</h2>
@@ -376,7 +376,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   return (
     <div className="space-y-8 py-6">
       {/* Top Banner */}
-      <div className="p-6 rounded-2xl bg-[#0e1422] border border-white/10 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono">
             <ShieldAlert size={14} />
@@ -452,7 +452,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
       {/* Tab 1: Questions Management */}
       {activeTab === 'questions' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-6 bg-[#0e1422] border border-white/10 rounded-2xl p-6 shadow-xl space-y-4">
+          <div className="lg:col-span-6 bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
                 <Plus size={16} className="text-emerald-400" />
@@ -565,7 +565,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
             </form>
           </div>
 
-          <div className="lg:col-span-6 bg-[#0e1422] border border-white/10 rounded-2xl p-6 shadow-xl space-y-4">
+          <div className="lg:col-span-6 bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-xl space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="text-sm font-semibold text-slate-200">
                 Daftar Soal ({questions.length})
@@ -615,7 +615,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
 
       {/* Tab 2: Users Database Management */}
       {activeTab === 'users' && (
-        <div className="bg-[#0e1422] border border-white/10 rounded-2xl p-6 shadow-xl space-y-6">
+        <div className="bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 shadow-xl space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
             <div>
               <h3 className="text-base font-bold text-slate-100">Manajemen Pengguna & Mahasiswa</h3>
@@ -713,7 +713,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
       {/* User Add/Edit Modal */}
       {isUserModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-md bg-[#0e1422] border border-white/10 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
+          <div className="w-full max-w-md bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-white/10 pb-3">
               <h3 className="font-semibold text-slate-100 text-sm">
                 {editingUserId ? 'Edit Akun Pengguna' : 'Tambah Pengguna Baru'}

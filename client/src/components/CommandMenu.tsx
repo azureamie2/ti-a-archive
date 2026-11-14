@@ -46,7 +46,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
       <div 
-        className="w-full max-w-xl bg-[#0e1422] border border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col"
+        className="w-full max-w-xl bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-xl shadow-2xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center px-4 py-3 border-b border-white/10">
