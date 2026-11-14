@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import type { InkPoint } from '../components/InkBleedCanvas';
 
 export type Theme = 'dark' | 'light';
 
@@ -30,25 +29,17 @@ export function applyTheme(theme: Theme) {
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [inkOrigin, setInkOrigin] = useState<InkPoint | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
 
-  const flipTheme = useCallback(() => {
-    const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
-    applyTheme(nextTheme);
-    setTheme(nextTheme);
-  }, [theme]);
-
   const toggleTheme = useCallback((e?: React.MouseEvent | Point) => {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
-    const isToLight = nextTheme === 'light';
 
-    // Determine click coordinate origin
-    let x = window.innerWidth / 2;
-    let y = window.innerHeight / 2;
+    // Determine click coordinate origin (default: top-right area where button sits)
+    let x = window.innerWidth - 80;
+    let y = 35;
 
     if (e) {
       if ('clientX' in e) {
@@ -70,8 +61,40 @@ export function useTheme() {
       return;
     }
 
-    // Trigger organic WebGL2 ink-bleed canvas
-    setInkOrigin({ x, y, isToLight });
+    const doc = document as any;
+    if (doc.startViewTransition) {
+      const endRadius = Math.hypot(
+        Math.max(x, window.innerWidth - x),
+        Math.max(y, window.innerHeight - y)
+      );
+
+      const transition = doc.startViewTransition(() => {
+        applyTheme(nextTheme);
+        setTheme(nextTheme);
+      });
+
+      transition.ready.then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`
+            ]
+          },
+          {
+            duration: 650,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            pseudoElement: '::view-transition-new(root)'
+          }
+        );
+      }).catch(() => {
+        applyTheme(nextTheme);
+        setTheme(nextTheme);
+      });
+    } else {
+      applyTheme(nextTheme);
+      setTheme(nextTheme);
+    }
   }, [theme]);
 
   // Keyboard shortcut 'T' to toggle theme
@@ -85,7 +108,7 @@ export function useTheme() {
 
       if (e.key.toLowerCase() === 't') {
         e.preventDefault();
-        toggleTheme({ x: window.innerWidth - 60, y: 35 });
+        toggleTheme({ x: window.innerWidth - 80, y: 35 });
       }
     };
 
@@ -96,9 +119,6 @@ export function useTheme() {
   return {
     theme,
     isDark: theme === 'dark',
-    toggleTheme,
-    flipTheme,
-    inkOrigin,
-    clearInkOrigin: () => setInkOrigin(null)
+    toggleTheme
   };
 }

@@ -10,6 +10,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body class="bg-[#030712] text-slate-100 antialiased selection:bg-slate-700 selection:text-white">
+    <!-- SVG Filter for Organic Ink-Bleed Tendrils -->
+    <svg style="position: fixed; width: 0; height: 0; pointer-events: none;" aria-hidden="true">
+      <defs>
+        <filter id="ink-bleed-filter" x="-30%" y="-30%" width="160%" height="160%">
+          <feTurbulence type="fractalNoise" baseFrequency="0.028" numOctaves="4" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="42" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

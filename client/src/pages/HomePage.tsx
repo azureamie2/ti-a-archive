@@ -37,8 +37,17 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
   return (
     <div className="space-y-16 py-4">
-      {/* 1. Editorial Hero Section (Inspired by Tidewell & Northline) */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 dark:border-white/10 light:border-slate-200/90 bg-[#0e1422]/60 dark:bg-[#0e1422]/60 light:bg-white/85 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-xl">
+      {/* 1. Editorial Hero Section with Aurora & Fluted Light Beams */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/15 dark:border-white/15 light:border-slate-200/90 bg-slate-900/35 dark:bg-slate-900/35 light:bg-white/65 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-2xl">
+        
+        {/* Dedicated Internal Spotlight Beams & Aurora Glows (Northline Style) */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
+          <div className="absolute -top-32 left-1/4 w-[550px] h-[380px] bg-cyan-500/25 dark:bg-cyan-500/25 light:bg-sky-400/35 rounded-full blur-[90px]" />
+          <div className="absolute -bottom-24 right-1/4 w-[500px] h-[340px] bg-indigo-500/20 dark:bg-indigo-500/20 light:bg-indigo-400/25 rounded-full blur-[85px]" />
+          <div className="fluted-glass-overlay opacity-80" />
+          <div className="square-grid-overlay opacity-60" />
+        </div>
+
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           
           {/* Left Hero Column */}
@@ -90,9 +99,9 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             </div>
           </div>
 
-          {/* Right Hero Column: Floating Frosted Card (Tidewell style) */}
+          {/* Right Hero Column: Floating Frosted Card with Shine Animation (Tidewell style) */}
           <div className="lg:col-span-5">
-            <div className="relative rounded-2xl p-6 bg-slate-900/40 dark:bg-slate-900/40 light:bg-white/95 border border-white/15 dark:border-white/15 light:border-slate-200 shadow-2xl backdrop-blur-2xl">
+            <div className="relative rounded-2xl p-6 bg-slate-900/50 dark:bg-slate-900/50 light:bg-white/95 border border-white/15 dark:border-white/15 light:border-slate-200 shadow-2xl backdrop-blur-2xl">
               <div className="flex items-center justify-between font-mono text-[11px] tracking-wider uppercase pb-3 border-b border-white/10 dark:border-white/10 light:border-slate-100">
                 <span className="text-slate-300 dark:text-slate-300 light:text-slate-700 font-semibold">
                   Mata Kuliah Utama Semester 1
@@ -102,10 +111,11 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                 </span>
               </div>
 
+              {/* Highlight Items with Reflective Light Shine and Card Lift (Image 2) */}
               <div className="space-y-2.5 mt-4">
                 <Link
                   to="/subject/alpro"
-                  className="group flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] dark:bg-white/[0.03] light:bg-slate-50 border border-white/5 dark:border-white/5 light:border-slate-200 hover:border-emerald-500/40 transition-all"
+                  className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-white/[0.04] dark:bg-white/[0.04] light:bg-slate-50 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-emerald-500/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                 >
                   <div>
                     <div className="text-xs font-semibold text-slate-200 dark:text-slate-200 light:text-slate-900 group-hover:text-emerald-400 transition-colors">
@@ -115,14 +125,17 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       11 Berkas • 7 Bab Pembahasan • 40 Soal CBT
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                    TI101
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10px] px-2 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:scale-105 transition-transform">
+                      TI101
+                    </span>
+                    <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-emerald-400" />
+                  </div>
                 </Link>
 
                 <Link
                   to="/subject/basdat"
-                  className="group flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] dark:bg-white/[0.03] light:bg-slate-50 border border-white/5 dark:border-white/5 light:border-slate-200 hover:border-cyan-500/40 transition-all"
+                  className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-white/[0.04] dark:bg-white/[0.04] light:bg-slate-50 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-cyan-500/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                 >
                   <div>
                     <div className="text-xs font-semibold text-slate-200 dark:text-slate-200 light:text-slate-900 group-hover:text-cyan-400 transition-colors">
@@ -132,14 +145,17 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       16 Berkas • 5 Bab Pembahasan • 30 Soal CBT
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-1 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
-                    TI102
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10px] px-2 py-1 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:scale-105 transition-transform">
+                      TI102
+                    </span>
+                    <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-cyan-400" />
+                  </div>
                 </Link>
 
                 <Link
                   to="/subject/matdas"
-                  className="group flex items-center justify-between p-3.5 rounded-xl bg-white/[0.03] dark:bg-white/[0.03] light:bg-slate-50 border border-white/5 dark:border-white/5 light:border-slate-200 hover:border-indigo-500/40 transition-all"
+                  className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-white/[0.04] dark:bg-white/[0.04] light:bg-slate-50 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-indigo-500/50 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                 >
                   <div>
                     <div className="text-xs font-semibold text-slate-200 dark:text-slate-200 light:text-slate-900 group-hover:text-indigo-400 transition-colors">
@@ -149,9 +165,12 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       19 Berkas • 9 Bab (Bab 9 Soal Revisi) • 35 Soal CBT
                     </div>
                   </div>
-                  <span className="font-mono text-[10px] px-2 py-1 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-                    TI108
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-[10px] px-2 py-1 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 group-hover:scale-105 transition-transform">
+                      TI108
+                    </span>
+                    <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-indigo-400" />
+                  </div>
                 </Link>
               </div>
 
@@ -211,7 +230,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
         </div>
       </section>
 
-      {/* 3. Universal Interactive Tools */}
+      {/* 3. Universal Interactive Tools with Hover Highlight Animations (Image 3) */}
       <section className="space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
@@ -223,17 +242,17 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
           <span className="text-[11px] font-mono text-slate-500">Akses Langsung Tanpa Masuk Mata Kuliah</span>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {/* PHP Training */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* PHP Training Card with Shimmer Reflection */}
           <Link
             to="/tools/php"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 dark:border-white/10 light:border-slate-200 bg-[#0e1422]/50 dark:bg-[#0e1422]/50 light:bg-white p-6 transition-all hover:border-emerald-500/40 hover:shadow-xl backdrop-blur-xl"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 dark:border-white/10 light:border-slate-200 bg-[#0e1422]/60 dark:bg-[#0e1422]/60 light:bg-white/90 p-6 transition-all duration-300 hover:border-emerald-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-105 transition-transform">
-                <Code2 size={20} />
+              <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
+                <Code2 size={22} />
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:border-emerald-400/50 transition-colors">
                 PHP Runner
               </span>
             </div>
@@ -243,22 +262,22 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 leading-relaxed">
               Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
             </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400 group-hover:underline">
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
               <span>Buka Editor PHP</span>
-              <ChevronRight size={13} className="group-hover:translate-x-1 transition-transform" />
+              <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
             </div>
           </Link>
 
-          {/* SQL Sandbox */}
+          {/* SQL Sandbox Card with Shimmer Reflection */}
           <Link
             to="/tools/sql"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 dark:border-white/10 light:border-slate-200 bg-[#0e1422]/50 dark:bg-[#0e1422]/50 light:bg-white p-6 transition-all hover:border-cyan-500/40 hover:shadow-xl backdrop-blur-xl"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 dark:border-white/10 light:border-slate-200 bg-[#0e1422]/60 dark:bg-[#0e1422]/60 light:bg-white/90 p-6 transition-all duration-300 hover:border-cyan-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-105 transition-transform">
-                <Database size={20} />
+              <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
+                <Database size={22} />
               </div>
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20">
+              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:border-cyan-400/50 transition-colors">
                 SQLite Engine
               </span>
             </div>
@@ -268,9 +287,9 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 leading-relaxed">
               Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
             </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400 group-hover:underline">
+            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
               <span>Buka SQL Sandbox</span>
-              <ChevronRight size={13} className="group-hover:translate-x-1 transition-transform" />
+              <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
             </div>
           </Link>
         </div>
@@ -358,11 +377,11 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                         <Link
                           key={item.id}
                           to={`/subject/${item.slug}`}
-                          className="group relative flex flex-col justify-between p-5 rounded-2xl bg-[#0e1422]/50 dark:bg-[#0e1422]/50 light:bg-white border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-slate-400 dark:hover:border-slate-400 light:hover:border-slate-400 transition-all hover:shadow-xl backdrop-blur-xl"
+                          className="relative overflow-hidden group flex flex-col justify-between p-5 rounded-2xl bg-[#0e1422]/50 dark:bg-[#0e1422]/50 light:bg-white border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-slate-400 dark:hover:border-slate-400 light:hover:border-slate-400 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 dark:before:via-white/15 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                         >
                           <div>
                             <div className="flex items-center justify-between mb-4">
-                              <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-105 transition-transform`}>
+                              <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-110 transition-transform`}>
                                 <Icon size={18} />
                               </div>
                               <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-300 dark:text-slate-300 light:text-slate-700 border border-white/10 dark:border-white/10 light:border-slate-200">
@@ -398,7 +417,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       <div
                         key={item.id}
                         onClick={() => setActiveNotice({ title: item.name, period: 'Pre-UTS' })}
-                        className="group cursor-pointer relative flex flex-col justify-between p-5 rounded-2xl bg-white/[0.015] dark:bg-white/[0.015] light:bg-white/80 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-slate-300 dark:hover:border-slate-300 light:hover:border-slate-400 transition-all backdrop-blur-md"
+                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-white/[0.015] dark:bg-white/[0.015] light:bg-white/80 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-slate-300 dark:hover:border-slate-300 light:hover:border-slate-400 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/10 dark:before:via-white/10 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                       >
                         <div>
                           <div className="flex items-center justify-between mb-3">
@@ -451,7 +470,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       <div
                         key={item.id}
                         onClick={() => setActiveNotice({ title: item.name, period: 'Post-UTS' })}
-                        className="group cursor-pointer relative flex flex-col justify-between p-5 rounded-2xl bg-[#0b0f1a]/40 dark:bg-[#0b0f1a]/40 light:bg-slate-50 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-indigo-500/35 transition-all hover:shadow-lg backdrop-blur-xl"
+                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-[#0b0f1a]/40 dark:bg-[#0b0f1a]/40 light:bg-slate-50 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-indigo-500/40 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 dark:before:via-white/15 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                       >
                         <div>
                           <div className="flex items-center justify-between mb-3">

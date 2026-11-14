@@ -4,7 +4,6 @@ import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { FlutedBackground } from './components/FlutedBackground';
-import { InkBleedCanvas } from './components/InkBleedCanvas';
 import { HomePage } from './pages/HomePage';
 import { SubjectPage } from './pages/SubjectPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -19,7 +18,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const { isDark, toggleTheme, flipTheme, inkOrigin, clearInkOrigin } = useTheme();
+  const { isDark, toggleTheme } = useTheme();
 
   useEffect(() => {
     setUser(getStoredUser());
@@ -38,15 +37,8 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="min-h-screen bg-[#030712] dark:bg-[#030712] light:bg-[#ffffff] text-slate-100 dark:text-slate-100 light:text-slate-900 flex flex-col font-sans transition-colors duration-300">
-        {/* Ambient Fluted Glass Background */}
+        {/* Ambient Fluted Glass & Aurora Background */}
         <FlutedBackground />
-
-        {/* Tactile Ink-Bleed Canvas Transition */}
-        <InkBleedCanvas
-          activePoint={inkOrigin}
-          onThemeFlip={flipTheme}
-          onAnimationEnd={clearInkOrigin}
-        />
 
         {/* Floating Frosted Pill Navbar */}
         <Navbar
