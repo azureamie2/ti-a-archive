@@ -4,21 +4,21 @@
 
 :root {
   color-scheme: dark;
-  --bg-primary: #04060c;
-  --bg-card: rgba(4, 6, 12, 0.25);
-  --border-card: rgba(255, 255, 255, 0.1);
+  --bg-primary: #030712;
+  --bg-card: rgba(15, 23, 42, 0.5);
+  --border-card: rgba(255, 255, 255, 0.12);
   --text-main: #f8fafc;
   --text-muted: #94a3b8;
 }
 
 html {
-  background-color: #04060c;
+  background-color: #030712;
   color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background-color: #04060c;
+  background-color: #030712;
   color: #f8fafc;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -50,19 +50,46 @@ body {
   background: rgba(255, 255, 255, 0.3);
 }
 
-/* Semi-transparent frosted glass panel - High transparency so ASCII art shows through clearly */
-.glass-panel {
-  background-color: rgba(4, 6, 12, 0.25);
-  backdrop-filter: blur(2px);
-  -webkit-backdrop-filter: blur(2px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+/* ==============================================================================
+   SQUARE MATRIX GRID & FLUTED GLASS LIGHTING (Tidewell & Northline Style)
+   ============================================================================== */
+
+.square-grid-overlay {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1.2px, transparent 1.2px);
+  background-size: 24px 24px;
+  pointer-events: none;
+}
+
+.fluted-glass-overlay {
+  position: absolute;
+  inset: 0;
+  background: 
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.05) 0px,
+      rgba(255, 255, 255, 0.05) 1.5px,
+      transparent 2px,
+      transparent 32px,
+      rgba(255, 255, 255, 0.02) 33px,
+      rgba(255, 255, 255, 0.06) 34px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(3, 7, 18, 0.75) 0%,
+      rgba(3, 7, 18, 0.15) 35%,
+      rgba(3, 7, 18, 0.5) 75%,
+      rgba(3, 7, 18, 0.95) 100%
+    );
+  pointer-events: none;
 }
 
 /* Smooth Fade In Up Animation for Main Page */
 @keyframes heroFadeInUp {
   0% {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(16px);
   }
   100% {
     opacity: 1;
@@ -71,5 +98,5 @@ body {
 }
 
 .animate-fade-in-up {
-  animation: heroFadeInUp 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: heroFadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
 }

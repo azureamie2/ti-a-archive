@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
-import { AsciiBackground } from './components/AsciiBackground';
+import { FlutedBackground } from './components/FlutedBackground';
 import { HomePage } from './pages/HomePage';
 import { SubjectPage } from './pages/SubjectPage';
 import { DashboardPage } from './pages/DashboardPage';
@@ -34,9 +34,9 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]">
-        {/* Animated ASCII Art Background (desertNight) */}
-        <AsciiBackground />
+      <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#030712]">
+        {/* Device-Aware Aurora & Fluted Glass Background */}
+        <FlutedBackground />
 
         {/* Floating Frosted Pill Navbar */}
         <Navbar
