@@ -36,6 +36,12 @@ export function useTheme() {
     applyTheme(theme);
   }, [theme]);
 
+  const flipTheme = useCallback(() => {
+    const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
+    applyTheme(nextTheme);
+    setTheme(nextTheme);
+  }, [theme]);
+
   const toggleTheme = useCallback((e?: React.MouseEvent | Point) => {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
     const isToLight = nextTheme === 'light';
@@ -64,45 +70,8 @@ export function useTheme() {
       return;
     }
 
-    const doc = document as any;
-    if (doc.startViewTransition) {
-      const endRadius = Math.hypot(
-        Math.max(x, window.innerWidth - x),
-        Math.max(y, window.innerHeight - y)
-      ) * 1.1;
-
-      const transition = doc.startViewTransition(() => {
-        applyTheme(nextTheme);
-        setTheme(nextTheme);
-      });
-
-      transition.ready.then(() => {
-        document.documentElement.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${endRadius}px at ${x}px ${y}px)`
-            ]
-          },
-          {
-            duration: 600,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-            pseudoElement: '::view-transition-new(root)',
-            fill: 'forwards'
-          }
-        );
-      }).catch(() => {
-        applyTheme(nextTheme);
-        setTheme(nextTheme);
-      });
-    } else {
-      // Fallback: use canvas organic ink droplet
-      setInkOrigin({ x, y, isToLight });
-      setTimeout(() => {
-        applyTheme(nextTheme);
-        setTheme(nextTheme);
-      }, 200);
-    }
+    // Trigger organic WebGL2 ink-bleed canvas
+    setInkOrigin({ x, y, isToLight });
   }, [theme]);
 
   // Keyboard shortcut 'T' to toggle theme
@@ -128,6 +97,7 @@ export function useTheme() {
     theme,
     isDark: theme === 'dark',
     toggleTheme,
+    flipTheme,
     inkOrigin,
     clearInkOrigin: () => setInkOrigin(null)
   };

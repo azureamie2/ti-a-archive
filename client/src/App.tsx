@@ -19,7 +19,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const { isDark, toggleTheme, inkOrigin, clearInkOrigin } = useTheme();
+  const { isDark, toggleTheme, flipTheme, inkOrigin, clearInkOrigin } = useTheme();
 
   useEffect(() => {
     setUser(getStoredUser());
@@ -44,6 +44,7 @@ export default function App() {
         {/* Tactile Ink-Bleed Canvas Transition */}
         <InkBleedCanvas
           activePoint={inkOrigin}
+          onThemeFlip={flipTheme}
           onAnimationEnd={clearInkOrigin}
         />
 
