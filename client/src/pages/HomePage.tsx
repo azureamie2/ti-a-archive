@@ -71,10 +71,10 @@ const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
   }, [text]);
 
   return (
-    <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-slate-100 leading-[1.04] min-h-[2.2em]">
-      {displayed}
+    <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-white leading-[1.04] min-h-[2.2em]">
+      <span>{displayed}</span>
       {isTyping && (
-        <span className="inline-block w-2 sm:w-2.5 h-8 sm:h-12 bg-emerald-400 ml-1.5 animate-pulse align-middle" />
+        <span className="inline-block w-[3px] sm:w-[4px] h-[0.82em] bg-white ml-2 animate-pulse align-baseline" />
       )}
     </h1>
   );

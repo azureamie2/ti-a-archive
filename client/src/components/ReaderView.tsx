@@ -50,10 +50,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   return (
     <div id="reader-content-top" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* Table of Contents Sidebar: static/relative on mobile so it stays in place and does not cover text, sticky on desktop */}
-      <div className="lg:col-span-4 relative lg:sticky lg:top-24 bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-4 shadow-xl space-y-2 self-start transition-colors">
+      <div className="lg:col-span-4 relative lg:sticky lg:top-24 bg-slate-950/40 border border-white/10 rounded-2xl p-4 shadow-xl space-y-2 self-start backdrop-blur-md">
         <div className="flex items-center justify-between px-2 py-1">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-            <BookOpen size={14} className="text-emerald-500 dark:text-emerald-400" />
+          <div className="flex items-center gap-2 text-xs font-mono text-slate-400 uppercase tracking-wider">
+            <BookOpen size={14} className="text-emerald-400" />
             <span>Daftar Bab Pembelajaran</span>
           </div>
 
@@ -61,7 +61,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 text-xs font-medium"
+            className="lg:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium"
           >
             <span>{isMobileMenuOpen ? 'Tutup' : `Bab ${activeChapterIndex + 1}/${chapters.length}`}</span>
             <ChevronDown size={13} className={`transition-transform duration-200 ${isMobileMenuOpen ? 'rotate-180' : ''}`} />
@@ -76,14 +76,14 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
               onClick={() => handleSelectChapter(idx)}
               className={`w-full text-left px-3 py-2.5 rounded-xl text-xs transition-all flex items-start gap-2.5 group ${
                 activeChapterIndex === idx
-                  ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 font-semibold'
-                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/[0.03] border border-transparent'
+                  ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 font-semibold'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border border-transparent'
               }`}
             >
               <span className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 font-mono text-[10px] ${
                 activeChapterIndex === idx
-                  ? 'bg-emerald-100 dark:bg-emerald-500/20 text-emerald-800 dark:text-emerald-400 font-bold'
-                  : 'bg-slate-100 dark:bg-white/[0.05] text-slate-500 dark:text-slate-400'
+                  ? 'bg-emerald-500/20 text-emerald-400 font-bold'
+                  : 'bg-white/[0.05] text-slate-400'
               }`}>
                 {idx + 1}
               </span>
@@ -94,27 +94,27 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
         {/* Mobile quick indicator when collapsed */}
         <div className={`lg:hidden ${isMobileMenuOpen ? 'hidden' : 'block'} pt-1`}>
-          <div className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-white/[0.02] border border-slate-200 dark:border-white/5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <div className="px-3 py-2 rounded-xl bg-slate-950/40 border border-white/5 flex items-center justify-between text-xs text-slate-400">
             <span className="truncate text-[11px]">
-              <strong className="text-slate-900 dark:text-slate-200 font-medium">Bab {activeChapterIndex + 1}:</strong> {currentChapter.topic_title}
+              <strong className="text-slate-200 font-medium">Bab {activeChapterIndex + 1}:</strong> {currentChapter.topic_title}
             </span>
           </div>
         </div>
       </div>
 
       {/* Main Chapter Content Container */}
-      <div className="lg:col-span-8 bg-white dark:bg-[#0e1422] border border-slate-200 dark:border-white/10 rounded-2xl p-6 sm:p-10 shadow-xl transition-colors">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-200 dark:border-white/10 mb-6">
-          <span className="text-xs font-mono text-slate-500 uppercase tracking-wider">
+      <div className="lg:col-span-8 bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-10 shadow-xl backdrop-blur-md">
+        <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
+          <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
             Bab {activeChapterIndex + 1} dari {chapters.length}
           </span>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-200 dark:border-emerald-500/20">
+          <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
             <Sparkles size={12} />
-            <span>Materi UTS Terstandar Lengkap</span>
+            <span>Materi Terstandar Lengkap</span>
           </div>
         </div>
 
-        <div className="prose-content text-slate-800 dark:text-slate-300">
+        <div className="prose-content text-slate-200">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
@@ -186,34 +186,34 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 </figure>
               ),
               table: ({ children }) => (
-                <div className="my-6 overflow-x-auto rounded-xl border border-slate-200 dark:border-white/10 shadow-sm bg-white dark:bg-[#0e1422]">
+                <div className="my-6 overflow-x-auto rounded-xl border border-white/10 shadow-lg bg-slate-950/40 backdrop-blur-md">
                   <table className="w-full text-left text-xs border-collapse">
                     {children}
                   </table>
                 </div>
               ),
               thead: ({ children }) => (
-                <thead className="bg-slate-100 dark:bg-[#12192b] border-b border-slate-200 dark:border-white/10 text-slate-900 dark:text-slate-200 font-bold font-mono">
+                <thead className="bg-white/[0.06] border-b border-white/10 text-slate-100 font-bold font-mono">
                   {children}
                 </thead>
               ),
               th: ({ children }) => (
-                <th className="px-4 py-3 border-r border-slate-200 dark:border-white/5 last:border-r-0 text-slate-900 dark:text-slate-200 font-semibold">
+                <th className="px-4 py-3 border-r border-white/5 last:border-r-0 text-slate-100 font-semibold">
                   {children}
                 </th>
               ),
               tbody: ({ children }) => (
-                <tbody className="divide-y divide-slate-100 dark:divide-white/5">
+                <tbody className="divide-y divide-white/5">
                   {children}
                 </tbody>
               ),
               tr: ({ children }) => (
-                <tr className="hover:bg-slate-50 dark:hover:bg-white/[0.02] transition-colors">
+                <tr className="hover:bg-white/[0.03] transition-colors">
                   {children}
                 </tr>
               ),
               td: ({ children }) => (
-                <td className="px-4 py-3 text-slate-700 dark:text-slate-300 border-r border-slate-100 dark:border-white/5 last:border-r-0 text-xs leading-relaxed">
+                <td className="px-4 py-3 text-slate-200 border-r border-white/5 last:border-r-0 text-xs leading-relaxed">
                   {children}
                 </td>
               ),
@@ -226,7 +226,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
                 if (isInline) {
                   return (
-                    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 font-mono text-[11px] border border-emerald-200 dark:border-emerald-500/20 font-semibold" {...props}>
+                    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/10 text-emerald-300 font-mono text-[11px] border border-emerald-500/20 font-semibold" {...props}>
                       {children}
                     </code>
                   );
@@ -235,12 +235,12 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                 const codeId = `code_${Math.random().toString(36).substring(2, 7)}`;
 
                 return (
-                  <div className="my-5 rounded-xl border border-slate-700 dark:border-white/10 bg-[#0d1117] dark:bg-[#070a10] overflow-hidden shadow-lg">
-                    <div className="flex items-center justify-between px-4 py-2 border-b border-slate-800 dark:border-white/10 bg-slate-800/50 dark:bg-white/[0.02] text-xs font-mono text-slate-400">
+                  <div className="my-5 rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden shadow-xl backdrop-blur-md">
+                    <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/[0.03] text-xs font-mono text-slate-400">
                       <span>{lang || 'text'}</span>
                       <button
                         onClick={() => handleCopy(codeString, codeId)}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/[0.08] hover:bg-white/[0.14] text-[11px] text-slate-200 transition-colors"
+                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] text-slate-200 transition-colors"
                       >
                         {copiedCodeId === codeId ? (
                           <>
@@ -255,7 +255,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
                         )}
                       </button>
                     </div>
-                    <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed text-slate-100">
+                    <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed text-slate-200">
                       <code>{children}</code>
                     </pre>
                   </div>

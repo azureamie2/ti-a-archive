@@ -34,7 +34,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-[#04060c] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white">
+      <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]">
         {/* Animated ASCII Art Background (desertNight) */}
         <AsciiBackground />
 
@@ -48,7 +48,7 @@ export default function App() {
         />
 
         {/* Main Content with top padding for floating navbar */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
+        <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
           <Routes>
             <Route path="/" element={<HomePage subjects={subjects} />} />
             <Route path="/subject/:slug" element={<SubjectPage subjects={subjects} />} />
@@ -60,7 +60,7 @@ export default function App() {
           </Routes>
         </main>
 
-        <footer className="border-t border-white/10 py-8 text-xs text-slate-400 bg-slate-950/40 backdrop-blur-md">
+        <footer className="relative z-10 border-t border-white/10 py-8 text-xs text-slate-400 bg-slate-950/40 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-200">StudyHub TI</span>
