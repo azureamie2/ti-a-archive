@@ -44,7 +44,6 @@ export default function App() {
         {/* Tactile Ink-Bleed Canvas Transition */}
         <InkBleedCanvas
           activePoint={inkOrigin}
-          isToLight={!isDark}
           onAnimationEnd={clearInkOrigin}
         />
 

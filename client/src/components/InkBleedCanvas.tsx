@@ -3,17 +3,16 @@ import React, { useEffect, useRef } from 'react';
 export interface InkPoint {
   x: number;
   y: number;
+  isToLight: boolean;
 }
 
 interface InkBleedCanvasProps {
   activePoint: InkPoint | null;
-  isToLight: boolean;
   onAnimationEnd: () => void;
 }
 
 export const InkBleedCanvas: React.FC<InkBleedCanvasProps> = ({
   activePoint,
-  isToLight,
   onAnimationEnd
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -33,18 +32,18 @@ export const InkBleedCanvas: React.FC<InkBleedCanvasProps> = ({
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
 
-    const { x, y } = activePoint;
+    const { x, y, isToLight } = activePoint;
     const maxRadius = Math.hypot(
       Math.max(x, width - x),
       Math.max(y, height - y)
-    ) * 1.05;
+    ) * 1.08;
 
-    // Generate organic tendrils for ink bleeding
+    // Organic tendrils
     const rayCount = 48;
     const rayJitters = Array.from({ length: rayCount }, () => 0.8 + Math.random() * 0.45);
 
     let progress = 0;
-    const duration = 650; // ms
+    const duration = 600; // ms
     const startTime = performance.now();
     let animId: number;
 
@@ -67,7 +66,6 @@ export const InkBleedCanvas: React.FC<InkBleedCanvasProps> = ({
       for (let i = 0; i < rayCount; i++) {
         const angle = (i / rayCount) * Math.PI * 2;
         const jitter = rayJitters[i];
-        // As radius grows, organic lobes branch outward
         const r = currentRadius * (0.85 + 0.15 * Math.sin(angle * 7 + progress * 2)) * jitter;
         const px = x + Math.cos(angle) * r;
         const py = y + Math.sin(angle) * r;
@@ -105,7 +103,7 @@ export const InkBleedCanvas: React.FC<InkBleedCanvasProps> = ({
     return () => {
       cancelAnimationFrame(animId);
     };
-  }, [activePoint, isToLight, onAnimationEnd]);
+  }, [activePoint, onAnimationEnd]);
 
   if (!activePoint) return null;
 

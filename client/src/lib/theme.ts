@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import type { InkPoint } from '../components/InkBleedCanvas';
 
 export type Theme = 'dark' | 'light';
 
@@ -29,7 +30,7 @@ export function applyTheme(theme: Theme) {
 
 export function useTheme() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
-  const [inkOrigin, setInkOrigin] = useState<Point | null>(null);
+  const [inkOrigin, setInkOrigin] = useState<InkPoint | null>(null);
 
   useEffect(() => {
     applyTheme(theme);
@@ -37,6 +38,7 @@ export function useTheme() {
 
   const toggleTheme = useCallback((e?: React.MouseEvent | Point) => {
     const nextTheme: Theme = theme === 'dark' ? 'light' : 'dark';
+    const isToLight = nextTheme === 'light';
 
     // Determine click coordinate origin
     let x = window.innerWidth / 2;
@@ -61,9 +63,6 @@ export function useTheme() {
       setTheme(nextTheme);
       return;
     }
-
-    // Trigger canvas organic ink bleed
-    setInkOrigin({ x, y });
 
     const doc = document as any;
     if (doc.startViewTransition) {
@@ -97,14 +96,16 @@ export function useTheme() {
         setTheme(nextTheme);
       });
     } else {
+      // Fallback: use canvas organic ink droplet
+      setInkOrigin({ x, y, isToLight });
       setTimeout(() => {
         applyTheme(nextTheme);
         setTheme(nextTheme);
-      }, 150);
+      }, 200);
     }
   }, [theme]);
 
-  // Keyboard shortcut 'T' to toggle theme (inspired by Codemure demo)
+  // Keyboard shortcut 'T' to toggle theme
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
