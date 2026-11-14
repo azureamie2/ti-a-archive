@@ -3,14 +3,13 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
-import { FlutedBackground } from './components/FlutedBackground';
+import { AsciiBackground } from './components/AsciiBackground';
 import { HomePage } from './pages/HomePage';
 import { SubjectPage } from './pages/SubjectPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { AdminPage } from './pages/AdminPage';
 import { ToolPage } from './pages/ToolPage';
 import { fetchSubjects, getStoredUser } from './lib/api';
-import { useTheme } from './lib/theme';
 import type { Subject, User } from './types';
 
 export default function App() {
@@ -18,7 +17,6 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const { isDark, toggleTheme } = useTheme();
 
   useEffect(() => {
     setUser(getStoredUser());
@@ -36,9 +34,9 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-[#030712] dark:bg-[#030712] light:bg-[#ffffff] text-slate-100 dark:text-slate-100 light:text-slate-900 flex flex-col font-sans transition-colors duration-300">
-        {/* Ambient Fluted Glass & Aurora Background */}
-        <FlutedBackground />
+      <div className="min-h-screen bg-[#04060c] text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white">
+        {/* Animated ASCII Art Background (desertNight) */}
+        <AsciiBackground />
 
         {/* Floating Frosted Pill Navbar */}
         <Navbar
@@ -47,8 +45,6 @@ export default function App() {
           onOpenCommand={() => setIsCommandOpen(true)}
           subjects={subjects}
           onUserLogout={() => setUser(null)}
-          isDark={isDark}
-          onToggleTheme={toggleTheme}
         />
 
         {/* Main Content with top padding for floating navbar */}
@@ -64,10 +60,10 @@ export default function App() {
           </Routes>
         </main>
 
-        <footer className="border-t border-white/10 dark:border-white/10 light:border-slate-200 py-8 text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 bg-black/20 dark:bg-black/20 light:bg-slate-50/50 backdrop-blur-md">
+        <footer className="border-t border-white/10 py-8 text-xs text-slate-400 bg-slate-950/40 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-200 dark:text-slate-200 light:text-slate-900">StudyHub TI</span>
+              <span className="font-bold text-slate-200">StudyHub TI</span>
               <span>•</span>
               <span>Portal Pembelajaran & Ujian Mandiri Mahasiswa Teknik Informatika</span>
             </div>
@@ -78,7 +74,7 @@ export default function App() {
               ) : (
                 <button
                   onClick={() => setIsAuthOpen(true)}
-                  className="text-slate-300 dark:text-slate-300 light:text-slate-800 hover:underline"
+                  className="text-slate-300 hover:underline"
                 >
                   Masuk Akun
                 </button>

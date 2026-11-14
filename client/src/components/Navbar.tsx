@@ -8,8 +8,6 @@ import {
   LogOut,
   ChevronDown,
   ShieldAlert,
-  Sun,
-  Moon,
   Code2,
   Database,
   Wrench
@@ -24,8 +22,6 @@ interface NavbarProps {
   onOpenCommand: () => void;
   subjects: Subject[];
   onUserLogout: () => void;
-  isDark: boolean;
-  onToggleTheme: (e: React.MouseEvent) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -33,9 +29,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAuth,
   onOpenCommand,
   subjects,
-  onUserLogout,
-  isDark,
-  onToggleTheme
+  onUserLogout
 }) => {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [toolsDropdownOpen, setToolsDropdownOpen] = useState(false);
@@ -197,27 +191,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Quick Search */}
           <button
             onClick={onOpenCommand}
-            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 dark:bg-white/5 light:bg-slate-100 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-slate-200 text-xs text-slate-300 dark:text-slate-300 light:text-slate-600 transition-colors border border-white/10 dark:border-white/10 light:border-slate-200"
+            className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 text-xs text-slate-300 transition-colors border border-white/10"
           >
             <Search size={13} />
             <span className="hidden sm:inline">Cari materi</span>
-            <kbd className="hidden sm:inline font-mono text-[9px] px-1.5 py-0.5 rounded bg-white/10 dark:bg-white/10 light:bg-white text-slate-400 dark:text-slate-400 light:text-slate-600 border border-white/10 dark:border-white/10 light:border-slate-200">
+            <kbd className="hidden sm:inline font-mono text-[9px] px-1.5 py-0.5 rounded bg-white/10 text-slate-400 border border-white/10">
               Ctrl+K
             </kbd>
-          </button>
-
-          {/* Ink-Bleed Theme Toggle Button */}
-          <button
-            onClick={onToggleTheme}
-            className="w-8 h-8 rounded-full bg-white/10 dark:bg-white/10 light:bg-slate-100 border border-white/15 dark:border-white/15 light:border-slate-200 flex items-center justify-center text-slate-200 dark:text-slate-200 light:text-slate-700 hover:scale-105 active:scale-95 transition-all"
-            title={isDark ? "Ganti ke Tema Editorial White (Tekan T)" : "Ganti ke Tema Midnight Dark (Tekan T)"}
-            aria-label="Toggle Theme"
-          >
-            {isDark ? (
-              <Sun size={15} className="text-amber-300 hover:rotate-45 transition-transform" />
-            ) : (
-              <Moon size={15} className="text-indigo-600 hover:-rotate-12 transition-transform" />
-            )}
           </button>
 
           {/* Admin shortcut if logged in */}

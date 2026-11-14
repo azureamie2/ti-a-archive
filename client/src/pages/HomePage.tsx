@@ -35,7 +35,6 @@ const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: strin
     const step = (timestamp: number) => {
       if (!startTimestamp) startTimestamp = timestamp;
       const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      // easeOutExpo for fast initial count up then smooth settle
       const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
       setCount(Math.floor(ease * end));
 
@@ -51,6 +50,34 @@ const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: strin
   }, [end, duration]);
 
   return <span>{count}{suffix}</span>;
+};
+
+const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
+  const [displayed, setDisplayed] = useState('');
+  const [isTyping, setIsTyping] = useState(true);
+
+  useEffect(() => {
+    let index = 0;
+    const interval = setInterval(() => {
+      index++;
+      setDisplayed(text.slice(0, index));
+      if (index >= text.length) {
+        clearInterval(interval);
+        setIsTyping(false);
+      }
+    }, 40);
+
+    return () => clearInterval(interval);
+  }, [text]);
+
+  return (
+    <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-slate-100 leading-[1.04] min-h-[2.2em]">
+      {displayed}
+      {isTyping && (
+        <span className="inline-block w-2 sm:w-2.5 h-8 sm:h-12 bg-emerald-400 ml-1.5 animate-pulse align-middle" />
+      )}
+    </h1>
+  );
 };
 
 interface HomePageProps {
@@ -71,38 +98,33 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
   return (
     <div className="space-y-16 py-4">
-      {/* 1. Editorial Hero Section with Aurora & Fluted Light Beams */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/15 dark:border-white/15 light:border-slate-200/90 bg-slate-900/35 dark:bg-slate-900/35 light:bg-white/65 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-2xl">
+      {/* 1. Editorial Hero Section (Transparent to show ASCII Art Background) */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-slate-950/30 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-md">
         
-        {/* Dedicated Internal Spotlight Beams & Aurora Glows (Northline Style) */}
+        {/* Subtle grid backdrop */}
         <div className="absolute inset-0 pointer-events-none overflow-hidden -z-10" aria-hidden="true">
-          <div className="absolute -top-32 left-1/4 w-[550px] h-[380px] bg-cyan-500/25 dark:bg-cyan-500/25 light:bg-sky-400/35 rounded-full blur-[90px]" />
-          <div className="absolute -bottom-24 right-1/4 w-[500px] h-[340px] bg-indigo-500/20 dark:bg-indigo-500/20 light:bg-indigo-400/25 rounded-full blur-[85px]" />
-          <div className="fluted-glass-overlay opacity-80" />
-          <div className="square-grid-overlay opacity-60" />
+          <div className="square-grid-overlay opacity-30" />
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           
           {/* Left Hero Column */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-300 dark:text-slate-300 light:text-slate-600 border border-white/10 dark:border-white/10 light:border-slate-200">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 text-slate-300 border border-white/10">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span>D3 Teknik Informatika • Kurikulum 1–4 (UTS + UAS)</span>
             </div>
 
-            <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-slate-100 dark:text-slate-100 light:text-slate-900 leading-[1.04]">
-              Master your computer science craft, semester by semester.
-            </h1>
+            <TypewriterHeading text="Master your computer science craft, semester by semester." />
 
-            <p className="text-xs sm:text-sm text-slate-400 dark:text-slate-400 light:text-slate-600 max-w-xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
               Platform pembelajaran komprehensif mahasiswa Teknik Informatika. Disusun terstruktur dari fase Pre-UTS hingga Post-UTS, dilengkapi modul bahan kuliah resmi, bank soal CBT, dan live code sandbox langsung di peramban.
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <button
                 onClick={() => scrollToSemester(1)}
-                className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf7] dark:bg-[#fdfbf7] light:bg-[#0f172a] text-[#0f172a] dark:text-[#0f172a] light:text-[#ffffff] font-semibold text-xs sm:text-sm transition-all shadow-xl hover:opacity-95 active:scale-95 group"
+                className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf7] text-[#0f172a] font-semibold text-xs sm:text-sm transition-all shadow-xl hover:opacity-95 active:scale-95 group"
               >
                 <span>Mulai Belajar Semester 1</span>
                 <ArrowUpRight size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
@@ -110,14 +132,14 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
               <Link
                 to="/tools/sql"
-                className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 dark:bg-white/5 light:bg-slate-100 hover:bg-white/10 dark:hover:bg-white/10 light:hover:bg-slate-200 border border-white/15 dark:border-white/15 light:border-slate-300 text-slate-200 dark:text-slate-200 light:text-slate-800 text-xs sm:text-sm font-medium transition-all"
+                className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs sm:text-sm font-medium transition-all"
               >
                 <Database size={15} className="text-cyan-400" />
                 <span>Buka SQL Sandbox</span>
               </Link>
             </div>
 
-            <div className="pt-6 flex flex-wrap items-center gap-6 text-[11px] font-mono text-slate-400 dark:text-slate-400 light:text-slate-500 border-t border-white/10 dark:border-white/10 light:border-slate-200">
+            <div className="pt-6 flex flex-wrap items-center gap-6 text-[11px] font-mono text-slate-400 border-t border-white/10">
               <div className="flex items-center gap-1.5">
                 <Check size={13} className="text-emerald-400" />
                 <span>Akses Terbuka Tanpa Login</span>
@@ -135,7 +157,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
           {/* Right Hero Column: Floating Frosted Card with Shine Animation (Tidewell style) */}
           <div className="lg:col-span-5">
-            <div className="relative rounded-2xl p-6 bg-slate-900/50 dark:bg-slate-900/50 light:bg-white/95 border border-white/15 dark:border-white/15 light:border-slate-200 shadow-2xl backdrop-blur-2xl">
+            <div className="relative rounded-2xl p-6 bg-slate-950/40 border border-white/15 shadow-2xl backdrop-blur-xl">
               <div className="flex items-center justify-between font-mono text-[11px] tracking-wider uppercase pb-3 border-b border-white/10 dark:border-white/10 light:border-slate-100">
                 <span className="text-slate-300 dark:text-slate-300 light:text-slate-700 font-semibold">
                   Mata Kuliah Utama Semester 1
@@ -292,7 +314,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
           {/* PHP Training Card with Shimmer Reflection */}
           <Link
             to="/tools/php"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 dark:border-white/10 light:border-slate-200 bg-[#0e1422]/60 dark:bg-[#0e1422]/60 light:bg-white p-6 transition-all duration-300 hover:border-emerald-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950/40 p-6 transition-all duration-300 hover:border-emerald-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
@@ -302,10 +324,10 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                 PHP Runner
               </span>
             </div>
-            <h3 className="text-base font-bold text-slate-100 dark:text-slate-100 light:text-slate-900 group-hover:text-emerald-400 transition-colors">
+            <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-400 transition-colors">
               PHP Training & Interactive Playground
             </h3>
-            <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
               Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
@@ -317,7 +339,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
           {/* SQL Sandbox Card with Shimmer Reflection */}
           <Link
             to="/tools/sql"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 dark:border-white/10 light:border-slate-200 bg-[#0e1422]/60 dark:bg-[#0e1422]/60 light:bg-white p-6 transition-all duration-300 hover:border-cyan-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 dark:before:via-white/20 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-slate-950/40 p-6 transition-all duration-300 hover:border-cyan-500/50 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
@@ -327,10 +349,10 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                 SQLite Engine
               </span>
             </div>
-            <h3 className="text-base font-bold text-slate-100 dark:text-slate-100 light:text-slate-900 group-hover:text-cyan-400 transition-colors">
+            <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
               SQL Database Sandbox & Skema Restoran
             </h3>
-            <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
               Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
@@ -341,10 +363,10 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
         </div>
       </section>
 
-      {/* 4. Sticky Quick Jump Anchor Bar (High Contrast in Both Themes, Image 2) */}
-      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#030712]/90 dark:bg-[#030712]/90 light:bg-white/95 backdrop-blur-md border-y border-white/10 dark:border-white/10 light:border-slate-200 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-400 dark:text-slate-400 light:text-slate-700 font-semibold shrink-0">
-          <Layers size={14} className="text-slate-300 dark:text-slate-300 light:text-slate-800" />
+      {/* 4. Sticky Quick Jump Anchor Bar */}
+      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-slate-950/70 backdrop-blur-md border-y border-white/10 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
+        <div className="flex items-center gap-2 text-xs font-mono text-slate-400 font-semibold shrink-0">
+          <Layers size={14} className="text-slate-300" />
           <span className="hidden sm:inline">Navigasi Semester:</span>
         </div>
 
@@ -355,14 +377,14 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
               onClick={() => scrollToSemester(sem.semester)}
               className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold whitespace-nowrap transition-all active:scale-95 shadow-sm hover:shadow-md ${
                 sem.semester === 1
-                  ? 'bg-emerald-50 dark:bg-white/[0.08] light:bg-emerald-50/90 text-emerald-950 dark:text-slate-100 light:text-emerald-950 border-emerald-300 dark:border-emerald-500/30 font-bold'
-                  : 'bg-white dark:bg-white/[0.05] light:bg-white text-slate-900 dark:text-slate-200 light:text-slate-900 border-slate-300 dark:border-white/10 hover:border-slate-400 dark:hover:border-white/25'
+                  ? 'bg-emerald-500/15 text-slate-100 border-emerald-500/40 font-bold'
+                  : 'bg-white/[0.04] text-slate-200 border-white/10 hover:border-white/25 hover:bg-white/[0.08]'
               }`}
             >
-              <span className={`w-2 h-2 rounded-full ${sem.semester === 1 ? 'bg-emerald-500' : 'bg-slate-400 dark:bg-slate-500'}`} />
+              <span className={`w-2 h-2 rounded-full ${sem.semester === 1 ? 'bg-emerald-400' : 'bg-slate-500'}`} />
               <span>{sem.title}</span>
               {sem.semester === 1 && (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-200 dark:bg-emerald-500/20 text-emerald-950 dark:text-emerald-300 font-bold">Aktif</span>
+                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Aktif</span>
               )}
             </button>
           ))}
@@ -427,7 +449,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                         <Link
                           key={item.id}
                           to={`/subject/${item.slug}`}
-                          className="relative overflow-hidden group flex flex-col justify-between p-5 rounded-2xl bg-[#0e1422]/50 dark:bg-[#0e1422]/50 light:bg-white border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-slate-400 dark:hover:border-slate-400 light:hover:border-slate-400 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 dark:before:via-white/15 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
+                          className="relative overflow-hidden group flex flex-col justify-between p-5 rounded-2xl bg-slate-950/40 border border-white/10 hover:border-slate-400 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                         >
                           <div>
                             <div className="flex items-center justify-between mb-4">
@@ -467,30 +489,30 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       <div
                         key={item.id}
                         onClick={() => setActiveNotice({ title: item.name, period: 'Pre-UTS' })}
-                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-white/[0.015] dark:bg-white/[0.015] light:bg-white/80 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-slate-300 dark:hover:border-slate-300 light:hover:border-slate-400 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/10 dark:before:via-white/10 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
+                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-slate-950/30 border border-white/10 hover:border-slate-300 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                       >
                         <div>
                           <div className="flex items-center justify-between mb-3">
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-400 dark:text-slate-400 light:text-slate-600 border border-white/10 dark:border-white/10 light:border-slate-200">
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-slate-400 border border-white/10">
                               {item.code || 'D3 TI'}
                             </span>
                             <span className="text-[10px] font-mono text-slate-500">
                               Pre-UTS
                             </span>
                           </div>
-                          <h4 className="font-semibold text-slate-200 dark:text-slate-200 light:text-slate-900 text-sm group-hover:text-slate-100 dark:group-hover:text-slate-100 light:group-hover:text-black transition-colors">
+                          <h4 className="font-semibold text-slate-200 text-sm group-hover:text-slate-100 transition-colors">
                             {item.name}
                           </h4>
-                          <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
                             {item.description}
                           </p>
                         </div>
 
-                        <div className="mt-4 pt-3 border-t border-white/5 dark:border-white/5 light:border-slate-100 flex items-center justify-between text-[11px] font-mono text-slate-400 dark:text-slate-400 light:text-slate-500">
+                        <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-slate-400">
                           <span className="flex items-center gap-1">
                             <Clock size={11} /> {item.statusBadge || 'Segera Hadir'}
                           </span>
-                          <span className="text-slate-400 group-hover:text-slate-200 dark:group-hover:text-slate-200 light:group-hover:text-slate-800">
+                          <span className="text-slate-400 group-hover:text-slate-200">
                             Info →
                           </span>
                         </div>
@@ -502,15 +524,15 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
               {/* Sub-Section B: Post-UTS */}
               <div className="space-y-4 pt-4">
-                <div className="flex items-center justify-between border-l-2 border-indigo-500 dark:border-indigo-500 light:border-indigo-600 pl-3 py-0.5">
+                <div className="flex items-center justify-between border-l-2 border-indigo-500 pl-3 py-0.5">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-100 dark:text-slate-100 light:text-slate-900 flex items-center gap-2">
+                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
                       <span>{sem.title} — {sem.postUts.title}</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 dark:text-indigo-300 light:text-indigo-700 border border-indigo-500/20">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
                         {isSemester1 ? '8 Mata Kuliah Lanjutan (Persiapan UAS)' : 'Materi Akhir Semester'}
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-500 mt-0.5">{sem.postUts.description}</p>
+                    <p className="text-xs text-slate-400 mt-0.5">{sem.postUts.description}</p>
                   </div>
                 </div>
 
@@ -520,27 +542,27 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
                       <div
                         key={item.id}
                         onClick={() => setActiveNotice({ title: item.name, period: 'Post-UTS' })}
-                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-[#0b0f1a]/40 dark:bg-[#0b0f1a]/40 light:bg-slate-50 border border-white/10 dark:border-white/10 light:border-slate-200 hover:border-indigo-500/40 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-xl before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 dark:before:via-white/15 light:before:via-slate-900/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
+                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-slate-950/30 border border-white/10 hover:border-indigo-500/40 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
                       >
                         <div>
                           <div className="flex items-center justify-between mb-3">
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 dark:text-indigo-300 light:text-indigo-700 border border-indigo-500/20 font-medium">
+                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-medium">
                               Post-UTS
                             </span>
-                            <span className="text-[10px] font-mono text-slate-400 dark:text-slate-400 light:text-slate-500">
+                            <span className="text-[10px] font-mono text-slate-400">
                               {item.code || 'D3 TI'}
                             </span>
                           </div>
 
-                          <h4 className="font-bold text-slate-200 dark:text-slate-200 light:text-slate-900 text-sm group-hover:text-indigo-400 dark:group-hover:text-indigo-400 light:group-hover:text-indigo-600 transition-colors">
+                          <h4 className="font-bold text-slate-200 text-sm group-hover:text-indigo-400 transition-colors">
                             {item.name}
                           </h4>
-                          <p className="text-xs text-slate-400 dark:text-slate-400 light:text-slate-600 mt-1.5 line-clamp-2 leading-relaxed">
+                          <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
                             {item.description}
                           </p>
                         </div>
 
-                        <div className="mt-5 pt-3 border-t border-white/5 dark:border-white/5 light:border-slate-100 flex items-center justify-between text-[11px] font-mono text-indigo-300 dark:text-indigo-300 light:text-indigo-600">
+                        <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-indigo-300">
                           <span className="flex items-center gap-1">
                             <Clock size={11} /> {item.statusBadge || 'Materi Post-UTS Segera Hadir'}
                           </span>
@@ -562,14 +584,14 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
       {activeNotice && (
         <div
           onClick={() => setActiveNotice(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full bg-[#0e1422] dark:bg-[#0e1422] light:bg-white border border-white/15 dark:border-white/15 light:border-slate-200 rounded-2xl p-6 shadow-2xl space-y-4"
+            className="max-w-md w-full bg-slate-950/90 border border-white/15 rounded-2xl p-6 shadow-2xl space-y-4 backdrop-blur-2xl"
           >
-            <div className="flex items-center justify-between border-b border-white/10 dark:border-white/10 light:border-slate-100 pb-3">
-              <div className="flex items-center gap-2 text-indigo-400 dark:text-indigo-400 light:text-indigo-600 font-semibold text-xs font-mono uppercase tracking-wider">
+            <div className="flex items-center justify-between border-b border-white/10 pb-3">
+              <div className="flex items-center gap-2 text-indigo-400 font-semibold text-xs font-mono uppercase tracking-wider">
                 <Compass size={15} />
                 <span>Status Kurikulum {activeNotice.period}</span>
               </div>
@@ -583,12 +605,12 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             </div>
 
             <div>
-              <h3 className="text-lg font-bold text-slate-100 dark:text-slate-100 light:text-slate-900">{activeNotice.title}</h3>
-              <p className="text-xs text-slate-300 dark:text-slate-300 light:text-slate-600 mt-2 leading-relaxed">
+              <h3 className="text-lg font-bold text-slate-100">{activeNotice.title}</h3>
+              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
                 Materi perkuliahan, rangkuman bab, dan bank soal untuk seksi <strong>{activeNotice.period}</strong> pada mata kuliah ini sedang dalam proses sinkronisasi dan digitalisasi bersama tim kurikulum dosen.
               </p>
-              <div className="mt-3 p-3 rounded-xl bg-white/[0.03] dark:bg-white/[0.03] light:bg-slate-50 border border-white/5 dark:border-white/5 light:border-slate-200 text-[11px] text-slate-400 dark:text-slate-400 light:text-slate-600 flex items-start gap-2">
-                <Info size={14} className="shrink-0 mt-0.5 text-slate-300 dark:text-slate-300 light:text-slate-600" />
+              <div className="mt-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 text-[11px] text-slate-400 flex items-start gap-2">
+                <Info size={14} className="shrink-0 mt-0.5 text-slate-300" />
                 <span>Untuk saat ini, Anda dapat memanfaatkan seluruh materi aktif <strong>Pre-UTS Semester 1</strong> yang sudah lengkap dengan modul dan kuis CBT.</span>
               </div>
             </div>
@@ -596,7 +618,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             <div className="flex justify-end pt-2">
               <button
                 onClick={() => setActiveNotice(null)}
-                className="px-4 py-2 rounded-full bg-white/10 dark:bg-white/10 light:bg-slate-100 hover:bg-white/20 dark:hover:bg-white/20 light:hover:bg-slate-200 text-slate-200 dark:text-slate-200 light:text-slate-800 text-xs font-semibold transition-colors"
+                className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition-colors"
               >
                 Tutup
               </button>
