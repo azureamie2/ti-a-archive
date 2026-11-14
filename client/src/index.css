@@ -4,17 +4,24 @@
 
 :root {
   color-scheme: dark;
+  --bg-primary: #030712;
+  --bg-card: rgba(15, 23, 42, 0.45);
+  --border-card: rgba(255, 255, 255, 0.1);
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --pill-bg: rgba(255, 255, 255, 0.08);
+  --pill-border: rgba(255, 255, 255, 0.16);
 }
 
 html {
-  background-color: #090d16;
+  background-color: #030712;
   color-scheme: dark;
 }
 
 body {
   margin: 0;
-  background-color: #090d16;
-  color: #f1f5f9;
+  background-color: #030712;
+  color: #f8fafc;
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -22,8 +29,8 @@ body {
 }
 
 ::selection {
-  background: rgba(16, 185, 129, 0.3);
-  color: #f8fafc;
+  background: rgba(148, 163, 184, 0.3);
+  color: #ffffff;
 }
 
 /* Custom dark scrollbar */
@@ -33,72 +40,127 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #090d16;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.15);
-  border-radius: 3px;
+  border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.3);
 }
 
 /* ==============================================================================
-   LIGHT THEME / WHITE TIME ADAPTATION
+   FLUTED GLASS & AURORA SYSTEM
+   ============================================================================== */
+
+.fluted-glass-overlay {
+  position: absolute;
+  inset: 0;
+  background: 
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.035) 0px,
+      rgba(255, 255, 255, 0.035) 1px,
+      transparent 2px,
+      transparent 28px,
+      rgba(255, 255, 255, 0.02) 29px,
+      rgba(255, 255, 255, 0.04) 30px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(3, 7, 18, 0.85) 0%,
+      rgba(3, 7, 18, 0.25) 35%,
+      rgba(3, 7, 18, 0.65) 75%,
+      rgba(3, 7, 18, 0.98) 100%
+    );
+  pointer-events: none;
+}
+
+html.light .fluted-glass-overlay {
+  background: 
+    repeating-linear-gradient(
+      90deg,
+      rgba(15, 23, 42, 0.025) 0px,
+      rgba(15, 23, 42, 0.025) 1px,
+      transparent 2px,
+      transparent 28px,
+      rgba(15, 23, 42, 0.015) 29px,
+      rgba(15, 23, 42, 0.025) 30px
+    ),
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.35) 35%,
+      rgba(255, 255, 255, 0.75) 75%,
+      rgba(255, 255, 255, 1) 100%
+    );
+}
+
+/* ==============================================================================
+   LIGHT THEME / EDITORIAL WHITE ADAPTATION
    ============================================================================== */
 
 html.light {
   color-scheme: light;
-  background-color: #f8fafc;
+  background-color: #ffffff;
+  --bg-primary: #ffffff;
+  --bg-card: #ffffff;
+  --border-card: #e2e8f0;
+  --text-main: #0f172a;
+  --text-muted: #64748b;
+  --pill-bg: rgba(248, 250, 252, 0.9);
+  --pill-border: #e2e8f0;
 }
 
 html.light body {
-  background-color: #f8fafc;
+  background-color: #ffffff;
   color: #0f172a;
 }
 
+html.light .bg-\[\#030712\],
 html.light .bg-\[\#090d16\] {
-  background-color: #f8fafc !important;
+  background-color: #ffffff !important;
 }
 
 html.light .bg-\[\#0e1422\] {
   background-color: #ffffff !important;
-  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
 }
 
+html.light .bg-\[\#0b0f1a\],
+html.light .bg-\[\#12192b\],
 html.light .bg-\[\#161f33\] {
-  background-color: #f1f5f9 !important;
-}
-
-html.light .bg-\[\#12192b\] {
   background-color: #f8fafc !important;
 }
 
 html.light .border-white\/10 {
-  border-color: rgba(15, 23, 42, 0.1) !important;
+  border-color: #e2e8f0 !important;
 }
 
 html.light .border-white\/5 {
-  border-color: rgba(15, 23, 42, 0.06) !important;
+  border-color: #f1f5f9 !important;
 }
 
+html.light .border-white\/15,
 html.light .border-white\/20 {
-  border-color: rgba(15, 23, 42, 0.18) !important;
+  border-color: #cbd5e1 !important;
 }
 
 html.light .border-white\/\[0\.08\] {
-  border-color: rgba(15, 23, 42, 0.08) !important;
+  border-color: #e2e8f0 !important;
 }
 
+html.light .bg-white\/\[0\.015\],
 html.light .bg-white\/\[0\.02\],
 html.light .bg-white\/\[0\.03\],
 html.light .bg-white\/\[0\.04\],
 html.light .bg-white\/\[0\.05\],
 html.light .bg-white\/\[0\.06\],
 html.light .bg-white\/\[0\.08\] {
-  background-color: rgba(15, 23, 42, 0.04) !important;
+  background-color: #f8fafc !important;
 }
 
 html.light .text-slate-100 {
@@ -121,21 +183,14 @@ html.light .text-slate-500 {
   color: #94a3b8 !important;
 }
 
-html.light nav.bg-\[\#090d16\]\/80 {
-  background-color: rgba(255, 255, 255, 0.9) !important;
-}
-
-html.light ::-webkit-scrollbar-track {
-  background: #f8fafc;
-}
-
 html.light ::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.18);
+  background: rgba(15, 23, 42, 0.18);
 }
 
 /* ==============================================================================
-   VIEW TRANSITION WATER WAVE EFFECT
+   VIEW TRANSITION INK-BLEED EFFECT
    ============================================================================== */
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -150,3 +205,21 @@ html.light ::-webkit-scrollbar-thumb {
   z-index: 999999;
 }
 
+/* Keyframes for CSS circular ink-bleed mask */
+@keyframes inkBleedGrow {
+  0% {
+    clip-path: circle(0px at var(--ink-x, 50%) var(--ink-y, 50%));
+    opacity: 0.96;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    clip-path: circle(150vmax at var(--ink-x, 50%) var(--ink-y, 50%));
+    opacity: 1;
+  }
+}
+
+.animate-ink-bleed {
+  animation: inkBleedGrow 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
