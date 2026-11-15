@@ -64,7 +64,22 @@ router.get('/materials/download/:id', (req, res) => {
 
 router.get('/explanations/:subject', (req, res) => {
   const { subject } = req.params;
-  const chapters = db.prepare('SELECT * FROM explanations WHERE subject_slug = ? ORDER BY chapter_order ASC').all(subject);
+  const { semester, section } = req.query;
+
+  let query = 'SELECT * FROM explanations WHERE subject_slug = ?';
+  const params = [subject];
+
+  if (semester) {
+    query += ' AND semester = ?';
+    params.push(Number(semester));
+  }
+  if (section) {
+    query += ' AND section = ?';
+    params.push(section.toLowerCase());
+  }
+
+  query += ' ORDER BY chapter_order ASC';
+  const chapters = db.prepare(query).all(...params);
   res.json({ chapters });
 });
 

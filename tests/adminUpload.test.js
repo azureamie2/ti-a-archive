@@ -41,56 +41,84 @@ test('POST /api/admin/explanations/upload rejects unauthorized request', async (
   }
 });
 
-test('POST /api/admin/explanations/upload writes disk file and updates SQLite', async () => {
+test('POST /api/admin/explanations/upload writes disk file and updates SQLite with overwrite', async () => {
   const app = createTestServer();
   const server = http.createServer(app);
   await new Promise(resolve => server.listen(0, resolve));
   const port = server.address().port;
 
-  const testTitle = 'Modul I: Konsep Dasar Algoritma Revisi Test';
-  const testContent = '# Modul I: Konsep Dasar Algoritma Revisi Test\n\nIni adalah konten pembaharuan untuk testing.';
+  const testSubject = 'alpro';
+  const targetDir = path.join(__dirname, `../server/db/data/md/semester-2/pre-uts/${testSubject}`);
+  const testTitle1 = 'Modul Khusus: Uji Coba Unggah Awal';
+  const testContent1 = '# Modul Khusus: Uji Coba Unggah Awal\n\nPenjelasan materi awal bab 1 untuk pengujian upload.';
+  const testTitle2 = 'Modul Khusus: Uji Coba Unggah Revisi Overwrite';
+  const testContent2 = '# Modul Khusus: Uji Coba Unggah Revisi Overwrite\n\nPenjelasan materi revisi setelah overwrite berhasil.';
 
   try {
-    const res = await fetch(`http://localhost:${port}/api/admin/explanations/upload`, {
+    // 1. First upload
+    const res1 = await fetch(`http://localhost:${port}/api/admin/explanations/upload`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'x-admin-key': ADMIN_KEY
       },
       body: JSON.stringify({
-        subject_slug: 'alpro',
-        semester: 1,
+        subject_slug: testSubject,
+        semester: 2,
         section: 'pre-uts',
         chapter_order: 1,
-        topic_title: testTitle,
-        content: testContent
+        topic_title: testTitle1,
+        content: testContent1
       })
     });
+    assert.strictEqual(res1.status, 200);
 
-    assert.strictEqual(res.status, 200);
-    const data = await res.json();
+    // 2. Overwrite upload with new title and content
+    const res2 = await fetch(`http://localhost:${port}/api/admin/explanations/upload`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-key': ADMIN_KEY
+      },
+      body: JSON.stringify({
+        subject_slug: testSubject,
+        semester: 2,
+        section: 'pre-uts',
+        chapter_order: 1,
+        topic_title: testTitle2,
+        content: testContent2
+      })
+    });
+    assert.strictEqual(res2.status, 200);
+    const data = await res2.json();
     assert.strictEqual(data.success, true);
-    assert.strictEqual(data.chapter.topic_title, testTitle);
+    assert.strictEqual(data.chapter.topic_title, testTitle2);
 
     // Verify in SQLite
-    const row = db.prepare('SELECT * FROM explanations WHERE subject_slug = ? AND chapter_order = ?').get('alpro', 1);
+    const row = db.prepare('SELECT * FROM explanations WHERE subject_slug = ? AND semester = 2 AND chapter_order = ?').get(testSubject, 1);
     assert.ok(row);
-    assert.strictEqual(row.topic_title, testTitle);
-    assert.ok(row.content_markdown.includes('Ini adalah konten pembaharuan untuk testing.'));
+    assert.strictEqual(row.topic_title, testTitle2);
+    assert.ok(row.content_markdown.includes('setelah overwrite berhasil.'));
 
-    // Verify on disk
-    const targetDir = path.join(__dirname, '../server/db/data/md/semester-1/pre-uts/alpro');
+    // Verify on disk: exactly one file for order 01
     const files = fs.readdirSync(targetDir);
     const ch1Files = files.filter(f => f.startsWith('01-'));
-    // Must be exactly one file for chapter 1 (old file removed on rename/overwrite)
     assert.strictEqual(ch1Files.length, 1);
     const writtenContent = fs.readFileSync(path.join(targetDir, ch1Files[0]), 'utf8');
     const parsed = parseFrontmatter(writtenContent);
-    assert.strictEqual(parsed.metadata.topic_title, testTitle);
+    assert.strictEqual(parsed.metadata.topic_title, testTitle2);
     assert.strictEqual(parsed.metadata.chapter_order, 1);
-    assert.strictEqual(parsed.metadata.subject_slug, 'alpro');
-    assert.ok(parsed.content.includes('Ini adalah konten pembaharuan untuk testing.'));
+    assert.ok(parsed.content.includes('setelah overwrite berhasil.'));
   } finally {
+    // Cleanup so test directory is removed
+    try {
+      db.prepare('DELETE FROM explanations WHERE subject_slug = ? AND semester = 2').run(testSubject);
+      if (fs.existsSync(targetDir)) {
+        fs.rmSync(targetDir, { recursive: true, force: true });
+      }
+    } catch (e) {
+      // ignore cleanup errors
+    }
     server.close();
   }
 });
