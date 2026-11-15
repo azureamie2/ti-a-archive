@@ -2,8 +2,11 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const path = require('path');
+const fs = require('fs');
 const db = require('../db/database');
 const syncMaterials = require('../../scripts/sync-materials');
+const { slugifyTitle, parseFrontmatter, serializeMarkdownWithFrontmatter } = require('../lib/markdownHelper');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'studyhub-super-secret-key-2026';
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'studyhub-admin-secret-2026';
@@ -260,6 +263,101 @@ router.post('/restore', (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+router.post('/explanations/upload', (req, res) => {
+  const {
+    subject_slug,
+    semester: rawSemester,
+    section: rawSection,
+    chapter_order: rawOrder,
+    topic_title: rawTitle,
+    content: rawContent
+  } = req.body;
+
+  if (!subject_slug || !rawContent) {
+    return res.status(400).json({ error: 'Parameter subject_slug dan content wajib diisi.' });
+  }
+
+  const semester = Number(rawSemester) || 1;
+  const section = (rawSection || 'pre-uts').toLowerCase();
+  if (!['pre-uts', 'post-uts'].includes(section)) {
+    return res.status(400).json({ error: 'Section harus "pre-uts" atau "post-uts".' });
+  }
+  if (semester < 1 || semester > 4) {
+    return res.status(400).json({ error: 'Semester harus antara 1 dan 4.' });
+  }
+
+  // Parse if rawContent itself contains frontmatter
+  const { metadata: existingMeta, content: bodyContent } = parseFrontmatter(rawContent);
+
+  const chapter_order = Number(rawOrder || existingMeta.chapter_order) || 1;
+  const topic_title = (rawTitle || existingMeta.topic_title || '').trim() || `Bab ${chapter_order}`;
+  const id = existingMeta.id || `exp_${subject_slug}_s${semester}_${section}_ch${chapter_order}`;
+
+  // Target directory: server/db/data/md/semester-<N>/<section>/<subject_slug>
+  const targetDir = path.join(__dirname, '..', 'db', 'data', 'md', `semester-${semester}`, section, subject_slug);
+  fs.mkdirSync(targetDir, { recursive: true });
+
+  // Clean up any existing file with the same chapter_order prefix (handles overwrites where title/slug changed)
+  const orderPrefix = `${String(chapter_order).padStart(2, '0')}-`;
+  const existingFiles = fs.readdirSync(targetDir);
+  for (const f of existingFiles) {
+    if (f.startsWith(orderPrefix) && f.endsWith('.md')) {
+      try {
+        fs.unlinkSync(path.join(targetDir, f));
+      } catch (e) {
+        console.warn(`Could not remove old file ${f}:`, e.message);
+      }
+    }
+  }
+
+  // Create clean markdown with normalized frontmatter
+  const normalizedMetadata = {
+    id,
+    subject_slug,
+    semester,
+    section,
+    chapter_order,
+    topic_title
+  };
+  const normalizedMarkdown = serializeMarkdownWithFrontmatter(normalizedMetadata, bodyContent);
+
+  const filename = `${orderPrefix}${slugifyTitle(topic_title)}.md`;
+  const targetPath = path.join(targetDir, filename);
+  fs.writeFileSync(targetPath, normalizedMarkdown, 'utf8');
+
+  // Upsert into SQLite
+  let explanationId = id;
+  const existingRow = db.prepare(`
+    SELECT id FROM explanations
+    WHERE subject_slug = ? AND chapter_order = ? AND semester = ? AND section = ?
+  `).get(subject_slug, chapter_order, semester, section);
+
+  if (existingRow) {
+    explanationId = existingRow.id;
+  }
+
+  const upsertStmt = db.prepare(`
+    INSERT OR REPLACE INTO explanations (id, subject_slug, semester, section, topic_title, chapter_order, content_markdown)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `);
+
+  upsertStmt.run(explanationId, subject_slug, semester, section, topic_title, chapter_order, bodyContent.trim());
+
+  res.json({
+    success: true,
+    message: `Bab berhasil disimpan dan diperbarui (Bab ${chapter_order}: ${topic_title}).`,
+    chapter: {
+      id: explanationId,
+      subject_slug,
+      semester,
+      section,
+      chapter_order,
+      topic_title,
+      content_markdown: bodyContent.trim()
+    }
+  });
 });
 
 module.exports = router;
