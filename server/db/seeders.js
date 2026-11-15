@@ -11,8 +11,8 @@ function seedDatabase() {
   `);
 
   const insertExplanation = db.prepare(`
-    INSERT OR REPLACE INTO explanations (id, subject_slug, topic_title, chapter_order, content_markdown)
-    VALUES (@id, @subject_slug, @topic_title, @chapter_order, @content_markdown)
+    INSERT OR REPLACE INTO explanations (id, subject_slug, semester, section, topic_title, chapter_order, content_markdown)
+    VALUES (@id, @subject_slug, @semester, @section, @topic_title, @chapter_order, @content_markdown)
   `);
 
   const insertQuestion = db.prepare(`

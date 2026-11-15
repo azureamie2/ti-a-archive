@@ -36,6 +36,8 @@ db.exec(`
   CREATE TABLE IF NOT EXISTS explanations (
     id TEXT PRIMARY KEY,
     subject_slug TEXT NOT NULL,
+    semester INTEGER DEFAULT 1,
+    section TEXT DEFAULT 'pre-uts',
     topic_title TEXT NOT NULL,
     chapter_order INTEGER NOT NULL,
     content_markdown TEXT NOT NULL,
@@ -81,5 +83,20 @@ db.exec(`
     FOREIGN KEY (subject_slug) REFERENCES subjects (slug) ON DELETE CASCADE
   );
 `);
+
+// Safe column migrations for explanations
+try {
+  const explanationCols = db.prepare('PRAGMA table_info(explanations)').all();
+  const hasSemester = explanationCols.some(c => c.name === 'semester');
+  const hasSection = explanationCols.some(c => c.name === 'section');
+  if (!hasSemester) {
+    db.exec('ALTER TABLE explanations ADD COLUMN semester INTEGER DEFAULT 1');
+  }
+  if (!hasSection) {
+    db.exec("ALTER TABLE explanations ADD COLUMN section TEXT DEFAULT 'pre-uts'");
+  }
+} catch (err) {
+  console.warn('Migration check warning for explanations:', err.message);
+}
 
 module.exports = db;
