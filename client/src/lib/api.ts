@@ -121,3 +121,32 @@ export async function fetchUserProgress(): Promise<any> {
   const res = await fetch(url);
   return await res.json();
 }
+
+export async function uploadExplanationChapter(payload: {
+  subject_slug: string;
+  semester?: number;
+  section?: 'pre-uts' | 'post-uts';
+  chapter_order: number;
+  topic_title: string;
+  content: string;
+}): Promise<{ success: boolean; message: string; chapter: Chapter }> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json'
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const res = await fetch(`${API_BASE}/admin/explanations/upload`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Gagal mengunggah bab penjelasan.');
+  }
+  return data;
+}

@@ -25,6 +25,8 @@ export interface Material {
 export interface Chapter {
   id: string;
   subject_slug: string;
+  semester?: number;
+  section?: 'pre-uts' | 'post-uts';
   topic_title: string;
   chapter_order: number;
   content_markdown: string;

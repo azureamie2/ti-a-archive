@@ -8,15 +8,17 @@ import {
   Search,
   ChevronLeft,
   Code2,
-  Database
+  Database,
+  Upload
 } from 'lucide-react';
 import type { Subject, Material, Chapter, Question } from '../types';
-import { fetchMaterials, fetchExplanations, fetchQuiz } from '../lib/api';
+import { fetchMaterials, fetchExplanations, fetchQuiz, getStoredUser } from '../lib/api';
 import { SubjectBadge, getSubjectMeta } from '../components/SubjectBadge';
 import { ReaderView } from '../components/ReaderView';
 import { CBTQuiz } from '../components/CBTQuiz';
 import { SQLSandbox } from '../components/SQLSandbox';
 import { PHPSandbox } from '../components/PHPSandbox';
+import { UploadChapterModal } from '../components/UploadChapterModal';
 
 interface SubjectPageProps {
   subjects: Subject[];
@@ -31,10 +33,12 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [questions, setQuestions] = useState<Question[]>([]);
   const [searchFilter, setSearchFilter] = useState('');
+  const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
 
   const subject = subjects.find(s => s.slug === slug);
   const isBasdat = slug === 'basdat';
   const isAlpro = slug === 'alpro';
+  const isAdmin = getStoredUser()?.role === 'admin';
 
   useEffect(() => {
     if (!slug) return;
@@ -261,11 +265,28 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
       )}
 
       {currentTab === 'explanations' && (
-        <ReaderView
-          chapters={chapters}
-          subjectSlug={subject.slug}
-          onStartQuizTopic={() => handleTabChange('quiz')}
-        />
+        <div className="space-y-4">
+          {isAdmin && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/60 border border-emerald-500/20 backdrop-blur-md">
+              <div className="flex items-center gap-2 text-xs text-slate-300">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="font-mono">Admin Mode: Kelola Berkas Markdown Bab</span>
+              </div>
+              <button
+                onClick={() => setIsUploadModalOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Upload size={14} />
+                <span>Upload .md Bab</span>
+              </button>
+            </div>
+          )}
+          <ReaderView
+            chapters={chapters}
+            subjectSlug={subject.slug}
+            onStartQuizTopic={() => handleTabChange('quiz')}
+          />
+        </div>
       )}
 
       <div className={currentTab === 'quiz' ? 'block' : 'hidden'}>
@@ -283,6 +304,19 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
 
       {currentTab === 'sql' && isBasdat && (
         <SQLSandbox />
+      )}
+
+      {isUploadModalOpen && (
+        <UploadChapterModal
+          isOpen={isUploadModalOpen}
+          onClose={() => setIsUploadModalOpen(false)}
+          subjectSlug={subject.slug}
+          subjectName={subject.name}
+          existingChapters={chapters}
+          onUploadSuccess={() => {
+            if (slug) loadSubjectData(slug);
+          }}
+        />
       )}
     </div>
   );
