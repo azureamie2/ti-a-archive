@@ -46,7 +46,10 @@ app.use('/api', apiRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
 
-const clientDistPath = path.join(__dirname, '..', 'client', 'dist');
+const clientDistPath = fs.existsSync(path.join(__dirname, '..', 'client', 'dist'))
+  ? path.join(__dirname, '..', 'client', 'dist')
+  : path.join(__dirname, '..', 'dist');
+
 if (fs.existsSync(clientDistPath)) {
   app.use(express.static(clientDistPath));
   app.use((req, res) => {
@@ -62,6 +65,10 @@ if (fs.existsSync(clientDistPath)) {
   });
 }
 
-app.listen(PORT, '0.0.0.0', () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`StudyHub Server running on http://127.0.0.1:${PORT}`);
+});
+
+server.on('error', (err) => {
+  console.error('StudyHub Server listen error:', err);
 });
