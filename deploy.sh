@@ -21,6 +21,9 @@ rsync -avz --delete \
   --exclude 'node_modules' \
   --exclude 'client/node_modules' \
   --exclude '.git' \
+  --exclude 'server/db/data/backup' \
+  --exclude 'server/data/studyhub.db*' \
+  --filter='P /server/db/data/md/**' \
   package.json package-lock.json \
   server \
   scripts \
