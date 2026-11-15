@@ -58,6 +58,7 @@ SERVICE_EOF
 
   systemctl daemon-reload
   systemctl enable studyhub.service
+  fuser -k 3000/tcp || true
   systemctl restart studyhub.service
 EOF
 
