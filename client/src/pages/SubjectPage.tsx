@@ -95,7 +95,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
         </Link>
 
         {/* Hero Card with Transparent Frosted Glass */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-slate-950/40 border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md">
+        <div className="p-6 sm:p-8 rounded-3xl bg-[#080c14]/80 border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-xl border ${meta.bg} ${meta.border} ${meta.color}`}>
@@ -224,7 +224,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                 return (
                   <div
                     key={mat.id}
-                    className="p-4 rounded-xl bg-slate-950/40 border border-white/10 hover:border-emerald-500/50 hover:bg-white/[0.04] transition-all flex items-center justify-between gap-4 group backdrop-blur-md"
+                    className="p-4 rounded-xl bg-[#080c14]/80 border border-white/10 hover:border-emerald-500/50 hover:bg-slate-900/90 transition-all flex items-center justify-between gap-4 group backdrop-blur-md"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
