@@ -78,7 +78,7 @@ router.get('/explanations/:subject', (req, res) => {
     params.push(section.toLowerCase());
   }
 
-  query += ' ORDER BY chapter_order ASC';
+  query += " ORDER BY semester ASC, CASE section WHEN 'pre-uts' THEN 1 ELSE 2 END, chapter_order ASC";
   const chapters = db.prepare(query).all(...params);
   res.json({ chapters });
 });

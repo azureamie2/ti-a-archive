@@ -47,7 +47,12 @@ test('POST /api/admin/explanations/upload writes disk file and updates SQLite wi
   await new Promise(resolve => server.listen(0, resolve));
   const port = server.address().port;
 
-  const testSubject = 'alpro';
+  const testSubject = 'upload_test_subj';
+  db.prepare(`
+    INSERT OR REPLACE INTO subjects (id, slug, name, icon, accent, description, order_index)
+    VALUES ('subj_upload_test', 'upload_test_subj', 'Upload Test', 'Code2', 'emerald', 'Desc', 999)
+  `).run();
+
   const targetDir = path.join(__dirname, `../server/db/data/md/semester-2/pre-uts/${testSubject}`);
   const testTitle1 = 'Modul Khusus: Uji Coba Unggah Awal';
   const testContent1 = '# Modul Khusus: Uji Coba Unggah Awal\n\nPenjelasan materi awal bab 1 untuk pengujian upload.';
@@ -110,9 +115,10 @@ test('POST /api/admin/explanations/upload writes disk file and updates SQLite wi
     assert.strictEqual(parsed.metadata.chapter_order, 1);
     assert.ok(parsed.content.includes('setelah overwrite berhasil.'));
   } finally {
-    // Cleanup so test directory is removed
+    // Cleanup so test directory and subject are removed
     try {
-      db.prepare('DELETE FROM explanations WHERE subject_slug = ? AND semester = 2').run(testSubject);
+      db.prepare('DELETE FROM explanations WHERE subject_slug = ?').run(testSubject);
+      db.prepare('DELETE FROM subjects WHERE slug = ?').run(testSubject);
       if (fs.existsSync(targetDir)) {
         fs.rmSync(targetDir, { recursive: true, force: true });
       }

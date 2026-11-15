@@ -17,7 +17,7 @@ cd ..
 echo ">>> [2/4] Syncing application files to VPS ($VPS_HOST:$REMOTE_DIR)..."
 ssh $VPS_HOST "mkdir -p $REMOTE_DIR $REMOTE_DIR/server/storage/materials"
 
-rsync -avz --delete \
+rsync -avzu --delete \
   --exclude 'node_modules' \
   --exclude 'client/node_modules' \
   --exclude '.git' \

@@ -244,8 +244,18 @@ router.post('/restore', (req, res) => {
       for (const s of subjects) insSubj.run(s);
     }
     if (Array.isArray(explanations)) {
-      const insExp = db.prepare('INSERT OR REPLACE INTO explanations VALUES (@id, @subject_slug, @topic_title, @chapter_order, @content_markdown)');
-      for (const e of explanations) insExp.run(e);
+      const insExp = db.prepare(`
+        INSERT OR REPLACE INTO explanations 
+        (id, subject_slug, semester, section, topic_title, chapter_order, content_markdown)
+        VALUES (@id, @subject_slug, @semester, @section, @topic_title, @chapter_order, @content_markdown)
+      `);
+      for (const e of explanations) {
+        insExp.run({
+          semester: 1,
+          section: 'pre-uts',
+          ...e
+        });
+      }
     }
     if (Array.isArray(questions)) {
       const insQ = db.prepare('INSERT OR REPLACE INTO questions VALUES (@id, @subject_slug, @subtopic, @question_text, @code_snippet, @options_json, @correct_index, @explanation, @points)');
@@ -279,6 +289,12 @@ router.post('/explanations/upload', (req, res) => {
     return res.status(400).json({ error: 'Parameter subject_slug dan content wajib diisi.' });
   }
 
+  // Validate subject_slug against subjects table
+  const subjectExists = db.prepare('SELECT 1 FROM subjects WHERE slug = ?').get(subject_slug);
+  if (!subjectExists) {
+    return res.status(400).json({ error: `Mata kuliah "${subject_slug}" tidak valid atau tidak terdaftar.` });
+  }
+
   const semester = Number(rawSemester) || 1;
   const section = (rawSection || 'pre-uts').toLowerCase();
   if (!['pre-uts', 'post-uts'].includes(section)) {
@@ -293,7 +309,15 @@ router.post('/explanations/upload', (req, res) => {
 
   const chapter_order = Number(rawOrder || existingMeta.chapter_order) || 1;
   const topic_title = (rawTitle || existingMeta.topic_title || '').trim() || `Bab ${chapter_order}`;
-  const id = existingMeta.id || `exp_${subject_slug}_s${semester}_${section}_ch${chapter_order}`;
+
+  // Resolve existing record & deterministic ID BEFORE disk write to guarantee ID alignment
+  const existingRow = db.prepare(`
+    SELECT id FROM explanations
+    WHERE subject_slug = ? AND chapter_order = ? AND semester = ? AND section = ?
+  `).get(subject_slug, chapter_order, semester, section);
+
+  const deterministicId = `exp_${subject_slug}_s${semester}_${section}_ch${chapter_order}`;
+  const finalId = existingMeta.id || (existingRow ? existingRow.id : deterministicId);
 
   // Target directory: server/db/data/md/semester-<N>/<section>/<subject_slug>
   const targetDir = path.join(__dirname, '..', 'db', 'data', 'md', `semester-${semester}`, section, subject_slug);
@@ -314,7 +338,7 @@ router.post('/explanations/upload', (req, res) => {
 
   // Create clean markdown with normalized frontmatter
   const normalizedMetadata = {
-    id,
+    id: finalId,
     subject_slug,
     semester,
     section,
@@ -328,28 +352,18 @@ router.post('/explanations/upload', (req, res) => {
   fs.writeFileSync(targetPath, normalizedMarkdown, 'utf8');
 
   // Upsert into SQLite
-  let explanationId = id;
-  const existingRow = db.prepare(`
-    SELECT id FROM explanations
-    WHERE subject_slug = ? AND chapter_order = ? AND semester = ? AND section = ?
-  `).get(subject_slug, chapter_order, semester, section);
-
-  if (existingRow) {
-    explanationId = existingRow.id;
-  }
-
   const upsertStmt = db.prepare(`
     INSERT OR REPLACE INTO explanations (id, subject_slug, semester, section, topic_title, chapter_order, content_markdown)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
 
-  upsertStmt.run(explanationId, subject_slug, semester, section, topic_title, chapter_order, bodyContent.trim());
+  upsertStmt.run(finalId, subject_slug, semester, section, topic_title, chapter_order, bodyContent.trim());
 
   res.json({
     success: true,
     message: `Bab berhasil disimpan dan diperbarui (Bab ${chapter_order}: ${topic_title}).`,
     chapter: {
-      id: explanationId,
+      id: finalId,
       subject_slug,
       semester,
       section,

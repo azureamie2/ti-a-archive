@@ -95,6 +95,11 @@ try {
   if (!hasSection) {
     db.exec("ALTER TABLE explanations ADD COLUMN section TEXT DEFAULT 'pre-uts'");
   }
+
+  db.exec(`
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_explanations_unique_order 
+    ON explanations (subject_slug, semester, section, chapter_order);
+  `);
 } catch (err) {
   console.warn('Migration check warning for explanations:', err.message);
 }

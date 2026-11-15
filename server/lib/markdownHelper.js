@@ -42,9 +42,9 @@ function parseFrontmatter(fileContent) {
     const key = trimmed.slice(0, colonIdx).trim();
     let val = trimmed.slice(colonIdx + 1).trim();
 
-    // Remove wrapping quotes if present
+    // Remove wrapping quotes if present and unescape inner quotes
     if ((val.startsWith('"') && val.endsWith('"')) || (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
+      val = val.slice(1, -1).replace(/\\"/g, '"');
     } else if (/^-?\d+$/.test(val)) {
       val = Number(val);
     } else if (val === 'true') {

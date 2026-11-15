@@ -120,7 +120,11 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
     }
   };
 
-  const isOverwrite = existingChapters.some(c => c.chapter_order === chapterOrder);
+  const isOverwrite = existingChapters.some(
+    c => c.chapter_order === chapterOrder &&
+         (c.semester || 1) === semester &&
+         (c.section || 'pre-uts') === section
+  );
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
