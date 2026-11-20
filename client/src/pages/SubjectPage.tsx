@@ -34,16 +34,13 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [searchFilter, setSearchFilter] = useState('');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [selectedChapter, setSelectedChapter] = useState<{ slug: string; id: string } | null>(null);
 
   const subject = subjects.find(s => s.slug === slug);
   const isBasdat = slug === 'basdat';
   const isAlpro = slug === 'alpro';
   const isAdmin = getStoredUser()?.role === 'admin';
-
-  useEffect(() => {
-    if (!slug) return;
-    loadSubjectData(slug);
-  }, [slug]);
+  const activeChapterId = selectedChapter && selectedChapter.slug === slug ? selectedChapter.id : null;
 
   const loadSubjectData = async (subjectSlug: string) => {
     try {
@@ -59,6 +56,11 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
       console.error('Failed to load subject content:', err);
     }
   };
+
+  useEffect(() => {
+    if (!slug) return;
+    loadSubjectData(slug);
+  }, [slug]);
 
   const handleTabChange = (tabName: string) => {
     setSearchParams({ tab: tabName });
@@ -282,8 +284,11 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
             </div>
           )}
           <ReaderView
+            key={subject.slug}
             chapters={chapters}
             subjectSlug={subject.slug}
+            selectedChapterId={activeChapterId}
+            onChapterChange={(chapterId) => setSelectedChapter({ slug: subject.slug, id: chapterId })}
             onStartQuizTopic={() => handleTabChange('quiz')}
           />
         </div>
@@ -313,8 +318,11 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
           subjectSlug={subject.slug}
           subjectName={subject.name}
           existingChapters={chapters}
-          onUploadSuccess={() => {
-            if (slug) loadSubjectData(slug);
+          onUploadSuccess={(newChapter) => {
+            if (slug) {
+              setSelectedChapter({ slug, id: newChapter.id });
+              loadSubjectData(slug);
+            }
           }}
         />
       )}

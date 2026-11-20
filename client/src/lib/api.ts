@@ -1,4 +1,4 @@
-import type { Subject, Material, Chapter, Question, AnswerItem, QuizEvaluationResult, User } from '../types';
+import type { Subject, Material, Chapter, Question, AnswerItem, QuizEvaluationResult, User, ExamSection } from '../types';
 
 const API_BASE = '/api';
 
@@ -125,7 +125,7 @@ export async function fetchUserProgress(): Promise<any> {
 export async function uploadExplanationChapter(payload: {
   subject_slug: string;
   semester?: number;
-  section?: 'pre-uts' | 'post-uts';
+  section?: ExamSection;
   chapter_order: number;
   topic_title: string;
   content: string;

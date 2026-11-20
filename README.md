@@ -45,8 +45,10 @@ Complete curriculum coverage for Semester 1:
 - **PHP Training Playground**: In-browser PHP scripting environment with execution timing and terminal output.
 - **SQL Restaurant Sandbox**: Interactive query editor with a 6-table relational schema (`kategori_menu`, `menu`, `pelanggan`, `pesanan`, `detail_pesanan`, `pembayaran`), table metadata viewer, and one-click database reset.
 
-### 6. Admin Panel & Automated Material Sync
+### 6. Admin Panel, Markdown Chapter Upload & Automated Material Sync
 - Full CRUD for CBT question bank and registered student users.
+- **Native Markdown Chapter Management**: Explanations are stored as `.md` files with YAML frontmatter under `server/db/data/md/semester-<1-4>/<pre-uts|post-uts>/<subject>/`, dynamically loaded into SQLite on seed/startup.
+- **Admin `.md` Upload UI & API**: Authenticated admins can upload or overwrite chapters directly on `/subject/:slug?tab=explanations` (`POST /api/admin/explanations/upload`, supporting both JSON and `multipart/form-data`), synchronizing disk `.md` files and SQLite immediately.
 - Automatic material synchronization (`npm run sync`) that indexes physical PDFs and PPT slides into the database.
 - One-click JSON database backup and restore.
 
@@ -97,9 +99,9 @@ StudyHub enforces a strict defense-in-depth security model:
 web-study/
 ├── client/                     # React 19 + TypeScript + Vite SPA
 │   ├── src/
-│   │   ├── components/         # CBTQuiz, ReaderView, PHPSandbox, SQLSandbox, etc.
+│   │   ├── components/         # CBTQuiz, ReaderView, UploadChapterModal, PHPSandbox, SQLSandbox, etc.
 │   │   ├── pages/              # HomePage, SubjectPage, DashboardPage, AdminPage
-│   │   ├── lib/                # API client, theme tokens
+│   │   ├── lib/                # API client, markdown parser, theme tokens
 │   │   ├── types.ts            # Shared TypeScript type definitions
 │   │   ├── App.tsx             # Root component and application layout
 │   │   └── main.tsx            # React DOM mounting entry point
@@ -109,17 +111,27 @@ web-study/
 ├── server/                     # Express.js REST API
 │   ├── db/
 │   │   ├── database.js         # SQLite connection & schema initialization
+│   │   ├── explanationsData.js # Dynamic Markdown chapter loader
 │   │   ├── seeders.js          # Pre-configured subjects, modules & quiz seeder
 │   │   ├── restoranSandbox.js  # In-memory SQL playground engine
-│   │   └── data/               # Subject questions & explanations datasets
+│   │   └── data/
+│   │       ├── md/             # Multi-semester Markdown chapters (semester-1..4 / pre-uts & post-uts)
+│   │       ├── backup/         # Archived legacy JS explanation source files
+│   │       └── *Questions.js   # Subject CBT question banks
+│   ├── lib/
+│   │   ├── markdownHelper.js   # Frontmatter, heading, slug & deterministic chapter ID utilities
+│   │   └── multipartHelper.js  # Zero-dependency multipart/form-data parser for .md uploads
 │   ├── routes/
 │   │   ├── api.js              # Core API endpoints (subjects, CBT, sandboxes)
 │   │   ├── auth.js             # User registration, login & profile
-│   │   └── admin.js            # Admin management, backup & restore
+│   │   └── admin.js            # Admin management, .md chapter upload, backup & restore
 │   ├── storage/materials/      # Physical storage directory for study files
 │   └── server.js               # Express server entry point
 ├── scripts/
-│   └── sync-materials.js       # Auto-indexer for downloadable PDF/PPT materials
+│   ├── sync-materials.js       # Auto-indexer for downloadable PDF/PPT materials
+│   └── migrate-explanations-to-md.js # Migration utility from JS explanations to Markdown
+├── tests/                      # Node.js built-in test runner suite (`node --test tests/*.test.js`)
+├── deploy.sh                   # Production VPS build, rsync & systemd deployment script
 ├── package.json                # Root scripts and server dependencies
 └── README.md
 ```

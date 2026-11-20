@@ -1,10 +1,11 @@
 const bcrypt = require('bcryptjs');
 const db = require('./database');
 const subjects = require('./subjectsData');
-const explanations = require('./explanationsData');
+const { loadAllExplanations } = require('./explanationsData');
 const questions = require('./questionsData');
 
 function seedDatabase() {
+  const explanations = loadAllExplanations();
   const insertSubject = db.prepare(`
     INSERT OR REPLACE INTO subjects (id, slug, name, icon, accent, description, order_index)
     VALUES (@id, @slug, @name, @icon, @accent, @description, @order_index)

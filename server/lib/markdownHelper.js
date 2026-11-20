@@ -2,6 +2,8 @@
  * Lightweight, zero-dependency Markdown & Frontmatter utilities
  */
 
+const VALID_SECTIONS = ['pre-uts', 'post-uts'];
+
 function slugifyTitle(title) {
   if (!title) return 'untitled';
   return title
@@ -13,6 +15,68 @@ function slugifyTitle(title) {
     .replace(/[^a-z0-9]+/g, '-') // replace non-alphanumeric with hyphen
     .replace(/^-+|-+$/g, '') // trim hyphens
     .replace(/-{2,}/g, '-'); // collapse multiple hyphens
+}
+
+function normalizeSection(rawSection, fallback = 'pre-uts') {
+  if (typeof rawSection !== 'string') return fallback;
+  const normalized = rawSection.trim().toLowerCase().replace(/_/g, '-');
+  return VALID_SECTIONS.includes(normalized) ? normalized : fallback;
+}
+
+function extractFirstHeading(markdownContent) {
+  if (typeof markdownContent !== 'string') return '';
+  const h1Match = markdownContent.match(/^#\s+(.+)$/m);
+  if (h1Match) return h1Match[1].trim();
+  const anyHeadingMatch = markdownContent.match(/^#{1,6}\s+(.+)$/m);
+  return anyHeadingMatch ? anyHeadingMatch[1].trim() : '';
+}
+
+function buildDeterministicChapterId({ subject_slug, semester = 1, section = 'pre-uts', chapter_order = 1 }) {
+  return `exp_${subject_slug}_s${semester}_${section}_ch${chapter_order}`;
+}
+
+function buildChapterFilename(chapter_order, topic_title) {
+  const orderPrefix = `${String(chapter_order).padStart(2, '0')}-`;
+  return `${orderPrefix}${slugifyTitle(topic_title)}.md`;
+}
+
+function buildChapterRecord({
+  id,
+  subject_slug,
+  semester = 1,
+  section = 'pre-uts',
+  chapter_order = 1,
+  topic_title,
+  content_markdown = ''
+}) {
+  const normalizedSemester = Number(semester) || 1;
+  const normalizedSection = normalizeSection(section);
+  const normalizedOrder = Number(chapter_order) || 1;
+  const trimmedBody = (content_markdown || '').trim();
+  const resolvedTitle = (topic_title || '').trim() || extractFirstHeading(trimmedBody) || `Bab ${normalizedOrder}`;
+  const resolvedId = id || buildDeterministicChapterId({
+    subject_slug,
+    semester: normalizedSemester,
+    section: normalizedSection,
+    chapter_order: normalizedOrder
+  });
+
+  const metadata = {
+    id: resolvedId,
+    subject_slug,
+    semester: normalizedSemester,
+    section: normalizedSection,
+    chapter_order: normalizedOrder,
+    topic_title: resolvedTitle
+  };
+
+  return {
+    metadata,
+    chapter: {
+      ...metadata,
+      content_markdown: trimmedBody
+    }
+  };
 }
 
 function parseFrontmatter(fileContent) {
@@ -85,7 +149,13 @@ function serializeMarkdownWithFrontmatter(metadata, content) {
 }
 
 module.exports = {
+  VALID_SECTIONS,
   slugifyTitle,
+  normalizeSection,
+  extractFirstHeading,
+  buildDeterministicChapterId,
+  buildChapterFilename,
+  buildChapterRecord,
   parseFrontmatter,
   serializeMarkdownWithFrontmatter
 };

@@ -7,7 +7,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     description: 'Fondasi dasar ilmu komputasi, logika pemrograman, sistem komputer, dan kebangsaan.',
     preUts: {
       title: 'Pre-UTS',
-      period: 'pre_uts',
+      period: 'pre-uts',
       description: 'Materi kuliah pertemuan 1 s.d. 7 dan bank soal persiapan Ujian Tengah Semester (UTS).',
       items: [
         {
@@ -94,7 +94,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     },
     postUts: {
       title: 'Post-UTS',
-      period: 'post_uts',
+      period: 'post-uts',
       description: 'Lanjutan materi kuliah pertemuan 8 s.d. 14 dan bank soal persiapan Ujian Akhir Semester (UAS).',
       items: [
         {
@@ -194,7 +194,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     description: 'Pengembangan struktur data terapan, pemrograman berorientasi objek (OOP), dan komunikasi jaringan.',
     preUts: {
       title: 'Pre-UTS',
-      period: 'pre_uts',
+      period: 'pre-uts',
       description: 'Materi kuliah pertemuan 1 s.d. 7 Semester 2 (Persiapan UTS).',
       items: [
         {
@@ -241,7 +241,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     },
     postUts: {
       title: 'Post-UTS',
-      period: 'post_uts',
+      period: 'post-uts',
       description: 'Materi kuliah pertemuan 8 s.d. 14 Semester 2 (Persiapan UAS).',
       items: [
         {
@@ -293,7 +293,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     description: 'Rekayasa perangkat lunak berskala besar, sistem operasi, framework web, dan keamanan siber.',
     preUts: {
       title: 'Pre-UTS',
-      period: 'pre_uts',
+      period: 'pre-uts',
       description: 'Materi kuliah pertemuan 1 s.d. 7 Semester 3 (Persiapan UTS).',
       items: [
         {
@@ -340,7 +340,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     },
     postUts: {
       title: 'Post-UTS',
-      period: 'post_uts',
+      period: 'post-uts',
       description: 'Materi kuliah pertemuan 8 s.d. 14 Semester 3 (Persiapan UAS).',
       items: [
         {
@@ -392,7 +392,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     description: 'Pengembangan aplikasi mobile, cloud computing, arsitektur sistem cerdas, dan proyek akhir.',
     preUts: {
       title: 'Pre-UTS',
-      period: 'pre_uts',
+      period: 'pre-uts',
       description: 'Materi kuliah pertemuan 1 s.d. 7 Semester 4 (Persiapan UTS).',
       items: [
         {
@@ -439,7 +439,7 @@ export const SEMESTERS_CONFIG: SemesterInfo[] = [
     },
     postUts: {
       title: 'Post-UTS',
-      period: 'post_uts',
+      period: 'post-uts',
       description: 'Materi kuliah pertemuan 8 s.d. 14 Semester 4 (Persiapan UAS / Uji Kompetensi).',
       items: [
         {

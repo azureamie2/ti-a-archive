@@ -22,11 +22,13 @@ export interface Material {
   uploaded_at: string;
 }
 
+export type ExamSection = 'pre-uts' | 'post-uts';
+
 export interface Chapter {
   id: string;
   subject_slug: string;
   semester?: number;
-  section?: 'pre-uts' | 'post-uts';
+  section?: ExamSection;
   topic_title: string;
   chapter_order: number;
   content_markdown: string;
@@ -88,7 +90,7 @@ export interface User {
   role: string;
 }
 
-export type ExamPeriod = 'pre_uts' | 'post_uts';
+export type ExamPeriod = ExamSection;
 
 export interface SemesterCardItem {
   id: string;

@@ -1,7 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { X, Upload, FileText, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { uploadExplanationChapter } from '../lib/api';
-import type { Chapter } from '../types';
+import { parseExamSection, parseUploadedChapterMetadata } from '../lib/markdown';
+import type { Chapter, ExamSection } from '../types';
 
 interface UploadChapterModalProps {
   isOpen: boolean;
@@ -21,7 +22,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
   onUploadSuccess
 }) => {
   const [semester, setSemester] = useState<number>(1);
-  const [section, setSection] = useState<'pre-uts' | 'post-uts'>('pre-uts');
+  const [section, setSection] = useState<ExamSection>('pre-uts');
   const [chapterOrder, setChapterOrder] = useState<number>(() => {
     return existingChapters.length > 0
       ? Math.max(...existingChapters.map(c => c.chapter_order)) + 1
@@ -52,52 +53,11 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
       const text = await file.text();
       setContent(text);
 
-      // Extract metadata from frontmatter or filename
-      const fmMatch = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-      let detectedTitle = '';
-      let detectedOrder: number | null = null;
-      let detectedSem: number | null = null;
-      let detectedSec: 'pre-uts' | 'post-uts' | null = null;
-
-      if (fmMatch) {
-        const rawFm = fmMatch[1];
-        const lines = rawFm.split(/\r?\n/);
-        for (const line of lines) {
-          const colonIdx = line.indexOf(':');
-          if (colonIdx === -1) continue;
-          const k = line.slice(0, colonIdx).trim();
-          let v = line.slice(colonIdx + 1).trim();
-          if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
-            v = v.slice(1, -1);
-          }
-
-          if (k === 'topic_title' || k === 'title') detectedTitle = v;
-          if (k === 'chapter_order' || k === 'order') detectedOrder = parseInt(v, 10);
-          if (k === 'semester') detectedSem = parseInt(v, 10);
-          if (k === 'section') detectedSec = v.toLowerCase() as any;
-        }
-      }
-
-      // If no title found in frontmatter, look for first markdown heading (# Title)
-      if (!detectedTitle) {
-        const headingMatch = text.match(/^#+\s+(.+)$/m);
-        if (headingMatch) {
-          detectedTitle = headingMatch[1].trim();
-        }
-      }
-
-      // If no order detected, check filename prefix like "01-name.md"
-      if (!detectedOrder) {
-        const orderMatch = file.name.match(/^(\d+)[\-_]/);
-        if (orderMatch) {
-          detectedOrder = parseInt(orderMatch[1], 10);
-        }
-      }
-
-      if (detectedTitle) setTopicTitle(detectedTitle);
-      if (detectedOrder) setChapterOrder(detectedOrder);
-      if (detectedSem && detectedSem >= 1 && detectedSem <= 4) setSemester(detectedSem);
-      if (detectedSec && ['pre-uts', 'post-uts'].includes(detectedSec)) setSection(detectedSec);
+      const detected = parseUploadedChapterMetadata(text, file.name);
+      if (detected.topicTitle) setTopicTitle(detected.topicTitle);
+      if (detected.chapterOrder) setChapterOrder(detected.chapterOrder);
+      if (detected.semester) setSemester(detected.semester);
+      if (detected.section) setSection(detected.section);
     } catch (err: any) {
       setErrorMessage(`Gagal membaca berkas: ${err.message}`);
     }
@@ -284,7 +244,10 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
               </label>
               <select
                 value={section}
-                onChange={e => setSection(e.target.value as any)}
+                onChange={e => {
+                  const next = parseExamSection(e.target.value);
+                  if (next) setSection(next);
+                }}
                 className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-slate-200 text-sm focus:border-emerald-500/60 focus:outline-none"
               >
                 <option value="pre-uts">Pre-UTS (Pertemuan 1 - 7)</option>

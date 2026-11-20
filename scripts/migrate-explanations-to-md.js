@@ -1,6 +1,10 @@
 const fs = require('fs');
 const path = require('path');
-const { slugifyTitle, serializeMarkdownWithFrontmatter } = require('../server/lib/markdownHelper');
+const {
+  buildChapterRecord,
+  buildChapterFilename,
+  serializeMarkdownWithFrontmatter
+} = require('../server/lib/markdownHelper');
 
 const subjects = [
   'alpro',
@@ -14,7 +18,11 @@ const subjects = [
 ];
 
 function migrate() {
-  const baseMdDir = path.join(__dirname, '../server/db/data/md');
+  const dataDir = path.join(__dirname, '../server/db/data');
+  const backupDir = path.join(dataDir, 'backup');
+  const baseMdDir = path.join(dataDir, 'md');
+
+  fs.mkdirSync(backupDir, { recursive: true });
 
   // Create skeleton for all 4 semesters and pre-uts / post-uts
   for (let s = 1; s <= 4; s++) {
@@ -33,7 +41,15 @@ function migrate() {
   let totalExtracted = 0;
 
   for (const slug of subjects) {
-    const backupFile = path.join(__dirname, `../server/db/data/backup/${slug}Explanations.js`);
+    const sourceFile = path.join(dataDir, `${slug}Explanations.js`);
+    const backupFile = path.join(backupDir, `${slug}Explanations.js`);
+
+    // Back up original JS explanation file into backup/ before extraction if not already backed up
+    if (!fs.existsSync(backupFile) && fs.existsSync(sourceFile)) {
+      fs.copyFileSync(sourceFile, backupFile);
+      console.log(`Backed up ${sourceFile} -> ${backupFile}`);
+    }
+
     if (!fs.existsSync(backupFile)) {
       console.warn(`Backup file not found: ${backupFile}`);
       continue;
@@ -51,22 +67,18 @@ function migrate() {
     fs.mkdirSync(subjectDir, { recursive: true });
 
     for (const ch of chapters) {
-      const order = Number(ch.chapter_order) || 1;
-      const title = ch.topic_title || `Bab ${order}`;
-      const id = ch.id || `exp_${slug}_s${targetSemester}_${targetSection}_ch${order}`;
-      const body = (ch.content_markdown || '').trim();
-
-      const metadata = {
-        id,
+      const { metadata, chapter } = buildChapterRecord({
+        id: ch.id,
         subject_slug: ch.subject_slug || slug,
         semester: targetSemester,
         section: targetSection,
-        chapter_order: order,
-        topic_title: title
-      };
+        chapter_order: Number(ch.chapter_order) || 1,
+        topic_title: ch.topic_title,
+        content_markdown: ch.content_markdown
+      });
 
-      const markdownWithFrontmatter = serializeMarkdownWithFrontmatter(metadata, body);
-      const filename = `${String(order).padStart(2, '0')}-${slugifyTitle(title)}.md`;
+      const markdownWithFrontmatter = serializeMarkdownWithFrontmatter(metadata, chapter.content_markdown);
+      const filename = buildChapterFilename(chapter.chapter_order, chapter.topic_title);
       const filePath = path.join(subjectDir, filename);
 
       fs.writeFileSync(filePath, markdownWithFrontmatter, 'utf8');

@@ -1,6 +1,10 @@
 const fs = require('fs');
 const path = require('path');
-const { parseFrontmatter } = require('../lib/markdownHelper');
+const {
+  parseFrontmatter,
+  normalizeSection,
+  buildChapterRecord
+} = require('../lib/markdownHelper');
 
 const baseMdDir = path.join(__dirname, 'data', 'md');
 
@@ -20,8 +24,13 @@ function findMdFilesRecursively(dir) {
   return results;
 }
 
-function loadAllExplanations() {
-  const mdFiles = findMdFilesRecursively(baseMdDir);
+function loadAllExplanations(targetDir = baseMdDir) {
+  if (!fs.existsSync(targetDir)) {
+    console.warn(`[explanationsData] Markdown directory not found at "${targetDir}". Falling back to empty chapter list.`);
+    return [];
+  }
+
+  const mdFiles = findMdFilesRecursively(targetDir);
   const chapters = [];
 
   for (const filePath of mdFiles) {
@@ -29,8 +38,8 @@ function loadAllExplanations() {
       const raw = fs.readFileSync(filePath, 'utf8');
       const { metadata, content } = parseFrontmatter(raw);
 
-      // Derive directory fallback info: baseMdDir/semester-<N>/<section>/<subject_slug>/...
-      const relative = path.relative(baseMdDir, filePath);
+      // Derive directory fallback info: targetDir/semester-<N>/<section>/<subject_slug>/...
+      const relative = path.relative(targetDir, filePath);
       const parts = relative.split(path.sep);
 
       let dirSemester = 1;
@@ -40,7 +49,7 @@ function loadAllExplanations() {
       if (parts.length >= 3) {
         const semMatch = parts[0].match(/semester-(\d+)/i);
         if (semMatch) dirSemester = parseInt(semMatch[1], 10);
-        dirSection = parts[1].toLowerCase();
+        dirSection = normalizeSection(parts[1]);
         dirSubject = parts[2];
       }
 
@@ -50,22 +59,17 @@ function loadAllExplanations() {
       const fallbackOrder = orderMatch ? parseInt(orderMatch[1], 10) : 1;
       const fallbackTitle = orderMatch ? orderMatch[2].replace(/-/g, ' ') : filename;
 
-      const semester = Number(metadata.semester) || dirSemester;
-      const section = metadata.section ? metadata.section.toLowerCase() : dirSection;
-      const subject_slug = metadata.subject_slug || dirSubject;
-      const chapter_order = Number(metadata.chapter_order) || fallbackOrder;
-      const topic_title = metadata.topic_title || fallbackTitle;
-      const id = metadata.id || `exp_${subject_slug}_s${semester}_${section}_ch${chapter_order}`;
-
-      chapters.push({
-        id,
-        subject_slug,
-        semester,
-        section,
-        chapter_order,
-        topic_title,
-        content_markdown: (content || '').trim()
+      const { chapter } = buildChapterRecord({
+        id: metadata.id,
+        subject_slug: metadata.subject_slug || dirSubject,
+        semester: Number(metadata.semester) || dirSemester,
+        section: metadata.section ? normalizeSection(metadata.section, dirSection) : dirSection,
+        chapter_order: Number(metadata.chapter_order) || fallbackOrder,
+        topic_title: metadata.topic_title || fallbackTitle,
+        content_markdown: content
       });
+
+      chapters.push(chapter);
     } catch (err) {
       console.warn(`[explanationsData] Error parsing ${filePath}:`, err.message);
     }

@@ -7,14 +7,18 @@ import { BookOpen, Copy, Check, Sparkles, Play, ChevronDown, ChevronLeft, Chevro
 interface ReaderViewProps {
   chapters: Chapter[];
   subjectSlug: string;
+  selectedChapterId?: string | null;
+  onChapterChange?: (chapterId: string) => void;
   onStartQuizTopic?: (topic: string) => void;
 }
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
   chapters,
+  selectedChapterId,
+  onChapterChange,
   onStartQuizTopic
 }) => {
-  const [activeChapterIndex, setActiveChapterIndex] = useState(0);
+  const [internalIndex, setInternalIndex] = useState(0);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -30,10 +34,20 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     );
   }
 
+  const controlledIndex = selectedChapterId
+    ? chapters.findIndex(c => c.id === selectedChapterId)
+    : -1;
+  const activeChapterIndex = controlledIndex !== -1
+    ? controlledIndex
+    : (internalIndex < chapters.length ? internalIndex : 0);
+
   const currentChapter = chapters[activeChapterIndex] || chapters[0];
 
   const handleSelectChapter = (idx: number) => {
-    setActiveChapterIndex(idx);
+    setInternalIndex(idx);
+    if (chapters[idx] && onChapterChange) {
+      onChapterChange(chapters[idx].id);
+    }
     setIsMobileMenuOpen(false);
     const container = document.getElementById('reader-content-top');
     if (container) {

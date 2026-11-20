@@ -6,7 +6,16 @@ const path = require('path');
 const fs = require('fs');
 const db = require('../db/database');
 const syncMaterials = require('../../scripts/sync-materials');
-const { slugifyTitle, parseFrontmatter, serializeMarkdownWithFrontmatter } = require('../lib/markdownHelper');
+const {
+  VALID_SECTIONS,
+  extractFirstHeading,
+  buildDeterministicChapterId,
+  buildChapterFilename,
+  buildChapterRecord,
+  parseFrontmatter,
+  serializeMarkdownWithFrontmatter
+} = require('../lib/markdownHelper');
+const { parseMultipartFormData } = require('../lib/multipartHelper');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'studyhub-super-secret-key-2026';
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'studyhub-admin-secret-2026';
@@ -275,15 +284,25 @@ router.post('/restore', (req, res) => {
   }
 });
 
-router.post('/explanations/upload', (req, res) => {
+router.post('/explanations/upload', parseMultipartFormData, (req, res) => {
   const {
     subject_slug,
     semester: rawSemester,
     section: rawSection,
     chapter_order: rawOrder,
     topic_title: rawTitle,
-    content: rawContent
-  } = req.body;
+    content: bodyRawContent
+  } = req.body || {};
+
+  const uploadedFile = req.uploadedFile || null;
+  if (uploadedFile && uploadedFile.filename) {
+    const lowerName = uploadedFile.filename.toLowerCase();
+    if (!lowerName.endsWith('.md') && !lowerName.endsWith('.markdown')) {
+      return res.status(400).json({ error: 'Berkas yang diunggah harus berekstensi .md atau .markdown.' });
+    }
+  }
+
+  const rawContent = bodyRawContent || (uploadedFile ? uploadedFile.content : '');
 
   if (!subject_slug || !rawContent) {
     return res.status(400).json({ error: 'Parameter subject_slug dan content wajib diisi.' });
@@ -296,8 +315,8 @@ router.post('/explanations/upload', (req, res) => {
   }
 
   const semester = Number(rawSemester) || 1;
-  const section = (rawSection || 'pre-uts').toLowerCase();
-  if (!['pre-uts', 'post-uts'].includes(section)) {
+  const section = (rawSection || 'pre-uts').trim().toLowerCase();
+  if (!VALID_SECTIONS.includes(section)) {
     return res.status(400).json({ error: 'Section harus "pre-uts" atau "post-uts".' });
   }
   if (semester < 1 || semester > 4) {
@@ -307,17 +326,29 @@ router.post('/explanations/upload', (req, res) => {
   // Parse if rawContent itself contains frontmatter
   const { metadata: existingMeta, content: bodyContent } = parseFrontmatter(rawContent);
 
-  const chapter_order = Number(rawOrder || existingMeta.chapter_order) || 1;
-  const topic_title = (rawTitle || existingMeta.topic_title || '').trim() || `Bab ${chapter_order}`;
+  // Extract fallback order from uploaded filename prefix (e.g. "03-judul.md") if needed
+  let filenameOrder = null;
+  if (uploadedFile && uploadedFile.filename) {
+    const orderMatch = path.basename(uploadedFile.filename).match(/^(\d+)[-_]/);
+    if (orderMatch) {
+      filenameOrder = parseInt(orderMatch[1], 10);
+    }
+  }
 
-  // Resolve existing record & deterministic ID BEFORE disk write to guarantee ID alignment
+  const chapter_order = Number(rawOrder || existingMeta.chapter_order || filenameOrder) || 1;
+  const headingTitle = extractFirstHeading(bodyContent);
+  const topic_title = (rawTitle || existingMeta.topic_title || headingTitle || '').trim() || `Bab ${chapter_order}`;
+
+  // Resolve existing record & deterministic ID BEFORE disk write to guarantee ID alignment.
+  // Never trust an arbitrary frontmatter id over the slot's existing DB row or deterministic ID,
+  // so an uploaded file cannot overwrite a different chapter's primary key.
   const existingRow = db.prepare(`
     SELECT id FROM explanations
     WHERE subject_slug = ? AND chapter_order = ? AND semester = ? AND section = ?
   `).get(subject_slug, chapter_order, semester, section);
 
-  const deterministicId = `exp_${subject_slug}_s${semester}_${section}_ch${chapter_order}`;
-  const finalId = existingMeta.id || (existingRow ? existingRow.id : deterministicId);
+  const deterministicId = buildDeterministicChapterId({ subject_slug, semester, section, chapter_order });
+  const finalId = existingRow ? existingRow.id : deterministicId;
 
   // Target directory: server/db/data/md/semester-<N>/<section>/<subject_slug>
   const targetDir = path.join(__dirname, '..', 'db', 'data', 'md', `semester-${semester}`, section, subject_slug);
@@ -337,17 +368,18 @@ router.post('/explanations/upload', (req, res) => {
   }
 
   // Create clean markdown with normalized frontmatter
-  const normalizedMetadata = {
+  const { metadata: normalizedMetadata, chapter } = buildChapterRecord({
     id: finalId,
     subject_slug,
     semester,
     section,
     chapter_order,
-    topic_title
-  };
-  const normalizedMarkdown = serializeMarkdownWithFrontmatter(normalizedMetadata, bodyContent);
+    topic_title,
+    content_markdown: bodyContent
+  });
+  const normalizedMarkdown = serializeMarkdownWithFrontmatter(normalizedMetadata, chapter.content_markdown);
 
-  const filename = `${orderPrefix}${slugifyTitle(topic_title)}.md`;
+  const filename = buildChapterFilename(chapter_order, topic_title);
   const targetPath = path.join(targetDir, filename);
   fs.writeFileSync(targetPath, normalizedMarkdown, 'utf8');
 
@@ -357,20 +389,20 @@ router.post('/explanations/upload', (req, res) => {
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `);
 
-  upsertStmt.run(finalId, subject_slug, semester, section, topic_title, chapter_order, bodyContent.trim());
+  upsertStmt.run(
+    chapter.id,
+    chapter.subject_slug,
+    chapter.semester,
+    chapter.section,
+    chapter.topic_title,
+    chapter.chapter_order,
+    chapter.content_markdown
+  );
 
   res.json({
     success: true,
     message: `Bab berhasil disimpan dan diperbarui (Bab ${chapter_order}: ${topic_title}).`,
-    chapter: {
-      id: finalId,
-      subject_slug,
-      semester,
-      section,
-      chapter_order,
-      topic_title,
-      content_markdown: bodyContent.trim()
-    }
+    chapter
   });
 });
 
