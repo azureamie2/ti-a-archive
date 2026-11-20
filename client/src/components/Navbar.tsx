@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-      <nav className="pointer-events-auto w-full max-w-6xl rounded-full px-4 sm:px-6 py-2.5 bg-[#080c14]/72 border border-white/10 backdrop-blur-xl shadow-2xl flex items-center justify-between transition-colors">
+      <nav className="pointer-events-auto w-full max-w-6xl rounded-full px-4 sm:px-6 py-2.5 bg-[#080c14]/75 border border-white/10 backdrop-blur-xl shadow-2xl flex items-center justify-between transition-colors">
         
         {/* Brand Logo */}
         <div className="flex items-center gap-6">

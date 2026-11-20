@@ -127,14 +127,14 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
       <div>
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#080c14]/78 border border-white/10 backdrop-blur-md text-xs text-slate-300 hover:text-white hover:border-white/25 transition-colors mb-4"
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#080c14]/75 border ${meta.cardBorder} ${meta.hoverBorder} backdrop-blur-md text-xs text-slate-300 hover:text-white transition-colors mb-4`}
         >
           <ChevronLeft size={14} />
           <span>Kembali ke Beranda</span>
         </Link>
 
-        {/* Hero Card — Balanced Frosted Glass */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#080c14]/60 border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md">
+        {/* Hero Card — Balanced Frosted Glass with Subject Accent Edge */}
+        <div className={`p-6 sm:p-8 rounded-3xl bg-[#080c14]/60 border ${meta.cardBorder} shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md`}>
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-xl border ${meta.bg} ${meta.border} ${meta.color}`}>
@@ -165,14 +165,14 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
         </div>
       </div>
 
-      {/* Tabs Bar — Solid Frosted Container so labels stay crisp against ASCII Art */}
-      <div className="flex items-center gap-2 p-2 rounded-2xl bg-[#080c14]/82 border border-white/12 backdrop-blur-xl shadow-lg overflow-x-auto">
+      {/* Tabs Bar — Solid Frosted Container tinted with Subject Accent Color */}
+      <div className={`flex items-center gap-2 p-2 rounded-2xl bg-[#080c14]/80 border ${meta.tabBarBorder} backdrop-blur-xl shadow-lg overflow-x-auto`}>
         <button
           onClick={() => handleTabChange('materials')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
             currentTab === 'materials'
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border border-transparent'
+              ? `${meta.activeTab} font-semibold shadow-sm`
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
           }`}
         >
           <Download size={15} />
@@ -181,10 +181,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
 
         <button
           onClick={() => handleTabChange('explanations')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
             currentTab === 'explanations'
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border border-transparent'
+              ? `${meta.activeTab} font-semibold shadow-sm`
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
           }`}
         >
           <BookOpen size={15} />
@@ -193,10 +193,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
 
         <button
           onClick={() => handleTabChange('quiz')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
             currentTab === 'quiz'
-              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border border-transparent'
+              ? `${meta.activeTab} font-semibold shadow-sm`
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
           }`}
         >
           <HelpCircle size={15} />
@@ -206,10 +206,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
         {isAlpro && (
           <button
             onClick={() => handleTabChange('sandbox')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
               currentTab === 'sandbox'
-                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
-                : 'text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 border border-transparent'
+                ? `${meta.activeTab} font-semibold shadow-sm`
+                : 'text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 border-transparent'
             }`}
           >
             <Code2 size={15} />
@@ -220,10 +220,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
         {isBasdat && (
           <button
             onClick={() => handleTabChange('sql')}
-            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
               currentTab === 'sql'
-                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold shadow-sm'
-                : 'text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 border border-transparent'
+                ? `${meta.activeTab} font-semibold shadow-sm`
+                : 'text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 border-transparent'
             }`}
           >
             <Database size={15} />
@@ -236,7 +236,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
       {currentTab === 'materials' && (
         <div className="space-y-5">
           {isAdmin && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080c14]/78 border border-cyan-500/25 backdrop-blur-md">
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080c14]/75 border ${meta.cardBorder} backdrop-blur-md`}>
               <div className="flex items-center gap-2 text-xs text-slate-200">
                 <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="font-mono">Admin Mode: Kelola Bahan Kuliah & Unduhan</span>
@@ -253,7 +253,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
           )}
 
           {/* Search & Count Strip — Frosted Glass for crisp legibility */}
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-3 rounded-2xl bg-[#080c14]/75 border border-white/10 backdrop-blur-md">
+          <div className={`flex flex-col sm:flex-row items-center justify-between gap-4 p-3 rounded-2xl bg-[#080c14]/75 border ${meta.cardBorder} backdrop-blur-md`}>
             <div className="relative w-full sm:w-80">
               <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
               <input
@@ -261,7 +261,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
                 placeholder="Cari nama berkas, modul, atau format..."
                 value={searchFilter}
                 onChange={e => setSearchFilter(e.target.value)}
-                className="w-full bg-slate-950/60 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500/50"
+                className={`w-full bg-slate-950/60 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none ${meta.focusBorder}`}
               />
             </div>
             <span className="text-xs font-mono text-slate-300 px-2">
@@ -270,7 +270,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
           </div>
 
           {filteredMaterials.length === 0 ? (
-            <div className="p-12 text-center border border-dashed border-white/15 rounded-2xl bg-[#080c14]/60 backdrop-blur-md">
+            <div className={`p-12 text-center border border-dashed ${meta.cardBorder} rounded-2xl bg-[#080c14]/60 backdrop-blur-md`}>
               <HardDrive size={36} className="mx-auto text-slate-400 mb-3" />
               <h3 className="text-sm font-semibold text-slate-200">Belum Ada Berkas Bahan Kuliah</h3>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
@@ -286,7 +286,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
                 return (
                   <div
                     key={mat.id}
-                    className="p-4 rounded-xl bg-[#080c14]/60 border border-white/10 hover:border-emerald-500/50 hover:bg-[#0c1220]/78 transition-all flex items-center justify-between gap-4 group backdrop-blur-md"
+                    className={`p-4 rounded-xl bg-[#080c14]/60 border ${meta.cardBorder} ${meta.hoverBorder} hover:bg-[#0c1220]/75 transition-all flex items-center justify-between gap-4 group backdrop-blur-md`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
@@ -299,7 +299,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
                         {mat.file_format}
                       </div>
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-400 transition-colors truncate">
+                        <div className={`text-xs font-semibold text-slate-100 ${meta.hoverText} transition-colors truncate`}>
                           {mat.title}
                         </div>
                         <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400 mt-1">
@@ -343,7 +343,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
       {currentTab === 'explanations' && (
         <div className="space-y-4">
           {isAdmin && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080c14]/78 border border-emerald-500/25 backdrop-blur-md">
+            <div className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080c14]/75 border ${meta.cardBorder} backdrop-blur-md`}>
               <div className="flex items-center gap-2 text-xs text-slate-200">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="font-mono">Admin Mode: Kelola Berkas Markdown Bab</span>
@@ -361,6 +361,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
             key={subject.slug}
             chapters={chapters}
             subjectSlug={subject.slug}
+            accentName={subject.accent}
             selectedChapterId={activeChapterId}
             onChapterChange={(chapterId) => setSelectedChapter({ slug: subject.slug, id: chapterId })}
             onStartQuizTopic={() => handleTabChange('quiz')}

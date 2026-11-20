@@ -268,6 +268,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                 {ICON_OPTIONS.map(iconName => {
                   const IconComp = SUBJECT_ICON_MAP[iconName];
                   const active = icon === iconName;
+                  const activeAccentStyle = SUBJECT_ACCENT_STYLES[accent] || SUBJECT_ACCENT_STYLES.emerald;
                   return (
                     <button
                       key={iconName}
@@ -276,7 +277,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                       title={iconName}
                       className={`p-2 rounded-lg border transition-all ${
                         active
-                          ? 'bg-emerald-500/20 border-emerald-400 text-emerald-300'
+                          ? `${activeAccentStyle.bg} ${activeAccentStyle.color} ${activeAccentStyle.selectedSwatch}`
                           : 'bg-black/30 border-white/10 text-slate-400 hover:text-white hover:border-white/25'
                       }`}
                     >
@@ -301,7 +302,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                       type="button"
                       onClick={() => setAccent(colorName)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-mono border capitalize transition-all ${style.bg} ${style.color} ${
-                        active ? 'border-white ring-1 ring-white/50 font-semibold' : style.border
+                        active ? style.selectedSwatch : style.border
                       }`}
                     >
                       {colorName}

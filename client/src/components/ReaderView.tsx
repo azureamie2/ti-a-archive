@@ -2,11 +2,13 @@ import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Chapter } from '../types';
+import { getSubjectMeta } from './SubjectBadge';
 import { BookOpen, Copy, Check, Sparkles, Play, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface ReaderViewProps {
   chapters: Chapter[];
   subjectSlug: string;
+  accentName?: string;
   selectedChapterId?: string | null;
   onChapterChange?: (chapterId: string) => void;
   onStartQuizTopic?: (topic: string) => void;
@@ -14,6 +16,8 @@ interface ReaderViewProps {
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
   chapters,
+  subjectSlug,
+  accentName,
   selectedChapterId,
   onChapterChange,
   onStartQuizTopic
@@ -21,6 +25,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   const [internalIndex, setInternalIndex] = useState(0);
   const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const meta = getSubjectMeta(subjectSlug, { accent: accentName });
 
   if (!chapters || chapters.length === 0) {
     return (
@@ -64,10 +69,10 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   return (
     <div id="reader-content-top" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* Table of Contents Sidebar: static/relative on mobile so it stays in place and does not cover text, sticky on desktop */}
-      <div className="lg:col-span-4 relative lg:sticky lg:top-24 bg-[#080c14]/68 border border-white/10 rounded-2xl p-4 shadow-xl space-y-2 self-start backdrop-blur-md">
+      <div className={`lg:col-span-4 relative lg:sticky lg:top-24 bg-[#080c14]/70 border ${meta.cardBorder} rounded-2xl p-4 shadow-xl space-y-2 self-start backdrop-blur-md`}>
         <div className="flex items-center justify-between px-2 py-1">
           <div className="flex items-center gap-2 text-xs font-mono text-slate-400 uppercase tracking-wider">
-            <BookOpen size={14} className="text-emerald-400" />
+            <BookOpen size={14} className={meta.color} />
             <span>Daftar Bab Pembelajaran</span>
           </div>
 
@@ -75,7 +80,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 text-xs font-medium"
+            className={`lg:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${meta.bg} ${meta.color} border ${meta.border} text-xs font-medium`}
           >
             <span>{isMobileMenuOpen ? 'Tutup' : `Bab ${activeChapterIndex + 1}/${chapters.length}`}</span>
             <ChevronDown size={13} className={`transition-transform duration-200 ${isMobileMenuOpen ? 'rotate-180' : ''}`} />
@@ -88,15 +93,15 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
             <button
               key={chap.id}
               onClick={() => handleSelectChapter(idx)}
-              className={`w-full text-left px-3 py-2.5 rounded-xl text-xs transition-all flex items-start gap-2.5 group ${
+              className={`w-full text-left px-3 py-2.5 rounded-xl text-xs transition-all flex items-start gap-2.5 group border ${
                 activeChapterIndex === idx
-                  ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/30 font-semibold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border border-transparent'
+                  ? `${meta.activeTab} font-semibold`
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border-transparent'
               }`}
             >
               <span className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 font-mono text-[10px] ${
                 activeChapterIndex === idx
-                  ? 'bg-emerald-500/20 text-emerald-400 font-bold'
+                  ? `${meta.bg} ${meta.color} font-bold`
                   : 'bg-white/[0.05] text-slate-400'
               }`}>
                 {idx + 1}
@@ -117,7 +122,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       </div>
 
       {/* Main Chapter Content Container */}
-      <div className="lg:col-span-8 bg-[#080c14]/68 border border-white/10 rounded-2xl p-6 sm:p-10 shadow-xl backdrop-blur-md">
+      <div className={`lg:col-span-8 bg-[#080c14]/70 border ${meta.cardBorder} rounded-2xl p-6 sm:p-10 shadow-xl backdrop-blur-md`}>
         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
           <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
             Bab {activeChapterIndex + 1} dari {chapters.length}
