@@ -15,15 +15,50 @@ import {
   Info,
   X,
   Compass,
-  ArrowUpRight
+  ArrowUpRight,
+  Plus,
+  Pencil,
+  Trash2
 } from 'lucide-react';
-import type { Subject } from '../types';
+import type { Subject, User, ExamSection } from '../types';
 import { getSubjectMeta } from '../components/SubjectBadge';
-import { SEMESTERS_CONFIG } from '../data/semestersData';
+import { SubjectFormModal } from '../components/SubjectFormModal';
+import { deleteSubject } from '../lib/api';
+
+const SEMESTER_META = [
+  {
+    semester: 1,
+    title: 'Semester 1',
+    description: 'Fondasi dasar ilmu komputasi, logika pemrograman, sistem komputer, dan kebangsaan.',
+    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 dan bank soal persiapan Ujian Tengah Semester (UTS).',
+    postDesc: 'Lanjutan materi kuliah pertemuan 8 s.d. 14 dan bank soal persiapan Ujian Akhir Semester (UAS).'
+  },
+  {
+    semester: 2,
+    title: 'Semester 2',
+    description: 'Pengembangan struktur data terapan, pemrograman berorientasi objek (OOP), dan komunikasi jaringan.',
+    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 Semester 2 (Persiapan UTS).',
+    postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 2 (Persiapan UAS).'
+  },
+  {
+    semester: 3,
+    title: 'Semester 3',
+    description: 'Rekayasa perangkat lunak berskala besar, sistem operasi, framework web, dan keamanan siber.',
+    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 Semester 3 (Persiapan UTS).',
+    postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 3 (Persiapan UAS).'
+  },
+  {
+    semester: 4,
+    title: 'Semester 4',
+    description: 'Pengembangan aplikasi mobile, cloud computing, arsitektur sistem cerdas, dan proyek akhir.',
+    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 Semester 4 (Persiapan UTS).',
+    postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 4 (Persiapan UAS / Uji Kompetensi).'
+  }
+];
 
 const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: string }> = ({
   end,
-  duration = 1000,
+  duration = 800,
   suffix = ''
 }) => {
   const [count, setCount] = useState(0);
@@ -60,11 +95,12 @@ const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: strin
 };
 
 const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
-  const [displayed, setDisplayed] = useState('');
+  // Start immediately with the first character so there is zero blank pause on initial load
+  const [displayed, setDisplayed] = useState(() => text.slice(0, 1));
   const [isTyping, setIsTyping] = useState(true);
 
   useEffect(() => {
-    let index = 0;
+    let index = 1;
     const interval = setInterval(() => {
       index++;
       setDisplayed(text.slice(0, index));
@@ -72,7 +108,7 @@ const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
         clearInterval(interval);
         setIsTyping(false);
       }
-    }, 40);
+    }, 32);
 
     return () => clearInterval(interval);
   }, [text]);
@@ -89,12 +125,31 @@ const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
 
 interface HomePageProps {
   subjects: Subject[];
+  user?: User | null;
+  onSubjectsChange?: () => void;
 }
 
-export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
+export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsChange }) => {
   const [activeNotice, setActiveNotice] = useState<{ title: string; period: string } | null>(null);
+  const [subjectModalState, setSubjectModalState] = useState<{
+    isOpen: boolean;
+    editing: Subject | null;
+    semester: number;
+    section: ExamSection;
+  }>({
+    isOpen: false,
+    editing: null,
+    semester: 1,
+    section: 'pre-uts'
+  });
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
+  const isAdmin = user?.role === 'admin';
+
+  const activeSubjects = subjects.filter(s => s.is_available !== false);
   const totalMaterials = subjects.reduce((sum, s) => sum + (s.materials_count || 0), 0) || 95;
+  const totalQuestions = subjects.reduce((sum, s) => sum + (s.questions_count || 0), 0) || 270;
+  const heroHighlights = activeSubjects.slice(0, 3);
 
   const scrollToSemester = (semesterNumber: number) => {
     const el = document.getElementById(`semester-${semesterNumber}`);
@@ -103,28 +158,196 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
     }
   };
 
+  const openAddSubjectModal = (semester: number, section: ExamSection) => {
+    setSubjectModalState({
+      isOpen: true,
+      editing: null,
+      semester,
+      section
+    });
+  };
+
+  const openEditSubjectModal = (sub: Subject) => {
+    setSubjectModalState({
+      isOpen: true,
+      editing: sub,
+      semester: sub.semester || 1,
+      section: sub.section || 'pre-uts'
+    });
+  };
+
+  const handleDeleteSubject = async (sub: Subject) => {
+    const confirmed = window.confirm(
+      `Hapus mata kuliah "${sub.name}"? Semua berkas materi, bab pembahasan, dan soal terkait di database akan ikut terhapus.`
+    );
+    if (!confirmed) return;
+
+    setDeletingId(sub.id);
+    try {
+      await deleteSubject(sub.id);
+      onSubjectsChange?.();
+    } catch (err: any) {
+      window.alert(err.message || 'Gagal menghapus mata kuliah.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
+
+  const renderSubjectCard = (sub: Subject, periodLabel: 'Pre-UTS' | 'Post-UTS') => {
+    const isAvailable = sub.is_available !== false;
+    const isPost = periodLabel === 'Post-UTS';
+    const meta = getSubjectMeta(sub.slug, { icon: sub.icon, accent: sub.accent, name: sub.name });
+    const Icon = meta.icon;
+
+    const adminControls = isAdmin && (
+      <div className="flex items-center gap-1" onClick={e => { e.preventDefault(); e.stopPropagation(); }}>
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            openEditSubjectModal(sub);
+          }}
+          title="Edit Mata Kuliah"
+          className="p-1.5 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-white/10 transition-colors"
+        >
+          <Pencil size={12} />
+        </button>
+        <button
+          type="button"
+          disabled={deletingId === sub.id}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            handleDeleteSubject(sub);
+          }}
+          title="Hapus Mata Kuliah"
+          className="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-white/10 transition-colors disabled:opacity-40"
+        >
+          <Trash2 size={12} />
+        </button>
+      </div>
+    );
+
+    if (isAvailable) {
+      return (
+        <Link
+          key={sub.id}
+          to={`/subject/${sub.slug}`}
+          className="relative overflow-hidden group flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/58 border border-white/10 hover:border-slate-300 hover:bg-[#0c1220]/75 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2 mb-4">
+              <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-110 transition-transform`}>
+                <Icon size={18} />
+              </div>
+              <div className="flex items-center gap-1.5">
+                {adminControls}
+                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
+                  isPost
+                    ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25'
+                    : 'bg-white/5 text-slate-300 border-white/10'
+                }`}>
+                  {periodLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <h4 className="font-bold text-slate-100 text-sm group-hover:text-emerald-400 transition-colors">
+                {sub.name}
+              </h4>
+            </div>
+            <p className="text-xs text-slate-300/90 mt-1.5 line-clamp-2 leading-relaxed">
+              {sub.description}
+            </p>
+          </div>
+
+          <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-300">
+            <span className="flex items-center gap-1">
+              <Download size={11} /> {sub.materials_count ?? 0} Berkas
+            </span>
+            <span className="flex items-center gap-1">
+              <BookOpen size={11} /> {sub.explanations_count ?? 0} Bab
+            </span>
+            <span className="flex items-center gap-1">
+              <HelpCircle size={11} /> {sub.questions_count ?? 0} Soal
+            </span>
+          </div>
+        </Link>
+      );
+    }
+
+    return (
+      <div
+        key={sub.id}
+        onClick={() => setActiveNotice({ title: sub.name, period: periodLabel })}
+        className={`relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/58 border border-white/10 ${
+          isPost ? 'hover:border-indigo-500/40' : 'hover:border-slate-300'
+        } hover:bg-[#0c1220]/75 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none`}
+      >
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
+              isPost
+                ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25 font-medium'
+                : 'bg-white/5 text-slate-300 border-white/10'
+            }`}>
+              {sub.code || periodLabel}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {adminControls}
+              <span className="text-[10px] font-mono text-slate-400">
+                {periodLabel}
+              </span>
+            </div>
+          </div>
+
+          <h4 className={`font-bold text-slate-100 text-sm transition-colors ${
+            isPost ? 'group-hover:text-indigo-400' : 'group-hover:text-white'
+          }`}>
+            {sub.name}
+          </h4>
+          <p className="text-xs text-slate-300/85 mt-1.5 line-clamp-2 leading-relaxed">
+            {sub.description}
+          </p>
+        </div>
+
+        <div className={`mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono ${
+          isPost ? 'text-indigo-300' : 'text-slate-300'
+        }`}>
+          <span className="flex items-center gap-1">
+            <Clock size={11} /> {sub.status_badge || 'Segera Hadir'}
+          </span>
+          <span className="text-xs group-hover:translate-x-0.5 transition-transform">
+            Info →
+          </span>
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-16 py-4">
-      {/* 1. Editorial Hero Section (Transparent to show ASCII Art Background) */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#060810]/80 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-md animate-fade-in-up">
+      {/* 1. Editorial Hero Section (Balanced Frosted Glass so ASCII Art breathes through cleanly) */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#060810]/60 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-md">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          
           {/* Left Hero Column */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="animate-fade-in-up [animation-delay:100ms] inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 text-slate-300 border border-white/10">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 text-slate-300 border border-white/10">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
               <span>D3 Teknik Informatika • Kurikulum 1–4 (UTS + UAS)</span>
             </div>
 
-            <div className="animate-fade-in-up [animation-delay:200ms]">
+            <div>
               <TypewriterHeading text="Master your computer science craft, semester by semester." />
             </div>
 
-            <p className="animate-fade-in-up [animation-delay:350ms] text-xs sm:text-sm text-slate-300 max-w-xl leading-relaxed">
+            <p className="animate-fade-in-up [animation-delay:80ms] text-xs sm:text-sm text-slate-200/90 max-w-xl leading-relaxed">
               Platform pembelajaran komprehensif mahasiswa Teknik Informatika. Disusun terstruktur dari fase Pre-UTS hingga Post-UTS, dilengkapi modul bahan kuliah resmi, bank soal CBT, dan live code sandbox langsung di peramban.
             </p>
 
-            <div className="animate-fade-in-up [animation-delay:500ms] flex flex-wrap items-center gap-3 pt-2">
+            <div className="animate-fade-in-up [animation-delay:140ms] flex flex-wrap items-center gap-3 pt-2">
               <button
                 onClick={() => scrollToSemester(1)}
                 className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf7] text-[#0f172a] font-semibold text-xs sm:text-sm transition-all shadow-xl hover:opacity-95 active:scale-95 group"
@@ -135,14 +358,14 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
               <Link
                 to="/tools/sql"
-                className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 text-xs sm:text-sm font-medium transition-all"
+                className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-xs sm:text-sm font-medium transition-all"
               >
                 <Database size={15} className="text-cyan-400" />
                 <span>Buka SQL Sandbox</span>
               </Link>
             </div>
 
-            <div className="animate-fade-in-up [animation-delay:650ms] pt-6 flex flex-wrap items-center gap-6 text-[11px] font-mono text-slate-400 border-t border-white/10">
+            <div className="animate-fade-in-up [animation-delay:200ms] pt-6 flex flex-wrap items-center gap-6 text-[11px] font-mono text-slate-300 border-t border-white/10">
               <div className="flex items-center gap-1.5">
                 <Check size={13} className="text-emerald-400" />
                 <span>Akses Terbuka Tanpa Login</span>
@@ -158,141 +381,105 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             </div>
           </div>
 
-          {/* Right Hero Column: Floating Frosted Card with Shine Animation (Tidewell style) */}
-          <div className="lg:col-span-5 animate-fade-in-up [animation-delay:350ms]">
-            <div className="relative rounded-2xl p-6 bg-[#080c14]/80 border border-white/10 shadow-2xl backdrop-blur-md">
+          {/* Right Hero Column: Floating Frosted Card */}
+          <div className="lg:col-span-5 animate-fade-in-up [animation-delay:120ms]">
+            <div className="relative rounded-2xl p-6 bg-[#080c14]/58 border border-white/10 shadow-2xl backdrop-blur-md">
               <div className="flex items-center justify-between font-mono text-[11px] tracking-wider uppercase pb-3 border-b border-white/10">
-                <span className="text-slate-300 font-semibold">
-                  Mata Kuliah Utama Semester 1
+                <span className="text-slate-200 font-semibold">
+                  Mata Kuliah Utama Aktif
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
                   Pre-UTS Aktif
                 </span>
               </div>
 
-              {/* Highlight Items with Reflective Light Shine and Card Lift */}
               <div className="space-y-2.5 mt-4">
-                <Link
-                  to="/subject/alpro"
-                  className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-white/10 hover:border-emerald-500/50 hover:bg-slate-800/80 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
-                >
-                  <div>
-                    <div className="text-xs font-semibold text-slate-200 group-hover:text-emerald-400 transition-colors">
-                      Algoritma dan Pemrograman
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      11 Berkas • 7 Bab Pembahasan • 40 Soal CBT
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] px-2 py-1 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:scale-105 transition-transform">
-                      TI101
-                    </span>
-                    <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-emerald-400" />
-                  </div>
-                </Link>
-
-                <Link
-                  to="/subject/basdat"
-                  className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-white/10 hover:border-cyan-500/50 hover:bg-slate-800/80 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
-                >
-                  <div>
-                    <div className="text-xs font-semibold text-slate-200 group-hover:text-cyan-400 transition-colors">
-                      Basis Data & SQL
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      16 Berkas • 5 Bab Pembahasan • 30 Soal CBT
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] px-2 py-1 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:scale-105 transition-transform">
-                      TI102
-                    </span>
-                    <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-cyan-400" />
-                  </div>
-                </Link>
-
-                <Link
-                  to="/subject/matdas"
-                  className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-slate-900/70 border border-white/10 hover:border-indigo-500/50 hover:bg-slate-800/80 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
-                >
-                  <div>
-                    <div className="text-xs font-semibold text-slate-200 group-hover:text-indigo-400 transition-colors">
-                      Matematika Dasar TI
-                    </div>
-                    <div className="text-[11px] text-slate-400 mt-0.5">
-                      19 Berkas • 9 Bab (Bab 9 Soal Revisi) • 35 Soal CBT
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-[10px] px-2 py-1 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 group-hover:scale-105 transition-transform">
-                      TI108
-                    </span>
-                    <ArrowUpRight size={14} className="opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all text-indigo-400" />
-                  </div>
-                </Link>
+                {heroHighlights.map(sub => {
+                  const meta = getSubjectMeta(sub.slug, { icon: sub.icon, accent: sub.accent, name: sub.name });
+                  return (
+                    <Link
+                      key={sub.id}
+                      to={`/subject/${sub.slug}`}
+                      className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-slate-900/50 border border-white/10 hover:border-emerald-500/50 hover:bg-slate-800/70 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
+                    >
+                      <div className="min-w-0 pr-2">
+                        <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-400 transition-colors truncate">
+                          {sub.name}
+                        </div>
+                        <div className="text-[11px] text-slate-300/80 mt-0.5">
+                          {sub.materials_count} Berkas • {sub.explanations_count} Bab Pembahasan • {sub.questions_count} Soal CBT
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0">
+                        <span className={`font-mono text-[10px] px-2 py-1 rounded border ${meta.bg} ${meta.color} ${meta.border} group-hover:scale-105 transition-transform`}>
+                          {sub.code || sub.slug.toUpperCase()}
+                        </span>
+                        <ArrowUpRight size={14} className={`opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ${meta.color}`} />
+                      </div>
+                    </Link>
+                  );
+                })}
               </div>
 
               <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px]">
-                <span className="text-slate-400">
-                  Total 8 Mata Kuliah Aktif
+                <span className="text-slate-300">
+                  Total {activeSubjects.length || 8} Mata Kuliah Aktif
                 </span>
                 <button
                   onClick={() => scrollToSemester(1)}
-                  className="font-medium text-slate-300 hover:text-white transition-colors"
+                  className="font-medium text-slate-200 hover:text-white transition-colors"
                 >
                   Lihat Semua →
                 </button>
               </div>
             </div>
           </div>
-
         </div>
 
-        {/* 2. Metric Statistics Ribbon with Interactive Highlight Animations */}
-        <div className="animate-fade-in-up [animation-delay:550ms] mt-12 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/80 hover:bg-slate-900/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+        {/* 2. Metric Statistics Ribbon */}
+        <div className="animate-fade-in-up [animation-delay:180ms] mt-12 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/58 hover:bg-[#0c1220]/75 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 group-hover:scale-105 group-hover:text-emerald-400 transition-all duration-300 origin-left">
                 <AnimatedCounter end={4} />
               </div>
-              <div className="text-xs text-slate-400 mt-1.5 font-sans group-hover:text-slate-200 transition-colors">
+              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Semester Terstruktur (D3 TI)
               </div>
             </div>
             <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
 
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/80 hover:bg-slate-900/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/58 hover:bg-[#0c1220]/75 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-400 origin-left">
-                <AnimatedCounter end={8} />
+                <AnimatedCounter end={activeSubjects.length || 8} />
               </div>
-              <div className="text-xs text-slate-400 mt-1.5 font-sans group-hover:text-slate-200 transition-colors">
-                Mata Kuliah Lengkap (UTS + UAS)
+              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
+                Mata Kuliah Aktif (UTS + UAS)
               </div>
             </div>
             <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
 
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/80 hover:bg-slate-900/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/58 hover:bg-[#0c1220]/75 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-400 origin-left">
-                <AnimatedCounter end={270} suffix="+" />
+                <AnimatedCounter end={totalQuestions} suffix="+" />
               </div>
-              <div className="text-xs text-slate-400 mt-1.5 font-sans group-hover:text-slate-200 transition-colors">
+              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Bank Soal CBT Terstandarisasi
               </div>
             </div>
             <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
           </div>
 
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/80 hover:bg-slate-900/90 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/58 hover:bg-[#0c1220]/75 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-400 origin-left">
                 <AnimatedCounter end={totalMaterials} suffix="+" />
               </div>
-              <div className="text-xs text-slate-400 mt-1.5 font-sans group-hover:text-slate-200 transition-colors">
+              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Berkas Modul PDF & PPT
               </div>
             </div>
@@ -301,23 +488,22 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
         </div>
       </section>
 
-      {/* 3. Universal Interactive Tools with Hover Highlight Animations */}
-      <section className="animate-fade-in-up [animation-delay:700ms] space-y-4">
-        <div className="flex items-center justify-between">
+      {/* 3. Universal Interactive Tools */}
+      <section className="space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-[#080c14]/75 border border-white/10 backdrop-blur-md">
           <div className="flex items-center gap-2">
             <Terminal size={17} className="text-cyan-400" />
             <h2 className="text-sm sm:text-base font-bold text-slate-100 uppercase tracking-wider font-mono">
               Universal Interactive Tools
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-slate-500">Akses Langsung Tanpa Masuk Mata Kuliah</span>
+          <span className="text-[11px] font-mono text-slate-300">Akses Langsung Tanpa Masuk Mata Kuliah</span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* PHP Training Card with Shimmer Reflection */}
           <Link
             to="/tools/php"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#080c14]/80 p-6 transition-all duration-300 hover:border-emerald-500/50 hover:bg-slate-900/90 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#080c14]/58 p-6 transition-all duration-300 hover:border-emerald-500/50 hover:bg-[#0c1220]/75 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
@@ -330,7 +516,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-400 transition-colors">
               PHP Training & Interactive Playground
             </h3>
-            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
               Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
@@ -339,10 +525,9 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             </div>
           </Link>
 
-          {/* SQL Sandbox Card with Shimmer Reflection */}
           <Link
             to="/tools/sql"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#080c14]/80 p-6 transition-all duration-300 hover:border-cyan-500/50 hover:bg-slate-900/90 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
+            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#080c14]/58 p-6 transition-all duration-300 hover:border-cyan-500/50 hover:bg-[#0c1220]/75 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
           >
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
@@ -355,7 +540,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
               SQL Database Sandbox & Skema Restoran
             </h3>
-            <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
+            <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
               Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
             </p>
             <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
@@ -367,61 +552,69 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
       </section>
 
       {/* 4. Sticky Quick Jump Anchor Bar */}
-      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#060810]/85 backdrop-blur-md border-y border-white/10 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-400 font-semibold shrink-0">
-          <Layers size={14} className="text-slate-300" />
+      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#060810]/82 backdrop-blur-xl border-y border-white/10 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
+        <div className="flex items-center gap-2 text-xs font-mono text-slate-300 font-semibold shrink-0">
+          <Layers size={14} className="text-slate-200" />
           <span className="hidden sm:inline">Navigasi Semester:</span>
         </div>
 
         <div className="flex items-center gap-2.5">
-          {SEMESTERS_CONFIG.map(sem => (
-            <button
-              key={sem.semester}
-              onClick={() => scrollToSemester(sem.semester)}
-              className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold whitespace-nowrap transition-all active:scale-95 shadow-sm hover:shadow-md ${
-                sem.semester === 1
-                  ? 'bg-emerald-500/15 text-slate-100 border-emerald-500/40 font-bold'
-                  : 'bg-white/[0.04] text-slate-200 border-white/10 hover:border-white/25 hover:bg-white/[0.08]'
-              }`}
-            >
-              <span className={`w-2 h-2 rounded-full ${sem.semester === 1 ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-              <span>{sem.title}</span>
-              {sem.semester === 1 && (
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Aktif</span>
-              )}
-            </button>
-          ))}
+          {SEMESTER_META.map(sem => {
+            const hasActive = subjects.some(s => (s.semester || 1) === sem.semester && s.is_available !== false);
+            return (
+              <button
+                key={sem.semester}
+                onClick={() => scrollToSemester(sem.semester)}
+                className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold whitespace-nowrap transition-all active:scale-95 shadow-sm hover:shadow-md ${
+                  hasActive
+                    ? 'bg-emerald-500/15 text-slate-100 border-emerald-500/40 font-bold'
+                    : 'bg-white/[0.05] text-slate-200 border-white/10 hover:border-white/25 hover:bg-white/[0.09]'
+                }`}
+              >
+                <span className={`w-2 h-2 rounded-full ${hasActive ? 'bg-emerald-400' : 'bg-slate-500'}`} />
+                <span>{sem.title}</span>
+                {hasActive && (
+                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Aktif</span>
+                )}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      {/* 5. Multi-Semester Long Scroll Sections */}
+      {/* 5. Multi-Semester Dynamic Sections */}
       <div className="space-y-20">
-        {SEMESTERS_CONFIG.map(sem => {
-          const isSemester1 = sem.semester === 1;
+        {SEMESTER_META.map(sem => {
+          const preUtsSubjects = subjects.filter(
+            s => (s.semester || 1) === sem.semester && (s.section || 'pre-uts') === 'pre-uts'
+          );
+          const postUtsSubjects = subjects.filter(
+            s => (s.semester || 1) === sem.semester && s.section === 'post-uts'
+          );
 
           return (
             <section
               key={sem.semester}
               id={`semester-${sem.semester}`}
-              className="scroll-mt-32 space-y-10 border-t border-white/10 pt-10 first:border-t-0 first:pt-0"
+              className="scroll-mt-32 space-y-8 border-t border-white/10 pt-10 first:border-t-0 first:pt-0"
             >
-              {/* Semester Header */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 border-b border-white/10 pb-4">
+              {/* Semester Header — Frosted container for crisp readability over ASCII art */}
+              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 p-5 rounded-2xl bg-[#080c14]/75 border border-white/10 backdrop-blur-md">
                 <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-mono text-slate-400 uppercase tracking-wider mb-1">
+                  <div className="inline-flex items-center gap-2 text-xs font-mono text-slate-300 uppercase tracking-wider mb-1">
                     <Calendar size={13} />
                     <span>D3 Teknik Informatika • Tingkat {Math.ceil(sem.semester / 2)}</span>
                   </div>
                   <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-slate-100">
                     {sem.title}
                   </h2>
-                  <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
+                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
                     {sem.description}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs font-mono">
-                  <span className="px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-slate-300">
+                <div className="flex items-center gap-2 text-xs font-mono shrink-0">
+                  <span className="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-slate-200">
                     Pre-UTS & Post-UTS
                   </span>
                 </div>
@@ -429,161 +622,81 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
 
               {/* Sub-Section A: Pre-UTS */}
               <div className="space-y-4">
-                <div className="flex items-center justify-between border-l-2 border-slate-400 pl-3 py-0.5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#080c14]/75 border border-white/10 border-l-4 border-l-emerald-400/80 backdrop-blur-md">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
-                      <span>{sem.title} — {sem.preUts.title}</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-slate-300 border border-white/10">
-                        {isSemester1 ? '8 Mata Kuliah Aktif' : 'Kurikulum Terstandar'}
+                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex flex-wrap items-center gap-2">
+                      <span>{sem.title} — Pre-UTS</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/15">
+                        {preUtsSubjects.length} Mata Kuliah
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">{sem.preUts.description}</p>
+                    <p className="text-xs text-slate-300 mt-0.5">{sem.preDesc}</p>
                   </div>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openAddSubjectModal(sem.semester, 'pre-uts')}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition-all shrink-0"
+                    >
+                      <Plus size={14} />
+                      <span>Tambah Mata Kuliah</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {sem.preUts.items.map(item => {
-                    if (isSemester1) {
-                      const activeSub = subjects.find(s => s.slug === item.slug);
-                      const meta = getSubjectMeta(item.slug);
-                      const Icon = meta.icon;
-
-                      return (
-                        <Link
-                          key={item.id}
-                          to={`/subject/${item.slug}`}
-                          className="relative overflow-hidden group flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/80 border border-white/10 hover:border-slate-300 hover:bg-slate-900/90 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
-                        >
-                          <div>
-                            <div className="flex items-center justify-between mb-4">
-                              <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-110 transition-transform`}>
-                                <Icon size={18} />
-                              </div>
-                              <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-slate-300 border border-white/10">
-                                Pre-UTS
-                              </span>
-                            </div>
-
-                            <h4 className="font-bold text-slate-100 text-sm group-hover:text-emerald-400 transition-colors">
-                              {item.name}
-                            </h4>
-                            <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
-                              {activeSub?.description || item.description}
-                            </p>
-                          </div>
-
-                          <div className="mt-5 pt-4 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                            <span className="flex items-center gap-1">
-                              <Download size={11} /> {activeSub?.materials_count ?? 8} Berkas
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <BookOpen size={11} /> {activeSub?.explanations_count ?? 8} Bab
-                            </span>
-                            <span className="flex items-center gap-1">
-                              <HelpCircle size={11} /> {activeSub?.questions_count ?? 30} Soal
-                            </span>
-                          </div>
-                        </Link>
-                      );
-                    }
-
-                    // Placeholder card for Semesters 2, 3, 4
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setActiveNotice({ title: item.name, period: 'Pre-UTS' })}
-                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/80 border border-white/10 hover:border-slate-300 hover:bg-slate-900/90 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/10 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-white/5 text-slate-400 border border-white/10">
-                              {item.code || 'D3 TI'}
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-500">
-                              Pre-UTS
-                            </span>
-                          </div>
-                          <h4 className="font-semibold text-slate-200 text-sm group-hover:text-slate-100 transition-colors">
-                            {item.name}
-                          </h4>
-                          <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
-                            {item.description}
-                          </p>
-                        </div>
-
-                        <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-slate-400">
-                          <span className="flex items-center gap-1">
-                            <Clock size={11} /> {item.statusBadge || 'Segera Hadir'}
-                          </span>
-                          <span className="text-slate-400 group-hover:text-slate-200">
-                            Info →
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                {preUtsSubjects.length === 0 ? (
+                  <div className="p-8 text-center rounded-2xl border border-dashed border-white/15 bg-[#080c14]/60 backdrop-blur-md text-xs text-slate-400">
+                    Belum ada mata kuliah pada {sem.title} Pre-UTS.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {preUtsSubjects.map(sub => renderSubjectCard(sub, 'Pre-UTS'))}
+                  </div>
+                )}
               </div>
 
               {/* Sub-Section B: Post-UTS */}
-              <div className="space-y-4 pt-4">
-                <div className="flex items-center justify-between border-l-2 border-indigo-500 pl-3 py-0.5">
+              <div className="space-y-4 pt-2">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#080c14]/75 border border-white/10 border-l-4 border-l-indigo-400/80 backdrop-blur-md">
                   <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex items-center gap-2">
-                      <span>{sem.title} — {sem.postUts.title}</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/10 text-indigo-300 border border-indigo-500/20">
-                        {isSemester1 ? '8 Mata Kuliah Lanjutan (Persiapan UAS)' : 'Materi Akhir Semester'}
+                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex flex-wrap items-center gap-2">
+                      <span>{sem.title} — Post-UTS</span>
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                        {postUtsSubjects.length} Mata Kuliah
                       </span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-0.5">{sem.postUts.description}</p>
+                    <p className="text-xs text-slate-300 mt-0.5">{sem.postDesc}</p>
                   </div>
+
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openAddSubjectModal(sem.semester, 'post-uts')}
+                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/35 text-xs font-semibold transition-all shrink-0"
+                    >
+                      <Plus size={14} />
+                      <span>Tambah Mata Kuliah</span>
+                    </button>
+                  )}
                 </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                  {sem.postUts.items.map(item => {
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={() => setActiveNotice({ title: item.name, period: 'Post-UTS' })}
-                        className="relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/80 border border-white/10 hover:border-indigo-500/40 hover:bg-slate-900/90 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
-                      >
-                        <div>
-                          <div className="flex items-center justify-between mb-3">
-                            <span className="text-[10px] font-mono px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 font-medium">
-                              Post-UTS
-                            </span>
-                            <span className="text-[10px] font-mono text-slate-400">
-                              {item.code || 'D3 TI'}
-                            </span>
-                          </div>
-
-                          <h4 className="font-bold text-slate-200 text-sm group-hover:text-indigo-400 transition-colors">
-                            {item.name}
-                          </h4>
-                          <p className="text-xs text-slate-400 mt-1.5 line-clamp-2 leading-relaxed">
-                            {item.description}
-                          </p>
-                        </div>
-
-                        <div className="mt-5 pt-3 border-t border-white/5 flex items-center justify-between text-[11px] font-mono text-indigo-300">
-                          <span className="flex items-center gap-1">
-                            <Clock size={11} /> {item.statusBadge || 'Materi Post-UTS Segera Hadir'}
-                          </span>
-                          <span className="text-xs group-hover:translate-x-0.5 transition-transform">
-                            Info →
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                {postUtsSubjects.length === 0 ? (
+                  <div className="p-8 text-center rounded-2xl border border-dashed border-white/15 bg-[#080c14]/60 backdrop-blur-md text-xs text-slate-400">
+                    Belum ada mata kuliah pada {sem.title} Post-UTS.
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {postUtsSubjects.map(sub => renderSubjectCard(sub, 'Post-UTS'))}
+                  </div>
+                )}
               </div>
             </section>
           );
         })}
       </div>
 
-      {/* Info Modal / Notice Popup for Placeholders with Backdrop Click Dismissal */}
+      {/* Info Modal / Notice Popup for Coming-Soon Subjects */}
       {activeNotice && (
         <div
           onClick={() => setActiveNotice(null)}
@@ -628,6 +741,21 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects }) => {
             </div>
           </div>
         </div>
+      )}
+
+      {/* Admin Add / Edit Subject Modal */}
+      {subjectModalState.isOpen && (
+        <SubjectFormModal
+          key={subjectModalState.editing ? subjectModalState.editing.id : `new-${subjectModalState.semester}-${subjectModalState.section}`}
+          isOpen={subjectModalState.isOpen}
+          onClose={() => setSubjectModalState(prev => ({ ...prev, isOpen: false }))}
+          editingSubject={subjectModalState.editing}
+          defaultSemester={subjectModalState.semester}
+          defaultSection={subjectModalState.section}
+          onSaved={() => {
+            onSubjectsChange?.();
+          }}
+        />
       )}
     </div>
   );

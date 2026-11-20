@@ -9,22 +9,32 @@ import {
   ChevronLeft,
   Code2,
   Database,
-  Upload
+  Upload,
+  Trash2
 } from 'lucide-react';
-import type { Subject, Material, Chapter, Question } from '../types';
-import { fetchMaterials, fetchExplanations, fetchQuiz, getStoredUser } from '../lib/api';
+import type { Subject, Material, Chapter, Question, User } from '../types';
+import {
+  fetchMaterials,
+  fetchExplanations,
+  fetchQuiz,
+  getStoredUser,
+  deleteLearningMaterial
+} from '../lib/api';
 import { SubjectBadge, getSubjectMeta } from '../components/SubjectBadge';
 import { ReaderView } from '../components/ReaderView';
 import { CBTQuiz } from '../components/CBTQuiz';
 import { SQLSandbox } from '../components/SQLSandbox';
 import { PHPSandbox } from '../components/PHPSandbox';
 import { UploadChapterModal } from '../components/UploadChapterModal';
+import { UploadMaterialModal } from '../components/UploadMaterialModal';
 
 interface SubjectPageProps {
   subjects: Subject[];
+  user?: User | null;
+  onSubjectsChange?: () => void;
 }
 
-export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
+export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubjectsChange }) => {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
   const currentTab = searchParams.get('tab') || 'materials';
@@ -34,12 +44,15 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [searchFilter, setSearchFilter] = useState('');
   const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+  const [isMaterialUploadOpen, setIsMaterialUploadOpen] = useState(false);
+  const [deletingMaterialId, setDeletingMaterialId] = useState<string | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<{ slug: string; id: string } | null>(null);
 
   const subject = subjects.find(s => s.slug === slug);
   const isBasdat = slug === 'basdat';
   const isAlpro = slug === 'alpro';
-  const isAdmin = getStoredUser()?.role === 'admin';
+  const effectiveUser = user !== undefined ? user : getStoredUser();
+  const isAdmin = effectiveUser?.role === 'admin';
   const activeChapterId = selectedChapter && selectedChapter.slug === slug ? selectedChapter.id : null;
 
   const loadSubjectData = async (subjectSlug: string) => {
@@ -66,23 +79,47 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
     setSearchParams({ tab: tabName });
   };
 
+  const handleDeleteMaterial = async (mat: Material) => {
+    const confirmed = window.confirm(`Hapus berkas materi "${mat.title}" (${mat.filename})?`);
+    if (!confirmed) return;
+
+    setDeletingMaterialId(mat.id);
+    try {
+      await deleteLearningMaterial(mat.id);
+      if (slug) await loadSubjectData(slug);
+      onSubjectsChange?.();
+    } catch (err: any) {
+      window.alert(err.message || 'Gagal menghapus berkas materi.');
+    } finally {
+      setDeletingMaterialId(null);
+    }
+  };
+
   if (!subject) {
     return (
       <div className="py-20 text-center">
-        <h2 className="text-xl font-bold text-slate-900 dark:text-slate-200">Mata Kuliah Tidak Ditemukan</h2>
-        <Link to="/" className="text-xs text-emerald-600 dark:text-emerald-400 hover:underline mt-2 inline-block">
-          Kembali ke Beranda
-        </Link>
+        <div className="inline-block p-8 rounded-2xl bg-[#080c14]/75 border border-white/10 backdrop-blur-md">
+          <h2 className="text-xl font-bold text-slate-100">Mata Kuliah Tidak Ditemukan</h2>
+          <Link to="/" className="text-xs text-emerald-400 hover:underline mt-2 inline-block">
+            Kembali ke Beranda
+          </Link>
+        </div>
       </div>
     );
   }
 
-  const meta = getSubjectMeta(subject.slug);
+  const meta = getSubjectMeta(subject.slug, {
+    icon: subject.icon,
+    accent: subject.accent,
+    name: subject.name
+  });
   const Icon = meta.icon;
+  const sectionLabel = subject.section === 'post-uts' ? 'Post-UTS' : 'Pre-UTS';
 
   const filteredMaterials = materials.filter(m =>
     m.title.toLowerCase().includes(searchFilter.toLowerCase()) ||
-    m.file_format.toLowerCase().includes(searchFilter.toLowerCase())
+    m.file_format.toLowerCase().includes(searchFilter.toLowerCase()) ||
+    m.filename.toLowerCase().includes(searchFilter.toLowerCase())
   );
 
   return (
@@ -90,47 +127,52 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
       <div>
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 transition-colors mb-4"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#080c14]/78 border border-white/10 backdrop-blur-md text-xs text-slate-300 hover:text-white hover:border-white/25 transition-colors mb-4"
         >
           <ChevronLeft size={14} />
           <span>Kembali ke Beranda</span>
         </Link>
 
-        {/* Hero Card with Transparent Frosted Glass */}
-        <div className="p-6 sm:p-8 rounded-3xl bg-[#080c14]/80 border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md">
+        {/* Hero Card — Balanced Frosted Glass */}
+        <div className="p-6 sm:p-8 rounded-3xl bg-[#080c14]/60 border border-white/10 shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md">
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-xl border ${meta.bg} ${meta.border} ${meta.color}`}>
                 <Icon size={24} />
               </div>
               <div>
-                <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
-                  Mata Kuliah Semester 1 • Pre-UTS
+                <span className="text-xs font-mono text-slate-300 uppercase tracking-wider">
+                  Mata Kuliah Semester {subject.semester || 1} • {sectionLabel}
                 </span>
                 <h1 className="font-serif text-3xl sm:text-4xl font-normal text-slate-100 tracking-tight">
                   {subject.name}
                 </h1>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-xs sm:text-sm text-slate-200/90 max-w-2xl leading-relaxed">
               {subject.description}
             </p>
           </div>
 
           <div className="flex items-center gap-3 shrink-0">
-            <SubjectBadge slug={subject.slug} size="lg" />
+            <SubjectBadge
+              slug={subject.slug}
+              iconName={subject.icon}
+              accentName={subject.accent}
+              size="lg"
+            />
           </div>
         </div>
       </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-white/10 overflow-x-auto pb-1">
+      {/* Tabs Bar — Solid Frosted Container so labels stay crisp against ASCII Art */}
+      <div className="flex items-center gap-2 p-2 rounded-2xl bg-[#080c14]/82 border border-white/12 backdrop-blur-xl shadow-lg overflow-x-auto">
         <button
           onClick={() => handleTabChange('materials')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
             currentTab === 'materials'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border border-transparent'
           }`}
         >
           <Download size={15} />
@@ -141,8 +183,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
           onClick={() => handleTabChange('explanations')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
             currentTab === 'explanations'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border border-transparent'
           }`}
         >
           <BookOpen size={15} />
@@ -153,8 +195,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
           onClick={() => handleTabChange('quiz')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
             currentTab === 'quiz'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04]'
+              ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
+              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border border-transparent'
           }`}
         >
           <HelpCircle size={15} />
@@ -166,8 +208,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
             onClick={() => handleTabChange('sandbox')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
               currentTab === 'sandbox'
-                ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-                : 'text-slate-400 hover:text-emerald-300 hover:bg-emerald-500/5'
+                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-semibold shadow-sm'
+                : 'text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 border border-transparent'
             }`}
           >
             <Code2 size={15} />
@@ -180,8 +222,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
             onClick={() => handleTabChange('sql')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap ${
               currentTab === 'sql'
-                ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-semibold'
-                : 'text-slate-400 hover:text-cyan-300 hover:bg-cyan-500/5'
+                ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 font-semibold shadow-sm'
+                : 'text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 border border-transparent'
             }`}
           >
             <Database size={15} />
@@ -192,28 +234,46 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
 
       {/* Tab: Materials Download */}
       {currentTab === 'materials' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="space-y-5">
+          {isAdmin && (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080c14]/78 border border-cyan-500/25 backdrop-blur-md">
+              <div className="flex items-center gap-2 text-xs text-slate-200">
+                <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+                <span className="font-mono">Admin Mode: Kelola Bahan Kuliah & Unduhan</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMaterialUploadOpen(true)}
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/35 text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+              >
+                <Upload size={14} />
+                <span>Upload Materi Kuliah</span>
+              </button>
+            </div>
+          )}
+
+          {/* Search & Count Strip — Frosted Glass for crisp legibility */}
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 p-3 rounded-2xl bg-[#080c14]/75 border border-white/10 backdrop-blur-md">
             <div className="relative w-full sm:w-80">
-              <Search size={16} className="absolute left-3 top-2.5 text-slate-500" />
+              <Search size={16} className="absolute left-3 top-2.5 text-slate-400" />
               <input
                 type="text"
                 placeholder="Cari nama berkas, modul, atau format..."
                 value={searchFilter}
                 onChange={e => setSearchFilter(e.target.value)}
-                className="w-full bg-slate-950/40 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/40 backdrop-blur-md"
+                className="w-full bg-slate-950/60 border border-white/10 rounded-xl pl-9 pr-3 py-2 text-xs text-slate-100 placeholder-slate-400 focus:outline-none focus:border-emerald-500/50"
               />
             </div>
-            <span className="text-xs font-mono text-slate-500">
+            <span className="text-xs font-mono text-slate-300 px-2">
               Menampilkan {filteredMaterials.length} dari {materials.length} berkas
             </span>
           </div>
 
           {filteredMaterials.length === 0 ? (
-            <div className="p-12 text-center border border-dashed border-white/10 rounded-2xl bg-slate-950/30 backdrop-blur-sm">
-              <HardDrive size={36} className="mx-auto text-slate-500 mb-3" />
-              <h3 className="text-sm font-semibold text-slate-300">Belum Ada Berkas Bahan Kuliah</h3>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            <div className="p-12 text-center border border-dashed border-white/15 rounded-2xl bg-[#080c14]/60 backdrop-blur-md">
+              <HardDrive size={36} className="mx-auto text-slate-400 mb-3" />
+              <h3 className="text-sm font-semibold text-slate-200">Belum Ada Berkas Bahan Kuliah</h3>
+              <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
                 Berkas untuk mata kuliah ini belum diunggah atau disinkronkan ke server.
               </p>
             </div>
@@ -226,15 +286,15 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                 return (
                   <div
                     key={mat.id}
-                    className="p-4 rounded-xl bg-[#080c14]/80 border border-white/10 hover:border-emerald-500/50 hover:bg-slate-900/90 transition-all flex items-center justify-between gap-4 group backdrop-blur-md"
+                    className="p-4 rounded-xl bg-[#080c14]/60 border border-white/10 hover:border-emerald-500/50 hover:bg-[#0c1220]/78 transition-all flex items-center justify-between gap-4 group backdrop-blur-md"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
                         isPdf
-                          ? 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                          ? 'bg-rose-500/15 text-rose-400 border border-rose-500/25'
                           : isPpt
-                          ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                          : 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'
+                          ? 'bg-amber-500/15 text-amber-400 border border-amber-500/25'
+                          : 'bg-cyan-500/15 text-cyan-400 border border-cyan-500/25'
                       }`}>
                         {mat.file_format}
                       </div>
@@ -242,7 +302,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                         <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-400 transition-colors truncate">
                           {mat.title}
                         </div>
-                        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-500 mt-1">
+                        <div className="flex items-center gap-3 text-[11px] font-mono text-slate-400 mt-1">
                           <span>{mat.file_size}</span>
                           <span>•</span>
                           <span className="truncate">{mat.filename}</span>
@@ -250,14 +310,28 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
                       </div>
                     </div>
 
-                    <a
-                      href={`/api/materials/download/${mat.id}`}
-                      download
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.06] hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-300 border border-white/10 transition-all shrink-0"
-                    >
-                      <Download size={13} />
-                      <span className="hidden sm:inline">Unduh</span>
-                    </a>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <a
+                        href={`/api/materials/download/${mat.id}`}
+                        download
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.08] hover:bg-emerald-600 hover:text-white text-xs font-medium text-slate-200 border border-white/10 transition-all"
+                      >
+                        <Download size={13} />
+                        <span className="hidden sm:inline">Unduh</span>
+                      </a>
+
+                      {isAdmin && (
+                        <button
+                          type="button"
+                          disabled={deletingMaterialId === mat.id}
+                          onClick={() => handleDeleteMaterial(mat)}
+                          title="Hapus Materi"
+                          className="p-1.5 rounded-lg bg-white/[0.05] hover:bg-rose-500/25 text-slate-400 hover:text-rose-300 border border-white/10 transition-colors disabled:opacity-40"
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}
@@ -269,14 +343,14 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
       {currentTab === 'explanations' && (
         <div className="space-y-4">
           {isAdmin && (
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-900/60 border border-emerald-500/20 backdrop-blur-md">
-              <div className="flex items-center gap-2 text-xs text-slate-300">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-[#080c14]/78 border border-emerald-500/25 backdrop-blur-md">
+              <div className="flex items-center gap-2 text-xs text-slate-200">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
                 <span className="font-mono">Admin Mode: Kelola Berkas Markdown Bab</span>
               </div>
               <button
                 onClick={() => setIsUploadModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
+                className="inline-flex items-center justify-center gap-2 px-3.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition-all hover:scale-[1.02] active:scale-[0.98]"
               >
                 <Upload size={14} />
                 <span>Upload .md Bab</span>
@@ -322,7 +396,21 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects }) => {
             if (slug) {
               setSelectedChapter({ slug, id: newChapter.id });
               loadSubjectData(slug);
+              onSubjectsChange?.();
             }
+          }}
+        />
+      )}
+
+      {isMaterialUploadOpen && (
+        <UploadMaterialModal
+          isOpen={isMaterialUploadOpen}
+          onClose={() => setIsMaterialUploadOpen(false)}
+          subjectSlug={subject.slug}
+          subjectName={subject.name}
+          onUploadSuccess={() => {
+            if (slug) loadSubjectData(slug);
+            onSubjectsChange?.();
           }}
         />
       )}

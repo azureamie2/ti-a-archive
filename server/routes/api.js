@@ -23,7 +23,10 @@ const sqlLimiter = rateLimit({
 });
 
 router.get('/subjects', (req, res) => {
-  const subjects = db.prepare('SELECT * FROM subjects ORDER BY order_index ASC').all();
+  const subjects = db.prepare(`
+    SELECT * FROM subjects
+    ORDER BY semester ASC, CASE section WHEN 'pre-uts' THEN 1 ELSE 2 END, order_index ASC, name ASC
+  `).all();
 
   const enriched = subjects.map(s => {
     const matCount = db.prepare('SELECT COUNT(*) as c FROM materials WHERE subject_slug = ?').get(s.slug).c;
@@ -32,6 +35,11 @@ router.get('/subjects', (req, res) => {
 
     return {
       ...s,
+      semester: s.semester || 1,
+      section: s.section || 'pre-uts',
+      code: s.code || '',
+      is_available: s.is_available === undefined || s.is_available === null ? true : Boolean(s.is_available),
+      status_badge: s.status_badge || '',
       materials_count: matCount,
       explanations_count: expCount,
       questions_count: qCount

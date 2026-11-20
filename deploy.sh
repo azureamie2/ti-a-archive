@@ -24,6 +24,7 @@ rsync -avzu --delete \
   --exclude 'server/db/data/backup' \
   --exclude 'server/data/studyhub.db*' \
   --filter='P /server/db/data/md/**' \
+  --filter='P /server/storage/materials/**' \
   package.json package-lock.json \
   server \
   scripts \

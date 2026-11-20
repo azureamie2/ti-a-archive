@@ -12,8 +12,14 @@ const db = new Database(dbPath);
 
 db.pragma('journal_mode = WAL');
 db.pragma('foreign_keys = ON');
+db.pragma('busy_timeout = 5000');
 
 db.exec(`
+  CREATE TABLE IF NOT EXISTS app_meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  );
+
   CREATE TABLE IF NOT EXISTS users (
     id TEXT PRIMARY KEY,
     nim_or_email TEXT UNIQUE NOT NULL,
@@ -30,7 +36,12 @@ db.exec(`
     icon TEXT NOT NULL,
     accent TEXT NOT NULL,
     description TEXT NOT NULL,
-    order_index INTEGER NOT NULL
+    order_index INTEGER NOT NULL,
+    semester INTEGER DEFAULT 1,
+    section TEXT DEFAULT 'pre-uts',
+    code TEXT DEFAULT '',
+    is_available INTEGER DEFAULT 1,
+    status_badge TEXT DEFAULT ''
   );
 
   CREATE TABLE IF NOT EXISTS explanations (
@@ -83,6 +94,29 @@ db.exec(`
     FOREIGN KEY (subject_slug) REFERENCES subjects (slug) ON DELETE CASCADE
   );
 `);
+
+// Safe column migrations for subjects
+try {
+  const subjectCols = db.prepare('PRAGMA table_info(subjects)').all();
+  const hasCol = (name) => subjectCols.some(c => c.name === name);
+  if (!hasCol('semester')) {
+    db.exec('ALTER TABLE subjects ADD COLUMN semester INTEGER DEFAULT 1');
+  }
+  if (!hasCol('section')) {
+    db.exec("ALTER TABLE subjects ADD COLUMN section TEXT DEFAULT 'pre-uts'");
+  }
+  if (!hasCol('code')) {
+    db.exec("ALTER TABLE subjects ADD COLUMN code TEXT DEFAULT ''");
+  }
+  if (!hasCol('is_available')) {
+    db.exec('ALTER TABLE subjects ADD COLUMN is_available INTEGER DEFAULT 1');
+  }
+  if (!hasCol('status_badge')) {
+    db.exec("ALTER TABLE subjects ADD COLUMN status_badge TEXT DEFAULT ''");
+  }
+} catch (err) {
+  console.warn('Migration check warning for subjects:', err.message);
+}
 
 // Safe column migrations for explanations
 try {

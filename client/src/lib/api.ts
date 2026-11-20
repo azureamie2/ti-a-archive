@@ -150,3 +150,104 @@ export async function uploadExplanationChapter(payload: {
   }
   return data;
 }
+
+function getAdminHeaders(json = true): Record<string, string> {
+  const token = getAuthToken();
+  const headers: Record<string, string> = {};
+  if (json) headers['Content-Type'] = 'application/json';
+  if (token) headers['Authorization'] = `Bearer ${token}`;
+  return headers;
+}
+
+export async function uploadLearningMaterial(payload: {
+  subject_slug: string;
+  title?: string;
+  file: File;
+}): Promise<{ success: boolean; message: string; material: Material }> {
+  const formData = new FormData();
+  formData.append('subject_slug', payload.subject_slug);
+  if (payload.title && payload.title.trim()) {
+    formData.append('title', payload.title.trim());
+  }
+  formData.append('file', payload.file);
+
+  const res = await fetch(`${API_BASE}/admin/materials/upload`, {
+    method: 'POST',
+    headers: getAdminHeaders(false),
+    body: formData
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Gagal mengunggah berkas materi.');
+  }
+  return data;
+}
+
+export async function deleteLearningMaterial(id: string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/admin/materials/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: getAdminHeaders(false)
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Gagal menghapus berkas materi.');
+  }
+  return data;
+}
+
+export interface SubjectMutationPayload {
+  name: string;
+  slug?: string;
+  code?: string;
+  description: string;
+  semester: number;
+  section: ExamSection;
+  icon: string;
+  accent: string;
+  is_available: boolean;
+  status_badge?: string;
+  order_index?: number;
+}
+
+export async function createSubject(payload: SubjectMutationPayload): Promise<{ success: boolean; message: string; subject: Subject }> {
+  const res = await fetch(`${API_BASE}/admin/subjects`, {
+    method: 'POST',
+    headers: getAdminHeaders(true),
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Gagal menambahkan mata kuliah.');
+  }
+  return data;
+}
+
+export async function updateSubject(id: string, payload: Partial<SubjectMutationPayload>): Promise<{ success: boolean; message: string; subject: Subject }> {
+  const res = await fetch(`${API_BASE}/admin/subjects/${encodeURIComponent(id)}`, {
+    method: 'PUT',
+    headers: getAdminHeaders(true),
+    body: JSON.stringify(payload)
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Gagal memperbarui mata kuliah.');
+  }
+  return data;
+}
+
+export async function deleteSubject(id: string): Promise<{ success: boolean; message: string }> {
+  const res = await fetch(`${API_BASE}/admin/subjects/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: getAdminHeaders(false)
+  });
+
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || 'Gagal menghapus mata kuliah.');
+  }
+  return data;
+}

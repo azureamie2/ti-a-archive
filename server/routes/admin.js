@@ -8,6 +8,7 @@ const db = require('../db/database');
 const syncMaterials = require('../../scripts/sync-materials');
 const {
   VALID_SECTIONS,
+  slugifyTitle,
   extractFirstHeading,
   buildDeterministicChapterId,
   buildChapterFilename,
@@ -15,7 +16,11 @@ const {
   parseFrontmatter,
   serializeMarkdownWithFrontmatter
 } = require('../lib/markdownHelper');
-const { parseMultipartFormData } = require('../lib/multipartHelper');
+const { createMultipartParser, parseMultipartFormData } = require('../lib/multipartHelper');
+const { formatBytes, ALLOWED_EXTS } = require('../../scripts/sync-materials');
+
+const parseMaterialMultipart = createMultipartParser({ maxBytes: 50 * 1024 * 1024 }); // 50MB for PDFs/PPTs
+const MATERIALS_STORAGE_ROOT = path.resolve(__dirname, '..', 'storage', 'materials');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'studyhub-super-secret-key-2026';
 const ADMIN_SECRET = process.env.ADMIN_SECRET_KEY || 'studyhub-admin-secret-2026';
@@ -249,8 +254,22 @@ router.post('/restore', (req, res) => {
 
   const restoreTx = db.transaction(() => {
     if (Array.isArray(subjects)) {
-      const insSubj = db.prepare('INSERT OR REPLACE INTO subjects VALUES (@id, @slug, @name, @icon, @accent, @description, @order_index)');
-      for (const s of subjects) insSubj.run(s);
+      const insSubj = db.prepare(`
+        INSERT OR REPLACE INTO subjects
+        (id, slug, name, icon, accent, description, order_index, semester, section, code, is_available, status_badge)
+        VALUES (@id, @slug, @name, @icon, @accent, @description, @order_index, @semester, @section, @code, @is_available, @status_badge)
+      `);
+      for (const s of subjects) {
+        insSubj.run({
+          semester: 1,
+          section: 'pre-uts',
+          code: '',
+          is_available: 1,
+          status_badge: '',
+          ...s,
+          is_available: s.is_available === undefined ? 1 : (s.is_available ? 1 : 0)
+        });
+      }
     }
     if (Array.isArray(explanations)) {
       const insExp = db.prepare(`
@@ -403,6 +422,272 @@ router.post('/explanations/upload', parseMultipartFormData, (req, res) => {
     success: true,
     message: `Bab berhasil disimpan dan diperbarui (Bab ${chapter_order}: ${topic_title}).`,
     chapter
+  });
+});
+
+// ==========================================
+// LEARNING MATERIALS UPLOAD & DELETE
+// ==========================================
+
+router.post('/materials/upload', parseMaterialMultipart, (req, res) => {
+  const { subject_slug, title: rawTitle } = req.body || {};
+  const uploadedFile = req.uploadedFile || null;
+
+  if (!subject_slug || !uploadedFile || !uploadedFile.buffer) {
+    return res.status(400).json({ error: 'Parameter subject_slug dan berkas materi wajib diisi.' });
+  }
+
+  const subjectExists = db.prepare('SELECT 1 FROM subjects WHERE slug = ?').get(subject_slug);
+  if (!subjectExists) {
+    return res.status(400).json({ error: `Mata kuliah "${subject_slug}" tidak valid atau tidak terdaftar.` });
+  }
+
+  const originalName = path.basename(uploadedFile.filename || '').replace(/[\0<>:"/\\|?*]+/g, '_').trim();
+  if (!originalName) {
+    return res.status(400).json({ error: 'Nama berkas tidak valid.' });
+  }
+
+  const ext = path.extname(originalName).toLowerCase().replace('.', '');
+  if (!ext || !ALLOWED_EXTS.has(ext)) {
+    return res.status(400).json({
+      error: `Format berkas .${ext || '?'} tidak didukung. Gunakan: ${Array.from(ALLOWED_EXTS).join(', ').toUpperCase()}.`
+    });
+  }
+
+  const subjectDir = path.resolve(MATERIALS_STORAGE_ROOT, subject_slug);
+  if (!subjectDir.startsWith(MATERIALS_STORAGE_ROOT + path.sep)) {
+    return res.status(400).json({ error: 'Slug mata kuliah tidak valid.' });
+  }
+
+  fs.mkdirSync(subjectDir, { recursive: true });
+  const targetPath = path.join(subjectDir, originalName);
+  fs.writeFileSync(targetPath, uploadedFile.buffer);
+
+  const fileId = `mat_${subject_slug}_${originalName.replace(/[^a-zA-Z0-9]/g, '_')}`;
+  const cleanDefaultTitle = originalName
+    .replace(/\.[^/.]+$/, '')
+    .replace(/[-_]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const title = (rawTitle || '').trim() || cleanDefaultTitle;
+  const fileSize = formatBytes(uploadedFile.buffer.length);
+  const fileFormat = ext.toUpperCase();
+  const relPath = path.relative(path.join(__dirname, '..'), targetPath);
+
+  db.prepare(`
+    INSERT OR REPLACE INTO materials (id, subject_slug, title, filename, file_size, file_format, file_path)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `).run(fileId, subject_slug, title, originalName, fileSize, fileFormat, relPath);
+
+  const material = db.prepare('SELECT * FROM materials WHERE id = ?').get(fileId);
+
+  res.status(201).json({
+    success: true,
+    message: `Materi "${title}" (${fileSize}) berhasil diunggah.`,
+    material
+  });
+});
+
+router.delete('/materials/:id', (req, res) => {
+  const { id } = req.params;
+  const existing = db.prepare('SELECT * FROM materials WHERE id = ?').get(id);
+  if (!existing) {
+    return res.status(404).json({ error: 'Berkas materi tidak ditemukan.' });
+  }
+
+  const absPath = path.resolve(__dirname, '..', existing.file_path);
+  if (absPath.startsWith(MATERIALS_STORAGE_ROOT + path.sep) && fs.existsSync(absPath)) {
+    try {
+      fs.unlinkSync(absPath);
+    } catch (err) {
+      console.warn(`Could not delete material file ${absPath}:`, err.message);
+    }
+  }
+
+  db.prepare('DELETE FROM materials WHERE id = ?').run(id);
+  res.json({ success: true, message: `Materi "${existing.title}" berhasil dihapus.` });
+});
+
+// ==========================================
+// SUBJECT MANAGEMENT (ADD / EDIT / DELETE)
+// ==========================================
+
+function formatSubjectRow(row) {
+  if (!row) return null;
+  const matCount = db.prepare('SELECT COUNT(*) as c FROM materials WHERE subject_slug = ?').get(row.slug).c;
+  const expCount = db.prepare('SELECT COUNT(*) as c FROM explanations WHERE subject_slug = ?').get(row.slug).c;
+  const qCount = db.prepare('SELECT COUNT(*) as c FROM questions WHERE subject_slug = ?').get(row.slug).c;
+  return {
+    ...row,
+    semester: row.semester || 1,
+    section: row.section || 'pre-uts',
+    code: row.code || '',
+    is_available: Boolean(row.is_available),
+    status_badge: row.status_badge || '',
+    materials_count: matCount,
+    explanations_count: expCount,
+    questions_count: qCount
+  };
+}
+
+router.post('/subjects', (req, res) => {
+  const {
+    name,
+    slug: rawSlug,
+    code,
+    description,
+    semester: rawSemester,
+    section: rawSection,
+    icon,
+    accent,
+    is_available,
+    status_badge,
+    order_index
+  } = req.body || {};
+
+  if (!name || !name.trim()) {
+    return res.status(400).json({ error: 'Nama mata kuliah wajib diisi.' });
+  }
+
+  const semester = Number(rawSemester) || 1;
+  if (semester < 1 || semester > 4) {
+    return res.status(400).json({ error: 'Semester harus antara 1 dan 4.' });
+  }
+
+  const section = (rawSection || 'pre-uts').trim().toLowerCase().replace(/_/g, '-');
+  if (!VALID_SECTIONS.includes(section)) {
+    return res.status(400).json({ error: 'Section harus "pre-uts" atau "post-uts".' });
+  }
+
+  const slug = slugifyTitle(rawSlug || name);
+  if (!slug || slug === 'untitled') {
+    return res.status(400).json({ error: 'Slug mata kuliah tidak valid.' });
+  }
+
+  const duplicate = db.prepare('SELECT id FROM subjects WHERE slug = ?').get(slug);
+  if (duplicate) {
+    return res.status(409).json({ error: `Mata kuliah dengan slug "${slug}" sudah ada.` });
+  }
+
+  const maxOrderRow = db.prepare(
+    'SELECT COALESCE(MAX(order_index), 0) as maxOrder FROM subjects WHERE semester = ? AND section = ?'
+  ).get(semester, section);
+  const resolvedOrder = Number(order_index) || (maxOrderRow.maxOrder + 1);
+
+  const id = `subj_${slug.replace(/-/g, '_')}_${Date.now().toString(36)}`;
+  const availableInt = is_available === undefined ? 1 : (is_available ? 1 : 0);
+
+  db.prepare(`
+    INSERT INTO subjects (id, slug, name, icon, accent, description, order_index, semester, section, code, is_available, status_badge)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    id,
+    slug,
+    name.trim(),
+    (icon || 'BookOpen').trim(),
+    (accent || 'emerald').trim(),
+    (description || '').trim() || `Materi dan latihan CBT untuk ${name.trim()}.`,
+    resolvedOrder,
+    semester,
+    section,
+    (code || '').trim().toUpperCase(),
+    availableInt,
+    (status_badge || '').trim()
+  );
+
+  const created = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  res.status(201).json({
+    success: true,
+    message: `Mata kuliah "${created.name}" berhasil ditambahkan.`,
+    subject: formatSubjectRow(created)
+  });
+});
+
+router.put('/subjects/:id', (req, res) => {
+  const { id } = req.params;
+  const existing = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  if (!existing) {
+    return res.status(404).json({ error: 'Mata kuliah tidak ditemukan.' });
+  }
+
+  const {
+    name,
+    code,
+    description,
+    semester: rawSemester,
+    section: rawSection,
+    icon,
+    accent,
+    is_available,
+    status_badge,
+    order_index
+  } = req.body || {};
+
+  const semester = rawSemester !== undefined ? Number(rawSemester) : (existing.semester || 1);
+  if (semester < 1 || semester > 4) {
+    return res.status(400).json({ error: 'Semester harus antara 1 dan 4.' });
+  }
+
+  const section = rawSection !== undefined
+    ? String(rawSection).trim().toLowerCase().replace(/_/g, '-')
+    : (existing.section || 'pre-uts');
+  if (!VALID_SECTIONS.includes(section)) {
+    return res.status(400).json({ error: 'Section harus "pre-uts" atau "post-uts".' });
+  }
+
+  const nextName = name !== undefined ? String(name).trim() : existing.name;
+  if (!nextName) {
+    return res.status(400).json({ error: 'Nama mata kuliah tidak boleh kosong.' });
+  }
+
+  const nextAvailable = is_available !== undefined ? (is_available ? 1 : 0) : existing.is_available;
+
+  db.prepare(`
+    UPDATE subjects SET
+      name = ?,
+      code = ?,
+      description = ?,
+      semester = ?,
+      section = ?,
+      icon = ?,
+      accent = ?,
+      is_available = ?,
+      status_badge = ?,
+      order_index = ?
+    WHERE id = ?
+  `).run(
+    nextName,
+    code !== undefined ? String(code).trim().toUpperCase() : (existing.code || ''),
+    description !== undefined ? String(description).trim() : existing.description,
+    semester,
+    section,
+    icon !== undefined ? String(icon).trim() : existing.icon,
+    accent !== undefined ? String(accent).trim() : existing.accent,
+    nextAvailable,
+    status_badge !== undefined ? String(status_badge).trim() : (existing.status_badge || ''),
+    order_index !== undefined ? Number(order_index) : existing.order_index,
+    id
+  );
+
+  const updated = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  res.json({
+    success: true,
+    message: `Mata kuliah "${updated.name}" berhasil diperbarui.`,
+    subject: formatSubjectRow(updated)
+  });
+});
+
+router.delete('/subjects/:id', (req, res) => {
+  const { id } = req.params;
+  const existing = db.prepare('SELECT * FROM subjects WHERE id = ?').get(id);
+  if (!existing) {
+    return res.status(404).json({ error: 'Mata kuliah tidak ditemukan.' });
+  }
+
+  db.prepare('DELETE FROM subjects WHERE id = ?').run(id);
+  res.json({
+    success: true,
+    message: `Mata kuliah "${existing.name}" berhasil dihapus.`
   });
 });
 

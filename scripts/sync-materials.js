@@ -5,7 +5,7 @@ const db = require('../server/db/database');
 const SOURCE_ROOT = '/home/zura/GoogleDrive/UTS learning materials';
 const DEST_ROOT = path.join(__dirname, '..', 'server', 'storage', 'materials');
 
-const ALLOWED_EXTS = new Set(['pdf', 'ppt', 'pptx', 'zip', 'pkt', 'docx', 'txt', 'png', 'jpg', 'jpeg']);
+const ALLOWED_EXTS = new Set(['pdf', 'ppt', 'pptx', 'doc', 'docx', 'xls', 'xlsx', 'zip', 'rar', 'pkt', 'txt', 'md', 'png', 'jpg', 'jpeg']);
 
 function formatBytes(bytes) {
   if (bytes === 0) return '0 Bytes';
@@ -121,7 +121,7 @@ function syncMaterials() {
     }
   });
 
-  syncTx();
+  syncTx.immediate();
   console.log(`Successfully synced ${syncedFiles.length} files into server storage.`);
   return syncedFiles;
 }
@@ -131,3 +131,5 @@ if (require.main === module) {
 }
 
 module.exports = syncMaterials;
+module.exports.formatBytes = formatBytes;
+module.exports.ALLOWED_EXTS = ALLOWED_EXTS;

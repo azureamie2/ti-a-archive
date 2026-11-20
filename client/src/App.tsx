@@ -1,33 +1,42 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { FlutedBackground } from './components/FlutedBackground';
-import { AsciiBackground } from './components/AsciiBackground';
 import { HomePage } from './pages/HomePage';
-import { SubjectPage } from './pages/SubjectPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { AdminPage } from './pages/AdminPage';
-import { ToolPage } from './pages/ToolPage';
 import { fetchSubjects, getStoredUser } from './lib/api';
 import type { Subject, User } from './types';
 
+const AsciiBackground = lazy(() =>
+  import('./components/AsciiBackground').then(m => ({ default: m.AsciiBackground }))
+);
+const SubjectPage = lazy(() =>
+  import('./pages/SubjectPage').then(m => ({ default: m.SubjectPage }))
+);
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage }))
+);
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then(m => ({ default: m.AdminPage }))
+);
+const ToolPage = lazy(() =>
+  import('./pages/ToolPage').then(m => ({ default: m.ToolPage }))
+);
+
+const RouteFallback = () => (
+  <div className="py-24 flex items-center justify-center">
+    <div className="w-6 h-6 rounded-full border-2 border-emerald-400/30 border-t-emerald-400 animate-spin" />
+  </div>
+);
+
 export default function App() {
   const [subjects, setSubjects] = useState<Subject[]>([]);
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' ? window.innerWidth < 768 : false);
-
-  useEffect(() => {
-    setUser(getStoredUser());
-    loadSubjects();
-
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
+  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
+  const [mountAscii, setMountAscii] = useState(false);
 
   const loadSubjects = async () => {
     try {
@@ -38,11 +47,36 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    loadSubjects();
+
+    const checkMobile = () => setIsMobile(window.innerWidth < 768);
+    window.addEventListener('resize', checkMobile);
+
+    // Mount heavy ASCII canvas right after the first paint so Hero & typewriter start instantaneously
+    const rafId = requestAnimationFrame(() => setMountAscii(true));
+
+    return () => {
+      window.removeEventListener('resize', checkMobile);
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
   return (
     <BrowserRouter>
       <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]">
-        {/* Dynamic Background: ASCII Art on Desktop (8bf4086), Smooth CSS Aurora on Mobile */}
-        {!isMobile ? <AsciiBackground /> : <FlutedBackground />}
+        {/* Dynamic Background: Lazy ASCII Art on Desktop, Smooth CSS Aurora on Mobile */}
+        {!isMobile ? (
+          mountAscii ? (
+            <Suspense fallback={<div className="fixed inset-0 z-0 bg-[#04060c]" aria-hidden="true" />}>
+              <AsciiBackground />
+            </Suspense>
+          ) : (
+            <div className="fixed inset-0 z-0 bg-[#04060c]" aria-hidden="true" />
+          )
+        ) : (
+          <FlutedBackground />
+        )}
 
         {/* Floating Frosted Pill Navbar */}
         <Navbar
@@ -55,18 +89,32 @@ export default function App() {
 
         {/* Main Content with top padding for floating navbar */}
         <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
-          <Routes>
-            <Route path="/" element={<HomePage subjects={subjects} />} />
-            <Route path="/subject/:slug" element={<SubjectPage subjects={subjects} />} />
-            <Route path="/dashboard" element={<DashboardPage user={user} onOpenAuth={() => setIsAuthOpen(true)} />} />
-            <Route path="/admin" element={<AdminPage subjects={subjects} user={user} onOpenAuth={() => setIsAuthOpen(true)} />} />
-            <Route path="/tools/php" element={<ToolPage tool="php" />} />
-            <Route path="/tools/sql" element={<ToolPage tool="sql" />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
+          <Suspense fallback={<RouteFallback />}>
+            <Routes>
+              <Route
+                path="/"
+                element={<HomePage subjects={subjects} user={user} onSubjectsChange={loadSubjects} />}
+              />
+              <Route
+                path="/subject/:slug"
+                element={<SubjectPage subjects={subjects} user={user} onSubjectsChange={loadSubjects} />}
+              />
+              <Route
+                path="/dashboard"
+                element={<DashboardPage user={user} onOpenAuth={() => setIsAuthOpen(true)} />}
+              />
+              <Route
+                path="/admin"
+                element={<AdminPage subjects={subjects} user={user} onOpenAuth={() => setIsAuthOpen(true)} />}
+              />
+              <Route path="/tools/php" element={<ToolPage tool="php" />} />
+              <Route path="/tools/sql" element={<ToolPage tool="sql" />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
         </main>
 
-        <footer className="relative z-10 border-t border-white/10 py-8 text-xs text-slate-400 bg-slate-950/40 backdrop-blur-md">
+        <footer className="relative z-10 border-t border-white/10 py-8 text-xs text-slate-400 bg-slate-950/60 backdrop-blur-md">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-200">StudyHub TI</span>

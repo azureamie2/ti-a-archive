@@ -4,11 +4,22 @@ const subjects = require('./subjectsData');
 const { loadAllExplanations } = require('./explanationsData');
 const questions = require('./questionsData');
 
-function seedDatabase() {
+function seedDatabase(options = {}) {
   const explanations = loadAllExplanations();
-  const insertSubject = db.prepare(`
-    INSERT OR REPLACE INTO subjects (id, slug, name, icon, accent, description, order_index)
-    VALUES (@id, @slug, @name, @icon, @accent, @description, @order_index)
+
+  const insertSubjectIfMissing = db.prepare(`
+    INSERT OR IGNORE INTO subjects (id, slug, name, icon, accent, description, order_index, semester, section, code, is_available, status_badge)
+    VALUES (@id, @slug, @name, @icon, @accent, @description, @order_index, @semester, @section, @code, @is_available, @status_badge)
+  `);
+
+  const backfillSubjectMeta = db.prepare(`
+    UPDATE subjects
+    SET code = CASE WHEN code IS NULL OR code = '' THEN @code ELSE code END,
+        semester = COALESCE(semester, @semester),
+        section = COALESCE(section, @section),
+        is_available = COALESCE(is_available, @is_available),
+        status_badge = COALESCE(status_badge, @status_badge)
+    WHERE slug = @slug
   `);
 
   const insertExplanation = db.prepare(`
@@ -22,16 +33,41 @@ function seedDatabase() {
   `);
 
   const seedTransaction = db.transaction(() => {
-    for (const subj of subjects) {
-      insertSubject.run(subj);
+    const subjectsSeededMeta = db.prepare("SELECT value FROM app_meta WHERE key = 'subjects_v2_seeded'").get();
+    const subjectCount = db.prepare('SELECT COUNT(*) as c FROM subjects').get().c;
+
+    // Only seed default curriculum subjects once (or if DB is completely empty),
+    // so admin edits and deletions via the web UI are preserved across server restarts.
+    if (!subjectsSeededMeta || subjectCount === 0) {
+      for (const subj of subjects) {
+        const normalizedSubj = {
+          semester: 1,
+          section: 'pre-uts',
+          code: '',
+          is_available: 1,
+          status_badge: '',
+          ...subj
+        };
+        insertSubjectIfMissing.run(normalizedSubj);
+        backfillSubjectMeta.run(normalizedSubj);
+      }
+      db.prepare("INSERT OR REPLACE INTO app_meta (key, value) VALUES ('subjects_v2_seeded', '1')").run();
     }
 
+    const activeSubjectSlugs = new Set(
+      db.prepare('SELECT slug FROM subjects').all().map(s => s.slug)
+    );
+
     for (const exp of explanations) {
-      insertExplanation.run(exp);
+      if (activeSubjectSlugs.has(exp.subject_slug)) {
+        insertExplanation.run(exp);
+      }
     }
 
     for (const q of questions) {
-      insertQuestion.run(q);
+      if (activeSubjectSlugs.has(q.subject_slug)) {
+        insertQuestion.run(q);
+      }
     }
 
     const adminEmail = (process.env.ADMIN_EMAIL || 'usmanarul90@gmail.com').trim().toLowerCase();
@@ -54,14 +90,17 @@ function seedDatabase() {
     }
   });
 
-  seedTransaction();
-  console.log(`Database seeded: ${subjects.length} subjects, ${explanations.length} chapters, ${questions.length} questions.`);
+  seedTransaction.immediate();
+  const totalSubjects = db.prepare('SELECT COUNT(*) as c FROM subjects').get().c;
+  console.log(`Database seeded: ${totalSubjects} subjects, ${explanations.length} chapters, ${questions.length} questions.`);
 
-  const syncMaterials = require('../../scripts/sync-materials');
-  try {
-    syncMaterials();
-  } catch (err) {
-    console.warn('Material auto-sync skipped:', err.message);
+  if (!options.skipSync) {
+    const syncMaterials = require('../../scripts/sync-materials');
+    try {
+      syncMaterials();
+    } catch (err) {
+      console.warn('Material auto-sync skipped:', err.message);
+    }
   }
 }
 

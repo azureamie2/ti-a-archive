@@ -43,7 +43,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <header className="fixed top-4 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none">
-      <nav className="pointer-events-auto w-full max-w-6xl rounded-full px-4 sm:px-6 py-2.5 bg-slate-950/40 border border-white/10 backdrop-blur-xl shadow-2xl flex items-center justify-between transition-colors">
+      <nav className="pointer-events-auto w-full max-w-6xl rounded-full px-4 sm:px-6 py-2.5 bg-[#080c14]/72 border border-white/10 backdrop-blur-xl shadow-2xl flex items-center justify-between transition-colors">
         
         {/* Brand Logo */}
         <div className="flex items-center gap-6">
@@ -93,24 +93,27 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {dropdownOpen && (
                 <div
-                  className="absolute left-0 mt-3 w-64 rounded-2xl bg-slate-950/85 border border-white/15 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
+                  className="absolute left-0 mt-3 w-72 max-h-80 overflow-y-auto rounded-2xl bg-slate-950/90 border border-white/15 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
                   onMouseLeave={() => setDropdownOpen(false)}
                 >
                   <div className="px-3 py-1.5 text-[10px] font-mono text-slate-400 uppercase tracking-wider border-b border-white/5">
-                    Kurikulum Semester 1 (Pre-UTS)
+                    Mata Kuliah Aktif
                   </div>
-                  {subjects.map(s => {
-                    const meta = getSubjectMeta(s.slug);
+                  {subjects.filter(s => s.is_available !== false).map(s => {
+                    const meta = getSubjectMeta(s.slug, { icon: s.icon, accent: s.accent, name: s.name });
                     const Icon = meta.icon;
                     return (
                       <Link
                         key={s.slug}
                         to={`/subject/${s.slug}`}
                         onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10 transition-colors"
+                        className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl text-xs text-slate-200 hover:bg-white/10 transition-colors"
                       >
-                        <Icon size={14} className={meta.color} />
-                        <span className="truncate">{s.name}</span>
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon size={14} className={`${meta.color} shrink-0`} />
+                          <span className="truncate">{s.name}</span>
+                        </div>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">S{s.semester || 1}</span>
                       </Link>
                     );
                   })}

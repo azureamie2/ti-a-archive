@@ -1,6 +1,6 @@
 import React from 'react';
 import { Ascii } from 'ascii.rest/react';
-import { desertNight } from 'ascii.rest/pieces';
+import * as desertNight from 'ascii.rest/pieces/desert-night';
 
 export const AsciiBackground: React.FC = () => {
   return (

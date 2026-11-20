@@ -33,9 +33,11 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
   if (!isOpen) return null;
 
   const filteredSubjects = subjects.filter(s =>
-    s.name.toLowerCase().includes(query.toLowerCase()) ||
-    s.slug.toLowerCase().includes(query.toLowerCase()) ||
-    s.description.toLowerCase().includes(query.toLowerCase())
+    s.is_available !== false && (
+      s.name.toLowerCase().includes(query.toLowerCase()) ||
+      s.slug.toLowerCase().includes(query.toLowerCase()) ||
+      s.description.toLowerCase().includes(query.toLowerCase())
+    )
   );
 
   const handleSelect = (path: string) => {
@@ -71,7 +73,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
             </div>
             <div className="space-y-1">
               {filteredSubjects.map(s => {
-                const meta = getSubjectMeta(s.slug);
+                const meta = getSubjectMeta(s.slug, { icon: s.icon, accent: s.accent, name: s.name });
                 const Icon = meta.icon;
                 return (
                   <button

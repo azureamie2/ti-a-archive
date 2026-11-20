@@ -64,7 +64,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
   return (
     <div id="reader-content-top" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       {/* Table of Contents Sidebar: static/relative on mobile so it stays in place and does not cover text, sticky on desktop */}
-      <div className="lg:col-span-4 relative lg:sticky lg:top-24 bg-[#080c14]/85 border border-white/10 rounded-2xl p-4 shadow-xl space-y-2 self-start backdrop-blur-md">
+      <div className="lg:col-span-4 relative lg:sticky lg:top-24 bg-[#080c14]/68 border border-white/10 rounded-2xl p-4 shadow-xl space-y-2 self-start backdrop-blur-md">
         <div className="flex items-center justify-between px-2 py-1">
           <div className="flex items-center gap-2 text-xs font-mono text-slate-400 uppercase tracking-wider">
             <BookOpen size={14} className="text-emerald-400" />
@@ -117,7 +117,7 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
       </div>
 
       {/* Main Chapter Content Container */}
-      <div className="lg:col-span-8 bg-[#080c14]/85 border border-white/10 rounded-2xl p-6 sm:p-10 shadow-xl backdrop-blur-md">
+      <div className="lg:col-span-8 bg-[#080c14]/68 border border-white/10 rounded-2xl p-6 sm:p-10 shadow-xl backdrop-blur-md">
         <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
           <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
             Bab {activeChapterIndex + 1} dari {chapters.length}

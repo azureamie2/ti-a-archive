@@ -1,11 +1,18 @@
+export type ExamSection = 'pre-uts' | 'post-uts';
+
 export interface Subject {
   id: string;
   slug: string;
   name: string;
+  code?: string;
   icon: string;
   accent: string;
   description: string;
   order_index: number;
+  semester?: number;
+  section?: ExamSection;
+  is_available?: boolean;
+  status_badge?: string;
   materials_count: number;
   explanations_count: number;
   questions_count: number;
@@ -21,8 +28,6 @@ export interface Material {
   file_path: string;
   uploaded_at: string;
 }
-
-export type ExamSection = 'pre-uts' | 'post-uts';
 
 export interface Chapter {
   id: string;
