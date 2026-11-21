@@ -134,7 +134,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
         </Link>
 
         {/* Hero Card — Balanced Frosted Glass with Subject Accent Edge */}
-        <div className={`p-6 sm:p-8 rounded-3xl bg-[#080c14]/60 border ${meta.cardBorder} shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md`}>
+        <div className={`p-6 sm:p-8 rounded-3xl bg-[#080c14]/55 border ${meta.cardBorder} shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md`}>
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-xl border ${meta.bg} ${meta.border} ${meta.color}`}>
@@ -270,7 +270,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
           </div>
 
           {filteredMaterials.length === 0 ? (
-            <div className={`p-12 text-center border border-dashed ${meta.cardBorder} rounded-2xl bg-[#080c14]/60 backdrop-blur-md`}>
+            <div className={`p-12 text-center border border-dashed ${meta.cardBorder} rounded-2xl bg-[#080c14]/55 backdrop-blur-md`}>
               <HardDrive size={36} className="mx-auto text-slate-400 mb-3" />
               <h3 className="text-sm font-semibold text-slate-200">Belum Ada Berkas Bahan Kuliah</h3>
               <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
@@ -286,7 +286,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
                 return (
                   <div
                     key={mat.id}
-                    className={`p-4 rounded-xl bg-[#080c14]/60 border ${meta.cardBorder} ${meta.hoverBorder} hover:bg-[#0c1220]/75 transition-all flex items-center justify-between gap-4 group backdrop-blur-md`}
+                    className={`p-4 rounded-xl bg-[#080c14]/55 border ${meta.cardBorder} ${meta.hoverBorder} hover:bg-[#0c1220]/75 transition-all flex items-center justify-between gap-4 group backdrop-blur-md`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${

@@ -93,7 +93,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
               {dropdownOpen && (
                 <div
-                  className="absolute left-0 mt-3 w-72 max-h-80 overflow-y-auto rounded-2xl bg-slate-950/90 border border-white/15 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
+                  className="absolute left-0 mt-3 w-72 max-h-80 overflow-y-auto rounded-2xl bg-slate-950/85 border border-white/15 shadow-2xl p-2 z-50 space-y-1 backdrop-blur-3xl animate-in fade-in duration-150"
                   onMouseLeave={() => setDropdownOpen(false)}
                 >
                   <div className="px-3 py-1.5 text-[10px] font-mono text-slate-400 uppercase tracking-wider border-b border-white/5">
@@ -113,7 +113,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           <Icon size={14} className={`${meta.color} shrink-0`} />
                           <span className="truncate">{s.name}</span>
                         </div>
-                        <span className="text-[10px] font-mono text-slate-400 shrink-0">S{s.semester || 1}</span>
+                        <span className="text-[10px] font-mono text-slate-400 shrink-0">D3</span>
                       </Link>
                     );
                   })}
