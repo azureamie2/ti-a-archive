@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Download,
@@ -24,6 +24,10 @@ import type { Subject, User, ExamSection } from '../types';
 import { getSubjectMeta } from '../components/SubjectBadge';
 import { SubjectFormModal } from '../components/SubjectFormModal';
 import SpotlightCard from '../components/SpotlightCard';
+import BorderGlow from '../components/BorderGlow';
+import GooeyNav from '../components/GooeyNav';
+import Counter from '../components/Counter';
+import GlareHover from '../components/GlareHover';
 import ShinyText from '../components/ShinyText';
 import SpecularButton from '../components/SpecularButton';
 import Magnet from '../components/Magnet';
@@ -59,44 +63,6 @@ const SEMESTER_META = [
     postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 4 (Persiapan UAS / Uji Kompetensi).'
   }
 ];
-
-const AnimatedCounter: React.FC<{ end: number; duration?: number; suffix?: string }> = ({
-  end,
-  duration = 800,
-  suffix = ''
-}) => {
-  const [count, setCount] = useState(0);
-  const animatedRef = useRef(false);
-
-  useEffect(() => {
-    if (animatedRef.current) {
-      setCount(end);
-      return;
-    }
-    animatedRef.current = true;
-
-    let startTimestamp: number | null = null;
-    let frameId: number;
-
-    const step = (timestamp: number) => {
-      if (!startTimestamp) startTimestamp = timestamp;
-      const progress = Math.min((timestamp - startTimestamp) / duration, 1);
-      const ease = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-      setCount(Math.floor(ease * end));
-
-      if (progress < 1) {
-        frameId = requestAnimationFrame(step);
-      } else {
-        setCount(end);
-      }
-    };
-
-    frameId = requestAnimationFrame(step);
-    return () => cancelAnimationFrame(frameId);
-  }, [end, duration]);
-
-  return <span>{count}{suffix}</span>;
-};
 
 const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
   // Start immediately with the first character so there is zero blank pause on initial load
@@ -148,6 +114,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
     section: 'pre-uts'
   });
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [activeSemesterIdx, setActiveSemesterIdx] = useState(0);
 
   const isAdmin = user?.role === 'admin';
 
@@ -156,7 +123,51 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
   const totalQuestions = subjects.reduce((sum, s) => sum + (s.questions_count || 0), 0) || 270;
   const heroHighlights = activeSubjects.slice(0, 3);
 
+  const semesterNavItems = useMemo(
+    () =>
+      SEMESTER_META.map(sem => {
+        const hasActive = subjects.some(
+          s => (s.semester || 1) === sem.semester && s.is_available !== false
+        );
+        return {
+          label: hasActive ? `${sem.title} • Aktif` : sem.title,
+          icon: (
+            <span
+              className={`w-1.5 h-1.5 rounded-full inline-block ${
+                hasActive ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-400'
+              }`}
+            />
+          )
+        };
+      }),
+    [subjects]
+  );
+
+  // Scroll-spy keeps the floating GooeyNav semester dock synced as the user scrolls
+  useEffect(() => {
+    const elements = SEMESTER_META.map(s => document.getElementById(`semester-${s.semester}`)).filter(
+      Boolean
+    ) as HTMLElement[];
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            const idx = SEMESTER_META.findIndex(s => `semester-${s.semester}` === entry.target.id);
+            if (idx !== -1) setActiveSemesterIdx(idx);
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 }
+    );
+
+    elements.forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
+
   const scrollToSemester = (semesterNumber: number) => {
+    setActiveSemesterIdx(Math.max(0, Math.min(SEMESTER_META.length - 1, semesterNumber - 1)));
     const el = document.getElementById(`semester-${semesterNumber}`);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -352,8 +363,21 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
 
   return (
     <div className="space-y-16 py-4">
-      {/* 1. Editorial Hero Section (Balanced Frosted Glass so ASCII Art breathes through cleanly) */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#060810]/45 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-md">
+      {/* 1. Editorial Hero Section — Interactive Aurora BorderGlow + Transparent Glass */}
+      <BorderGlow
+        backgroundColor="rgba(6, 8, 16, 0.45)"
+        borderRadius={24}
+        colors={['#34d399', '#22d3ee', '#a78bfa']}
+        glowColor="168 85 65"
+        glowIntensity={0.85}
+        glowRadius={36}
+        edgeSensitivity={22}
+        coneSpread={30}
+        fillOpacity={0.35}
+        animated
+        className="backdrop-blur-md shadow-2xl"
+      >
+        <section className="relative p-8 sm:p-12 lg:p-14">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Hero Column */}
           <div className="lg:col-span-7 space-y-6">
@@ -452,26 +476,36 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
                 {heroHighlights.map(sub => {
                   const meta = getSubjectMeta(sub.slug, { icon: sub.icon, accent: sub.accent, name: sub.name });
                   return (
-                    <Link
+                    <GlareHover
                       key={sub.id}
-                      to={`/subject/${sub.slug}`}
-                      className="relative overflow-hidden group flex items-center justify-between p-3.5 rounded-xl bg-slate-900/40 border border-white/10 hover:border-emerald-500/50 hover:bg-slate-800/60 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none"
+                      width="100%"
+                      glareColor={meta.hex}
+                      glareOpacity={0.32}
+                      borderRadius="12px"
+                      borderColor="rgba(255, 255, 255, 0.1)"
+                      background="rgba(15, 23, 42, 0.4)"
+                      className="w-full block hover:-translate-y-0.5 transition-transform duration-300"
                     >
-                      <div className="min-w-0 pr-2">
-                        <div className="text-xs font-semibold text-slate-100 group-hover:text-emerald-400 transition-colors truncate">
-                          {sub.name}
+                      <Link
+                        to={`/subject/${sub.slug}`}
+                        className="group w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-800/50 transition-colors"
+                      >
+                        <div className="min-w-0 pr-2">
+                          <div className={`text-xs font-semibold text-slate-100 ${meta.hoverText} transition-colors truncate`}>
+                            {sub.name}
+                          </div>
+                          <div className="text-[11px] text-slate-300/80 mt-0.5">
+                            {sub.materials_count} Berkas • {sub.explanations_count} Bab Pembahasan • {sub.questions_count} Soal CBT
+                          </div>
                         </div>
-                        <div className="text-[11px] text-slate-300/80 mt-0.5">
-                          {sub.materials_count} Berkas • {sub.explanations_count} Bab Pembahasan • {sub.questions_count} Soal CBT
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span className={`font-mono text-[10px] px-2 py-1 rounded border ${meta.bg} ${meta.color} ${meta.border} group-hover:scale-105 transition-transform`}>
+                            {sub.code || sub.slug.toUpperCase()}
+                          </span>
+                          <ArrowUpRight size={14} className={`opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ${meta.color}`} />
                         </div>
-                      </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className={`font-mono text-[10px] px-2 py-1 rounded border ${meta.bg} ${meta.color} ${meta.border} group-hover:scale-105 transition-transform`}>
-                          {sub.code || sub.slug.toUpperCase()}
-                        </span>
-                        <ArrowUpRight size={14} className={`opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ${meta.color}`} />
-                      </div>
-                    </Link>
+                      </Link>
+                    </GlareHover>
                   );
                 })}
               </div>
@@ -491,7 +525,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
           </div>
         </div>
 
-        {/* 2. Metric Statistics Ribbon with Spotlight Proximity */}
+        {/* 2. Metric Statistics Ribbon with Spotlight Proximity + Odometer Counter */}
         <div className="animate-fade-in-up [animation-delay:180ms] mt-12 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
           <SpotlightCard
             spotlightColor="#34d399"
@@ -503,7 +537,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
           >
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 group-hover:scale-105 group-hover:text-emerald-400 transition-all duration-300 origin-left">
-                <AnimatedCounter end={4} />
+                <Counter value={4} intro duration={0.75} textColor="currentColor" />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Semester Terstruktur (D3 TI)
@@ -522,7 +556,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
           >
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-cyan-400 origin-left">
-                <AnimatedCounter end={activeSubjects.length || 8} />
+                <Counter value={activeSubjects.length || 8} intro duration={0.85} textColor="currentColor" />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Mata Kuliah Aktif (UTS + UAS)
@@ -541,7 +575,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
           >
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-violet-400 origin-left">
-                <AnimatedCounter end={totalQuestions} suffix="+" />
+                <Counter value={totalQuestions} suffix="+" intro duration={0.95} textColor="currentColor" />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Bank Soal CBT Terstandarisasi
@@ -560,7 +594,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
           >
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-amber-400 origin-left">
-                <AnimatedCounter end={totalMaterials} suffix="+" />
+                <Counter value={totalMaterials} suffix="+" intro duration={1.05} textColor="currentColor" />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Berkas Modul PDF & PPT
@@ -569,7 +603,8 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
             <div className="w-0 group-hover:w-full h-0.5 bg-amber-400 mt-3 transition-all duration-500 rounded-full" />
           </SpotlightCard>
         </div>
-      </section>
+        </section>
+      </BorderGlow>
 
       {/* 3. Universal Interactive Tools */}
       <section className="space-y-4">
@@ -658,35 +693,43 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
         </div>
       </section>
 
-      {/* 4. Sticky Quick Jump Anchor Bar */}
-      <div className="sticky top-20 z-30 -mx-4 sm:-mx-6 lg:-mx-8 px-4 sm:px-6 lg:px-8 py-3 bg-[#060810]/70 backdrop-blur-xl border-y border-white/10 flex items-center justify-between gap-3 overflow-x-auto transition-colors">
-        <div className="flex items-center gap-2 text-xs font-mono text-slate-300 font-semibold shrink-0">
-          <Layers size={14} className="text-slate-200" />
-          <span className="hidden sm:inline">Navigasi Semester:</span>
-        </div>
+      {/* 4. Floating Sticky Semester Dock — BorderGlow + Liquid GooeyNav with Scroll-Spy */}
+      <div className="sticky top-[78px] z-30 flex justify-center pointer-events-none">
+        <BorderGlow
+          backgroundColor="rgba(8, 12, 20, 0.78)"
+          borderRadius={999}
+          colors={['#34d399', '#22d3ee', '#a78bfa']}
+          glowColor="165 85 65"
+          glowIntensity={0.8}
+          glowRadius={26}
+          edgeSensitivity={15}
+          coneSpread={34}
+          fillOpacity={0.3}
+          className="pointer-events-auto max-w-full backdrop-blur-xl shadow-2xl"
+        >
+          <div className="px-3 sm:px-4 py-1.5 flex items-center justify-center flex-wrap sm:flex-nowrap gap-3 overflow-visible">
+            <div className="hidden md:flex items-center gap-2 pl-2 pr-3 border-r border-white/10 text-xs font-mono text-slate-300 font-semibold shrink-0">
+              <Layers size={14} className="text-emerald-400" />
+              <span>Semester</span>
+            </div>
 
-        <div className="flex items-center gap-2.5">
-          {SEMESTER_META.map(sem => {
-            const hasActive = subjects.some(s => (s.semester || 1) === sem.semester && s.is_available !== false);
-            return (
-              <button
-                key={sem.semester}
-                onClick={() => scrollToSemester(sem.semester)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-full border text-xs font-semibold whitespace-nowrap transition-all active:scale-95 shadow-sm hover:shadow-md ${
-                  hasActive
-                    ? 'bg-emerald-500/15 text-slate-100 border-emerald-500/40 font-bold'
-                    : 'bg-white/[0.05] text-slate-200 border-white/10 hover:border-white/25 hover:bg-white/[0.09]'
-                }`}
-              >
-                <span className={`w-2 h-2 rounded-full ${hasActive ? 'bg-emerald-400' : 'bg-slate-500'}`} />
-                <span>{sem.title}</span>
-                {hasActive && (
-                  <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">Aktif</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+            <GooeyNav
+              items={semesterNavItems}
+              activeIndex={activeSemesterIdx}
+              onChange={(idx) => scrollToSemester(idx + 1)}
+              theme="dark"
+              size="sm"
+              frame={false}
+              color="#10b981"
+              activeTextColor="#03130d"
+              colors={['#34d399', '#22d3ee', '#a78bfa']}
+              animationTime={550}
+              particleCount={12}
+              gooeyness={0.85}
+              hoverEffect
+            />
+          </div>
+        </BorderGlow>
       </div>
 
       {/* 5. Multi-Semester Dynamic Sections */}

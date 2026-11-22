@@ -28,6 +28,7 @@ import { PHPSandbox } from '../components/PHPSandbox';
 import { UploadChapterModal } from '../components/UploadChapterModal';
 import { UploadMaterialModal } from '../components/UploadMaterialModal';
 import SpotlightCard from '../components/SpotlightCard';
+import GlareHover from '../components/GlareHover';
 
 interface SubjectPageProps {
   subjects: Subject[];
@@ -179,72 +180,87 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
         </SpotlightCard>
       </div>
 
-      {/* Tabs Bar — Solid Frosted Container tinted with Subject Accent Color */}
-      <div className={`flex items-center gap-2 p-2 rounded-2xl bg-[#080c14]/80 border ${meta.tabBarBorder} backdrop-blur-xl shadow-lg overflow-x-auto`}>
-        <button
-          onClick={() => handleTabChange('materials')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
-            currentTab === 'materials'
-              ? `${meta.activeTab} font-semibold shadow-sm`
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
-          }`}
-        >
-          <Download size={15} />
-          <span>1. Bahan Kuliah & Unduhan ({materials.length})</span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange('explanations')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
-            currentTab === 'explanations'
-              ? `${meta.activeTab} font-semibold shadow-sm`
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
-          }`}
-        >
-          <BookOpen size={15} />
-          <span>2. Ringkasan & Pembahasan ({chapters.length} Bab)</span>
-        </button>
-
-        <button
-          onClick={() => handleTabChange('quiz')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
-            currentTab === 'quiz'
-              ? `${meta.activeTab} font-semibold shadow-sm`
-              : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
-          }`}
-        >
-          <HelpCircle size={15} />
-          <span>3. Latihan Kuis CBT ({questions.length} Soal)</span>
-        </button>
-
-        {isAlpro && (
+      {/* Tabs Bar — Interactive Spotlight Frosted Container tinted with Subject Accent Color */}
+      <SpotlightCard
+        spotlightColor={meta.hex}
+        intensity={0.16}
+        spotlightSize={280}
+        borderGlow={0.85}
+        proximity={95}
+        className="p-2 rounded-2xl backdrop-blur-xl shadow-lg"
+        style={
+          {
+            '--spotlight-card-surface': 'rgba(8, 12, 20, 0.8)',
+            '--spotlight-card-border': meta.borderHex
+          } as React.CSSProperties
+        }
+      >
+        <div className="flex items-center gap-2 overflow-x-auto">
           <button
-            onClick={() => handleTabChange('sandbox')}
+            onClick={() => handleTabChange('materials')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
-              currentTab === 'sandbox'
+              currentTab === 'materials'
                 ? `${meta.activeTab} font-semibold shadow-sm`
-                : 'text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 border-transparent'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
             }`}
           >
-            <Code2 size={15} />
-            <span>4. PHP Training</span>
+            <Download size={15} />
+            <span>1. Bahan Kuliah & Unduhan ({materials.length})</span>
           </button>
-        )}
 
-        {isBasdat && (
           <button
-            onClick={() => handleTabChange('sql')}
+            onClick={() => handleTabChange('explanations')}
             className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
-              currentTab === 'sql'
+              currentTab === 'explanations'
                 ? `${meta.activeTab} font-semibold shadow-sm`
-                : 'text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 border-transparent'
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
             }`}
           >
-            <Database size={15} />
-            <span>4. Sandbox SQL & Skema Restoran</span>
+            <BookOpen size={15} />
+            <span>2. Ringkasan & Pembahasan ({chapters.length} Bab)</span>
           </button>
-        )}
-      </div>
+
+          <button
+            onClick={() => handleTabChange('quiz')}
+            className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
+              currentTab === 'quiz'
+                ? `${meta.activeTab} font-semibold shadow-sm`
+                : 'text-slate-300 hover:text-white hover:bg-white/[0.07] border-transparent'
+            }`}
+          >
+            <HelpCircle size={15} />
+            <span>3. Latihan Kuis CBT ({questions.length} Soal)</span>
+          </button>
+
+          {isAlpro && (
+            <button
+              onClick={() => handleTabChange('sandbox')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
+                currentTab === 'sandbox'
+                  ? `${meta.activeTab} font-semibold shadow-sm`
+                  : 'text-slate-300 hover:text-emerald-300 hover:bg-emerald-500/10 border-transparent'
+              }`}
+            >
+              <Code2 size={15} />
+              <span>4. PHP Training</span>
+            </button>
+          )}
+
+          {isBasdat && (
+            <button
+              onClick={() => handleTabChange('sql')}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-all whitespace-nowrap border ${
+                currentTab === 'sql'
+                  ? `${meta.activeTab} font-semibold shadow-sm`
+                  : 'text-slate-300 hover:text-cyan-300 hover:bg-cyan-500/10 border-transparent'
+              }`}
+            >
+              <Database size={15} />
+              <span>4. Sandbox SQL & Skema Restoran</span>
+            </button>
+          )}
+        </div>
+      </SpotlightCard>
 
       {/* Tab: Materials Download */}
       {currentTab === 'materials' && (
@@ -298,10 +314,17 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
                 const isPpt = ['PPT', 'PPTX'].includes(mat.file_format);
 
                 return (
-                  <div
+                  <GlareHover
                     key={mat.id}
-                    className={`p-4 rounded-xl bg-[#080c14]/55 border ${meta.cardBorder} ${meta.hoverBorder} hover:bg-[#0c1220]/75 transition-all flex items-center justify-between gap-4 group backdrop-blur-md`}
+                    width="100%"
+                    glareColor={meta.hex}
+                    glareOpacity={0.28}
+                    borderRadius="12px"
+                    borderColor={meta.borderHex}
+                    background="rgba(8, 12, 20, 0.55)"
+                    className="w-full block backdrop-blur-md transition-transform duration-200 hover:-translate-y-0.5"
                   >
+                    <div className="p-4 w-full flex items-center justify-between gap-4 group">
                     <div className="flex items-center gap-3.5 min-w-0">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
                         isPdf
@@ -347,6 +370,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
                       )}
                     </div>
                   </div>
+                  </GlareHover>
                 );
               })}
             </div>

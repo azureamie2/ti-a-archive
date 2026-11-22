@@ -5,6 +5,7 @@ import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { FlutedBackground } from './components/FlutedBackground';
 import ClickSpark from './components/ClickSpark';
+import GradualBlur from './components/GradualBlur';
 import { HomePage } from './pages/HomePage';
 import { fetchSubjects, getStoredUser } from './lib/api';
 import type { Subject, User } from './types';
@@ -84,6 +85,21 @@ export default function App() {
           )
         ) : (
           <FlutedBackground />
+        )}
+
+        {/* Progressive top optical blur as content scrolls beneath the floating navbar */}
+        {!isMobile && (
+          <GradualBlur
+            position="top"
+            target="page"
+            height="5.25rem"
+            strength={1.1}
+            layers={6}
+            opacity={0.9}
+            tint="rgba(4, 6, 12, 0.35)"
+            autoHide
+            zIndex={40}
+          />
         )}
 
         {/* Floating Frosted Pill Navbar */}
