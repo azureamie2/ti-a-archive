@@ -14,9 +14,6 @@ const AsciiBackground = lazy(() =>
 const SubjectPage = lazy(() =>
   import('./pages/SubjectPage').then(m => ({ default: m.SubjectPage }))
 );
-const DashboardPage = lazy(() =>
-  import('./pages/DashboardPage').then(m => ({ default: m.DashboardPage }))
-);
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then(m => ({ default: m.AdminPage }))
 );
@@ -98,10 +95,6 @@ export default function App() {
               <Route
                 path="/subject/:slug"
                 element={<SubjectPage subjects={subjects} user={user} onSubjectsChange={loadSubjects} />}
-              />
-              <Route
-                path="/dashboard"
-                element={<DashboardPage user={user} onOpenAuth={() => setIsAuthOpen(true)} />}
               />
               <Route
                 path="/admin"

@@ -3,7 +3,6 @@ import { Link, useLocation } from 'react-router-dom';
 import {
   GraduationCap,
   Search,
-  BarChart3,
   User as UserIcon,
   LogOut,
   ChevronDown,
@@ -174,18 +173,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </div>
               )}
             </div>
-
-            <Link
-              to="/dashboard"
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-colors ${
-                location.pathname === '/dashboard'
-                  ? 'bg-white/15 text-slate-100 font-semibold'
-                  : 'text-slate-300 hover:text-white'
-              }`}
-            >
-              <BarChart3 size={13} />
-              <span>Leaderboard</span>
-            </Link>
           </div>
         </div>
 

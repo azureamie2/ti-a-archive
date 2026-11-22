@@ -108,20 +108,6 @@ export async function resetSqlSandbox(): Promise<any> {
   return await res.json();
 }
 
-export async function fetchLeaderboard(subject?: string): Promise<any[]> {
-  const url = subject ? `${API_BASE}/leaderboard?subject=${subject}` : `${API_BASE}/leaderboard`;
-  const res = await fetch(url);
-  const data = await res.json();
-  return data.leaderboard || [];
-}
-
-export async function fetchUserProgress(): Promise<any> {
-  const user = getStoredUser();
-  const url = user?.id ? `${API_BASE}/user/progress?userId=${user.id}` : `${API_BASE}/user/progress`;
-  const res = await fetch(url);
-  return await res.json();
-}
-
 export async function uploadExplanationChapter(payload: {
   subject_slug: string;
   semester?: number;

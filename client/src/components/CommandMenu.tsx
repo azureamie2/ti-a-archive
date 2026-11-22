@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Database, BarChart3, Terminal, ArrowRight, X } from 'lucide-react';
+import { Search, Database, Terminal, ArrowRight, X } from 'lucide-react';
 import type { Subject } from '../types';
 import { getSubjectMeta } from './SubjectBadge';
 
@@ -129,22 +129,6 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
                   <div>
                     <div className="font-medium text-slate-200">Buka Sandbox SQL Database Restoran</div>
                     <div className="text-xs text-slate-500">Uji query SQL langsung pada tabel schema riil</div>
-                  </div>
-                </div>
-                <ArrowRight size={14} className="text-slate-600 group-hover:text-slate-400" />
-              </button>
-
-              <button
-                onClick={() => handleSelect('/dashboard')}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-sm text-slate-300 hover:bg-white/[0.04] hover:text-slate-100 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-md bg-violet-500/10 border border-violet-500/20 text-violet-400">
-                    <BarChart3 size={16} />
-                  </div>
-                  <div>
-                    <div className="font-medium text-slate-200">Lihat Dashboard & Leaderboard</div>
-                    <div className="text-xs text-slate-500">Statistik skor rata-rata, topik lemah, dan peringkat</div>
                   </div>
                 </div>
                 <ArrowRight size={14} className="text-slate-600 group-hover:text-slate-400" />
