@@ -363,21 +363,8 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
 
   return (
     <div className="space-y-16 py-4">
-      {/* 1. Editorial Hero Section — Interactive Aurora BorderGlow + Transparent Glass */}
-      <BorderGlow
-        backgroundColor="rgba(6, 8, 16, 0.45)"
-        borderRadius={24}
-        colors={['#34d399', '#22d3ee', '#a78bfa']}
-        glowColor="168 85 65"
-        glowIntensity={0.85}
-        glowRadius={36}
-        edgeSensitivity={22}
-        coneSpread={30}
-        fillOpacity={0.35}
-        animated
-        className="backdrop-blur-md shadow-2xl"
-      >
-        <section className="relative p-8 sm:p-12 lg:p-14">
+      {/* 1. Editorial Hero Section */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#060810]/45 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-md">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left Hero Column */}
           <div className="lg:col-span-7 space-y-6">
@@ -603,8 +590,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
             <div className="w-0 group-hover:w-full h-0.5 bg-amber-400 mt-3 transition-all duration-500 rounded-full" />
           </SpotlightCard>
         </div>
-        </section>
-      </BorderGlow>
+      </section>
 
       {/* 3. Universal Interactive Tools */}
       <section className="space-y-4">
