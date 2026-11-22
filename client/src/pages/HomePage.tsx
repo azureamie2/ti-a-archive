@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Download,
   BookOpen,
@@ -23,6 +23,10 @@ import {
 import type { Subject, User, ExamSection } from '../types';
 import { getSubjectMeta } from '../components/SubjectBadge';
 import { SubjectFormModal } from '../components/SubjectFormModal';
+import SpotlightCard from '../components/SpotlightCard';
+import ShinyText from '../components/ShinyText';
+import SpecularButton from '../components/SpecularButton';
+import Magnet from '../components/Magnet';
 import { deleteSubject } from '../lib/api';
 
 const SEMESTER_META = [
@@ -130,6 +134,7 @@ interface HomePageProps {
 }
 
 export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsChange }) => {
+  const navigate = useNavigate();
   const [activeNotice, setActiveNotice] = useState<{ title: string; period: string } | null>(null);
   const [subjectModalState, setSubjectModalState] = useState<{
     isOpen: boolean;
@@ -231,58 +236,84 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
 
     if (isAvailable) {
       return (
-        <Link
+        <SpotlightCard
           key={sub.id}
-          to={`/subject/${sub.slug}`}
-          className={`relative overflow-hidden group flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/45 border ${meta.cardBorder} ${meta.hoverBorder} hover:bg-[#0c1220]/65 hover:-translate-y-1 hover:shadow-2xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none`}
+          spotlightColor={meta.hex}
+          intensity={0.18}
+          spotlightSize={250}
+          borderGlow={0.85}
+          proximity={90}
+          className="group rounded-2xl transition-transform duration-300 hover:-translate-y-1 backdrop-blur-md"
+          style={
+            {
+              '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
+              '--spotlight-card-border': meta.borderHex
+            } as React.CSSProperties
+          }
         >
-          <div>
-            <div className="flex items-center justify-between gap-2 mb-4">
-              <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-110 transition-transform`}>
-                <Icon size={18} />
+          <Link
+            to={`/subject/${sub.slug}`}
+            className="flex flex-col justify-between h-full p-5"
+          >
+            <div>
+              <div className="flex items-center justify-between gap-2 mb-4">
+                <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-110 transition-transform`}>
+                  <Icon size={18} />
+                </div>
+                <div className="flex items-center gap-1.5">
+                  {adminControls}
+                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
+                    isPost
+                      ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25'
+                      : `${meta.bg} ${meta.color} ${meta.border}`
+                  }`}>
+                    {periodLabel}
+                  </span>
+                </div>
               </div>
-              <div className="flex items-center gap-1.5">
-                {adminControls}
-                <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
-                  isPost
-                    ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25'
-                    : `${meta.bg} ${meta.color} ${meta.border}`
-                }`}>
-                  {periodLabel}
-                </span>
+
+              <div className="flex items-center gap-2">
+                <h4 className={`font-bold text-slate-100 text-sm ${meta.hoverText} transition-colors`}>
+                  {sub.name}
+                </h4>
               </div>
+              <p className="text-xs text-slate-300/90 mt-1.5 line-clamp-2 leading-relaxed">
+                {sub.description}
+              </p>
             </div>
 
-            <div className="flex items-center gap-2">
-              <h4 className={`font-bold text-slate-100 text-sm ${meta.hoverText} transition-colors`}>
-                {sub.name}
-              </h4>
+            <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-300">
+              <span className="flex items-center gap-1">
+                <Download size={11} /> {sub.materials_count ?? 0} Berkas
+              </span>
+              <span className="flex items-center gap-1">
+                <BookOpen size={11} /> {sub.explanations_count ?? 0} Bab
+              </span>
+              <span className="flex items-center gap-1">
+                <HelpCircle size={11} /> {sub.questions_count ?? 0} Soal
+              </span>
             </div>
-            <p className="text-xs text-slate-300/90 mt-1.5 line-clamp-2 leading-relaxed">
-              {sub.description}
-            </p>
-          </div>
-
-          <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-300">
-            <span className="flex items-center gap-1">
-              <Download size={11} /> {sub.materials_count ?? 0} Berkas
-            </span>
-            <span className="flex items-center gap-1">
-              <BookOpen size={11} /> {sub.explanations_count ?? 0} Bab
-            </span>
-            <span className="flex items-center gap-1">
-              <HelpCircle size={11} /> {sub.questions_count ?? 0} Soal
-            </span>
-          </div>
-        </Link>
+          </Link>
+        </SpotlightCard>
       );
     }
 
     return (
-      <div
+      <SpotlightCard
         key={sub.id}
         onClick={() => setActiveNotice({ title: sub.name, period: periodLabel })}
-        className={`relative overflow-hidden group cursor-pointer flex flex-col justify-between p-5 rounded-2xl bg-[#080c14]/45 border ${meta.cardBorder} ${meta.hoverBorder} hover:bg-[#0c1220]/65 hover:-translate-y-1 hover:shadow-xl transition-all duration-300 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/15 before:to-transparent before:transition-transform before:duration-700 before:pointer-events-none`}
+        spotlightColor={meta.hex}
+        intensity={0.14}
+        spotlightSize={230}
+        borderGlow={0.65}
+        proximity={80}
+        className="group cursor-pointer flex flex-col justify-between p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1 backdrop-blur-md"
+        style={
+          {
+            '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
+            '--spotlight-card-border': meta.borderHex
+          } as React.CSSProperties
+        }
       >
         <div>
           <div className="flex items-center justify-between gap-2 mb-3">
@@ -315,7 +346,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
             Info →
           </span>
         </div>
-      </div>
+      </SpotlightCard>
     );
   };
 
@@ -328,7 +359,13 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
           <div className="lg:col-span-7 space-y-6">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 text-slate-300 border border-white/10">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <span>D3 Teknik Informatika • Kurikulum 1–4 (UTS + UAS)</span>
+              <ShinyText
+                text="D3 Teknik Informatika • Kurikulum 1–4 (UTS + UAS)"
+                color="#cbd5e1"
+                shineColor="#ffffff"
+                speed={3.2}
+                delay={1.2}
+              />
             </div>
 
             <div>
@@ -339,22 +376,35 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
               Platform pembelajaran komprehensif mahasiswa Teknik Informatika. Disusun terstruktur dari fase Pre-UTS hingga Post-UTS, dilengkapi modul bahan kuliah resmi, bank soal CBT, dan live code sandbox langsung di peramban.
             </p>
 
-            <div className="animate-fade-in-up [animation-delay:140ms] flex flex-wrap items-center gap-3 pt-2">
-              <button
-                onClick={() => scrollToSemester(1)}
-                className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf7] text-[#0f172a] font-semibold text-xs sm:text-sm transition-all shadow-xl hover:opacity-95 active:scale-95 group"
-              >
-                <span>Mulai Belajar Semester 1</span>
-                <ArrowUpRight size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-              </button>
+            <div className="animate-fade-in-up [animation-delay:140ms] flex flex-wrap items-center gap-3.5 pt-2">
+              <Magnet padding={44} magnetStrength={4} maxOffset={8}>
+                <button
+                  onClick={() => scrollToSemester(1)}
+                  className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf7] text-[#0f172a] font-semibold text-xs sm:text-sm transition-all shadow-xl hover:opacity-95 active:scale-95 group"
+                >
+                  <span>Mulai Belajar Semester 1</span>
+                  <ArrowUpRight size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
+                </button>
+              </Magnet>
 
-              <Link
-                to="/tools/sql"
-                className="flex items-center gap-2 px-5 py-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/15 text-slate-100 text-xs sm:text-sm font-medium transition-all"
+              <SpecularButton
+                size="sm"
+                radius={999}
+                tint="#06b6d4"
+                tintOpacity={0.14}
+                blur={14}
+                textColor="#f1f5f9"
+                lineColor="#22d3ee"
+                baseColor="#64748b"
+                intensity={0.95}
+                idleIntensity={0.28}
+                autoAnimate
+                onClick={() => navigate('/tools/sql')}
+                className="text-xs sm:text-sm px-5 py-3"
               >
                 <Database size={15} className="text-cyan-400" />
                 <span>Buka SQL Sandbox</span>
-              </Link>
+              </SpecularButton>
             </div>
 
             <div className="animate-fade-in-up [animation-delay:200ms] pt-6 flex flex-wrap items-center gap-6 text-[11px] font-mono text-slate-300 border-t border-white/10">
@@ -373,15 +423,28 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
             </div>
           </div>
 
-          {/* Right Hero Column: Floating Frosted Card */}
+          {/* Right Hero Column: Interactive Spotlight Frosted Card */}
           <div className="lg:col-span-5 animate-fade-in-up [animation-delay:120ms]">
-            <div className="relative rounded-2xl p-6 bg-[#080c14]/45 border border-white/10 shadow-2xl backdrop-blur-md">
+            <SpotlightCard
+              spotlightColor="#34d399"
+              intensity={0.16}
+              spotlightSize={280}
+              borderGlow={0.75}
+              proximity={95}
+              className="rounded-2xl p-6 shadow-2xl backdrop-blur-md"
+              style={
+                {
+                  '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
+                  '--spotlight-card-border': 'rgba(255, 255, 255, 0.12)'
+                } as React.CSSProperties
+              }
+            >
               <div className="flex items-center justify-between font-mono text-[11px] tracking-wider uppercase pb-3 border-b border-white/10">
                 <span className="text-slate-200 font-semibold">
                   Mata Kuliah Utama Aktif
                 </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/25">
-                  Pre-UTS Aktif
+                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25">
+                  <ShinyText text="Pre-UTS Aktif" color="#6ee7b7" shineColor="#ffffff" speed={2.8} delay={1} />
                 </span>
               </div>
 
@@ -424,13 +487,20 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
                   Lihat Semua →
                 </button>
               </div>
-            </div>
+            </SpotlightCard>
           </div>
         </div>
 
-        {/* 2. Metric Statistics Ribbon */}
+        {/* 2. Metric Statistics Ribbon with Spotlight Proximity */}
         <div className="animate-fade-in-up [animation-delay:180ms] mt-12 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/45 hover:bg-[#0c1220]/65 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <SpotlightCard
+            spotlightColor="#34d399"
+            intensity={0.14}
+            spotlightSize={200}
+            borderGlow={0.6}
+            proximity={75}
+            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
+          >
             <div>
               <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 group-hover:scale-105 group-hover:text-emerald-400 transition-all duration-300 origin-left">
                 <AnimatedCounter end={4} />
@@ -440,43 +510,64 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
               </div>
             </div>
             <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
-          </div>
+          </SpotlightCard>
 
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/45 hover:bg-[#0c1220]/65 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <SpotlightCard
+            spotlightColor="#22d3ee"
+            intensity={0.14}
+            spotlightSize={200}
+            borderGlow={0.6}
+            proximity={75}
+            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
+          >
             <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-400 origin-left">
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-cyan-400 origin-left">
                 <AnimatedCounter end={activeSubjects.length || 8} />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Mata Kuliah Aktif (UTS + UAS)
               </div>
             </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
-          </div>
+            <div className="w-0 group-hover:w-full h-0.5 bg-cyan-400 mt-3 transition-all duration-500 rounded-full" />
+          </SpotlightCard>
 
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/45 hover:bg-[#0c1220]/65 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <SpotlightCard
+            spotlightColor="#a78bfa"
+            intensity={0.14}
+            spotlightSize={200}
+            borderGlow={0.6}
+            proximity={75}
+            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
+          >
             <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-400 origin-left">
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-violet-400 origin-left">
                 <AnimatedCounter end={totalQuestions} suffix="+" />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Bank Soal CBT Terstandarisasi
               </div>
             </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
-          </div>
+            <div className="w-0 group-hover:w-full h-0.5 bg-violet-400 mt-3 transition-all duration-500 rounded-full" />
+          </SpotlightCard>
 
-          <div className="group cursor-pointer p-4 sm:p-5 rounded-2xl bg-[#080c14]/45 hover:bg-[#0c1220]/65 transition-all duration-300 hover:-translate-y-1.5 hover:shadow-lg border border-white/10 flex flex-col justify-between backdrop-blur-md">
+          <SpotlightCard
+            spotlightColor="#fbbf24"
+            intensity={0.14}
+            spotlightSize={200}
+            borderGlow={0.6}
+            proximity={75}
+            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
+          >
             <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-emerald-400 origin-left">
+              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-amber-400 origin-left">
                 <AnimatedCounter end={totalMaterials} suffix="+" />
               </div>
               <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
                 Berkas Modul PDF & PPT
               </div>
             </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
-          </div>
+            <div className="w-0 group-hover:w-full h-0.5 bg-amber-400 mt-3 transition-all duration-500 rounded-full" />
+          </SpotlightCard>
         </div>
       </section>
 
@@ -493,53 +584,77 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <Link
-            to="/tools/php"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#080c14]/45 p-6 transition-all duration-300 hover:border-emerald-500/50 hover:bg-[#0c1220]/65 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
+          <SpotlightCard
+            spotlightColor="#34d399"
+            intensity={0.18}
+            spotlightSize={300}
+            borderGlow={0.85}
+            proximity={100}
+            className="group rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 backdrop-blur-md"
+            style={
+              {
+                '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
+                '--spotlight-card-border': 'rgba(16, 185, 129, 0.28)'
+              } as React.CSSProperties
+            }
           >
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
-                <Code2 size={22} />
+            <Link to="/tools/php" className="block p-6 h-full">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
+                  <Code2 size={22} />
+                </div>
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:border-emerald-400/50 transition-colors">
+                  PHP Runner
+                </span>
               </div>
-              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:border-emerald-400/50 transition-colors">
-                PHP Runner
-              </span>
-            </div>
-            <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-400 transition-colors">
-              PHP Training & Interactive Playground
-            </h3>
-            <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
-              Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-              <span>Buka Editor PHP</span>
-              <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
-            </div>
-          </Link>
+              <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-400 transition-colors">
+                PHP Training & Interactive Playground
+              </h3>
+              <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
+                Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
+              </p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
+                <span>Buka Editor PHP</span>
+                <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
+              </div>
+            </Link>
+          </SpotlightCard>
 
-          <Link
-            to="/tools/sql"
-            className="group relative overflow-hidden rounded-2xl border border-white/10 bg-[#080c14]/45 p-6 transition-all duration-300 hover:border-cyan-500/50 hover:bg-[#0c1220]/65 hover:shadow-2xl hover:-translate-y-1.5 backdrop-blur-md before:absolute before:inset-0 before:-translate-x-full hover:before:translate-x-full before:bg-gradient-to-r before:from-transparent before:via-white/20 before:to-transparent before:transition-transform before:duration-1000 before:pointer-events-none shadow-sm"
+          <SpotlightCard
+            spotlightColor="#22d3ee"
+            intensity={0.18}
+            spotlightSize={300}
+            borderGlow={0.85}
+            proximity={100}
+            className="group rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 backdrop-blur-md"
+            style={
+              {
+                '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
+                '--spotlight-card-border': 'rgba(6, 182, 212, 0.28)'
+              } as React.CSSProperties
+            }
           >
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
-                <Database size={22} />
+            <Link to="/tools/sql" className="block p-6 h-full">
+              <div className="flex items-start justify-between gap-4 mb-4">
+                <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
+                  <Database size={22} />
+                </div>
+                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:border-cyan-400/50 transition-colors">
+                  SQLite Engine
+                </span>
               </div>
-              <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:border-cyan-400/50 transition-colors">
-                SQLite Engine
-              </span>
-            </div>
-            <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
-              SQL Database Sandbox & Skema Restoran
-            </h3>
-            <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
-              Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
-            </p>
-            <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
-              <span>Buka SQL Sandbox</span>
-              <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
-            </div>
-          </Link>
+              <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
+                SQL Database Sandbox & Skema Restoran
+              </h3>
+              <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
+                Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
+              </p>
+              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
+                <span>Buka SQL Sandbox</span>
+                <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
+              </div>
+            </Link>
+          </SpotlightCard>
         </div>
       </section>
 

@@ -28,6 +28,8 @@ interface SubjectBadgeProps {
 }
 
 export interface SubjectAccentStyle {
+  hex: string;
+  borderHex: string;
   color: string;
   bg: string;
   border: string;
@@ -62,6 +64,8 @@ export const SUBJECT_ICON_MAP: Record<string, LucideIcon> = {
 
 export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
   emerald: {
+    hex: '#34d399',
+    borderHex: 'rgba(16, 185, 129, 0.28)',
     color: 'text-emerald-400',
     bg: 'bg-emerald-500/10',
     border: 'border-emerald-500/25',
@@ -75,6 +79,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-emerald-400/50'
   },
   cyan: {
+    hex: '#22d3ee',
+    borderHex: 'rgba(6, 182, 212, 0.28)',
     color: 'text-cyan-400',
     bg: 'bg-cyan-500/10',
     border: 'border-cyan-500/25',
@@ -88,6 +94,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-cyan-400/50'
   },
   violet: {
+    hex: '#a78bfa',
+    borderHex: 'rgba(139, 92, 246, 0.28)',
     color: 'text-violet-400',
     bg: 'bg-violet-500/10',
     border: 'border-violet-500/25',
@@ -101,6 +109,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-violet-400/50'
   },
   purple: {
+    hex: '#a78bfa',
+    borderHex: 'rgba(139, 92, 246, 0.28)',
     color: 'text-violet-400',
     bg: 'bg-violet-500/10',
     border: 'border-violet-500/25',
@@ -114,6 +124,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-violet-400/50'
   },
   amber: {
+    hex: '#fbbf24',
+    borderHex: 'rgba(245, 158, 11, 0.28)',
     color: 'text-amber-400',
     bg: 'bg-amber-500/10',
     border: 'border-amber-500/25',
@@ -127,6 +139,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-amber-400/50'
   },
   teal: {
+    hex: '#2dd4bf',
+    borderHex: 'rgba(20, 184, 166, 0.28)',
     color: 'text-teal-400',
     bg: 'bg-teal-500/10',
     border: 'border-teal-500/25',
@@ -140,6 +154,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-teal-400/50'
   },
   rose: {
+    hex: '#fb7185',
+    borderHex: 'rgba(244, 63, 94, 0.28)',
     color: 'text-rose-400',
     bg: 'bg-rose-500/10',
     border: 'border-rose-500/25',
@@ -153,6 +169,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-rose-400/50'
   },
   red: {
+    hex: '#f87171',
+    borderHex: 'rgba(239, 68, 68, 0.28)',
     color: 'text-red-400',
     bg: 'bg-red-500/10',
     border: 'border-red-500/25',
@@ -166,6 +184,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-red-400/50'
   },
   indigo: {
+    hex: '#818cf8',
+    borderHex: 'rgba(99, 102, 241, 0.28)',
     color: 'text-indigo-400',
     bg: 'bg-indigo-500/10',
     border: 'border-indigo-500/25',
@@ -179,6 +199,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-indigo-400/50'
   },
   blue: {
+    hex: '#60a5fa',
+    borderHex: 'rgba(59, 130, 246, 0.28)',
     color: 'text-blue-400',
     bg: 'bg-blue-500/10',
     border: 'border-blue-500/25',
@@ -192,6 +214,8 @@ export const SUBJECT_ACCENT_STYLES: Record<string, SubjectAccentStyle> = {
     glow: 'group-hover:border-blue-400/50'
   },
   slate: {
+    hex: '#94a3b8',
+    borderHex: 'rgba(255, 255, 255, 0.14)',
     color: 'text-slate-300',
     bg: 'bg-slate-500/10',
     border: 'border-slate-500/25',

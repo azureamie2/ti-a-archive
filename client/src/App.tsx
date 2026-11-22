@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { FlutedBackground } from './components/FlutedBackground';
+import ClickSpark from './components/ClickSpark';
 import { HomePage } from './pages/HomePage';
 import { fetchSubjects, getStoredUser } from './lib/api';
 import type { Subject, User } from './types';
@@ -61,7 +62,17 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]">
+      <ClickSpark
+        sparkColor={['#34d399', '#22d3ee', '#e2e8f0']}
+        sparkSize={9}
+        sparkRadius={18}
+        sparkCount={7}
+        duration={360}
+        shape="streak"
+        glow={0.35}
+        disabled={isMobile}
+        className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]"
+      >
         {/* Dynamic Background: Lazy ASCII Art on Desktop, Smooth CSS Aurora on Mobile */}
         {!isMobile ? (
           mountAscii ? (
@@ -145,7 +156,7 @@ export default function App() {
             setIsAuthOpen(false);
           }}
         />
-      </div>
+      </ClickSpark>
     </BrowserRouter>
   );
 }

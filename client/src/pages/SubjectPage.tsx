@@ -27,6 +27,7 @@ import { SQLSandbox } from '../components/SQLSandbox';
 import { PHPSandbox } from '../components/PHPSandbox';
 import { UploadChapterModal } from '../components/UploadChapterModal';
 import { UploadMaterialModal } from '../components/UploadMaterialModal';
+import SpotlightCard from '../components/SpotlightCard';
 
 interface SubjectPageProps {
   subjects: Subject[];
@@ -133,8 +134,21 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
           <span>Kembali ke Beranda</span>
         </Link>
 
-        {/* Hero Card — Balanced Frosted Glass with Subject Accent Edge */}
-        <div className={`p-6 sm:p-8 rounded-3xl bg-[#080c14]/55 border ${meta.cardBorder} shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden backdrop-blur-md`}>
+        {/* Hero Card — Interactive Spotlight Glass with Subject Accent Edge */}
+        <SpotlightCard
+          spotlightColor={meta.hex}
+          intensity={0.18}
+          spotlightSize={320}
+          borderGlow={0.85}
+          proximity={110}
+          className="p-6 sm:p-8 rounded-3xl shadow-2xl flex flex-col md:flex-row md:items-center justify-between gap-6 backdrop-blur-md"
+          style={
+            {
+              '--spotlight-card-surface': 'rgba(8, 12, 20, 0.55)',
+              '--spotlight-card-border': meta.borderHex
+            } as React.CSSProperties
+          }
+        >
           <div className="space-y-2">
             <div className="flex items-center gap-3">
               <div className={`p-2.5 rounded-xl border ${meta.bg} ${meta.border} ${meta.color}`}>
@@ -162,7 +176,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({ subjects, user, onSubj
               size="lg"
             />
           </div>
-        </div>
+        </SpotlightCard>
       </div>
 
       {/* Tabs Bar — Solid Frosted Container tinted with Subject Accent Color */}

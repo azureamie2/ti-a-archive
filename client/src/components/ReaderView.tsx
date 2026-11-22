@@ -3,6 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Chapter } from '../types';
 import { getSubjectMeta } from './SubjectBadge';
+import ShinyText from './ShinyText';
 import { BookOpen, Copy, Check, Sparkles, Play, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 
 interface ReaderViewProps {
@@ -127,9 +128,9 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
             Bab {activeChapterIndex + 1} dari {chapters.length}
           </span>
-          <div className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
+          <div className={`flex items-center gap-1.5 text-xs ${meta.color} ${meta.bg} px-2.5 py-1 rounded-full border ${meta.border}`}>
             <Sparkles size={12} />
-            <span>Materi Terstandar Lengkap</span>
+            <ShinyText text="Materi Terstandar Lengkap" color={meta.hex} shineColor="#ffffff" speed={3.2} delay={1} />
           </div>
         </div>
 
