@@ -72,6 +72,7 @@ export const Cookie9Avatar: React.FC<{
 interface MikuBannerCardProps {
   greetingName: string;
   subtitle: string;
+  onSubtitleClick?: () => void;
   rightBadge?: string;
   className?: string;
 }
@@ -84,6 +85,7 @@ interface MikuBannerCardProps {
 export const MikuBannerCard: React.FC<MikuBannerCardProps> = ({
   greetingName,
   subtitle,
+  onSubtitleClick,
   rightBadge,
   className = ''
 }) => (
@@ -111,14 +113,31 @@ export const MikuBannerCard: React.FC<MikuBannerCardProps> = ({
       <div className="absolute inset-x-3 sm:inset-x-4 bottom-3 sm:bottom-4 flex items-end justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <Cookie9Avatar size={60} className="w-14 h-14 sm:w-16 sm:h-16" />
-          <div className="min-w-0 rounded-2xl bg-[#0E1513]/85 border border-white/15 px-3.5 py-2">
-            <div className="text-sm sm:text-base font-extrabold text-white truncate leading-tight">
-              Halo, {greetingName}
+          {onSubtitleClick ? (
+            <button
+              type="button"
+              onClick={onSubtitleClick}
+              title="Klik untuk ganti pesan acak"
+              aria-label={`Halo, ${greetingName}. ${subtitle}. Klik untuk ganti pesan.`}
+              className="min-w-0 min-h-[48px] text-left rounded-2xl bg-[#0E1513]/85 hover:bg-[#0E1513]/95 border border-white/15 hover:border-[#82D5C8]/60 px-3.5 py-2 transition-colors"
+            >
+              <div className="text-sm sm:text-base font-extrabold text-white truncate leading-tight">
+                Halo, {greetingName}
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[#9EF2E4] truncate mt-0.5">
+                {subtitle}
+              </div>
+            </button>
+          ) : (
+            <div className="min-w-0 rounded-2xl bg-[#0E1513]/85 border border-white/15 px-3.5 py-2">
+              <div className="text-sm sm:text-base font-extrabold text-white truncate leading-tight">
+                Halo, {greetingName}
+              </div>
+              <div className="text-xs sm:text-sm font-medium text-[#9EF2E4] truncate mt-0.5">
+                {subtitle}
+              </div>
             </div>
-            <div className="text-xs sm:text-sm font-medium text-[#9EF2E4] truncate mt-0.5">
-              {subtitle}
-            </div>
-          </div>
+          )}
         </div>
 
         {rightBadge && (

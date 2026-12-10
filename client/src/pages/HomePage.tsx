@@ -30,6 +30,23 @@ import {
 } from '../components/MikuUI';
 import { deleteSubject } from '../lib/api';
 
+const MIKU_BANNER_MESSAGES = [
+  "Don't forget to drink water!",
+  'Jangan lupa minum air putih!',
+  'Sudah cek titik koma belum?',
+  'Lurusin punggung bentar, yuk.',
+  "Let's do our best! 39!",
+  'Istirahat 5 menit kalau mulai pusing.',
+  'Query DELETE jangan lupa WHERE ya.',
+  'Miku-Miku ni shite ageru!',
+  'Satu bab dulu, pelan-pelan aja.',
+  'Focus! Ready, go!',
+  'Kopi boleh, air putih wajib.',
+  'Tarik napas dulu, lanjut baca lagi.',
+  'Jangan begadang terus, tidur juga penting.',
+  'Welcome back, Master! 39!'
+];
+
 const SEMESTER_META = [
   {
     semester: 1,
@@ -83,6 +100,9 @@ export const HomePage: React.FC<HomePageProps> = ({
   onSubjectsChange
 }) => {
   const navigate = useNavigate();
+  const [bannerMsgIndex, setBannerMsgIndex] = useState<number>(() =>
+    Math.floor(Math.random() * MIKU_BANNER_MESSAGES.length)
+  );
   const [selectedSemester, setSelectedSemester] = useState<number>(1);
   const [activeNotice, setActiveNotice] = useState<{ title: string; period: string } | null>(null);
   const [subjectModalState, setSubjectModalState] = useState<{
@@ -318,7 +338,17 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* 0. MikuRay Framed Greeting Banner (adapted from MusicLocalWrapped) */}
       <MikuBannerCard
         greetingName={user?.name || 'Mahasiswa TI'}
-        subtitle="Fokus belajar hari ini! 39!"
+        subtitle={MIKU_BANNER_MESSAGES[bannerMsgIndex]}
+        onSubtitleClick={() =>
+          setBannerMsgIndex(prev => {
+            if (MIKU_BANNER_MESSAGES.length <= 1) return prev;
+            let next = prev;
+            while (next === prev) {
+              next = Math.floor(Math.random() * MIKU_BANNER_MESSAGES.length);
+            }
+            return next;
+          })
+        }
         rightBadge="D3 Teknik Informatika"
       />
 
