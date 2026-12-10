@@ -1,106 +1,88 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Download,
   BookOpen,
-  HelpCircle,
   Terminal,
-  Check,
   Code2,
   Database,
-  Calendar,
-  Layers,
+  GraduationCap,
   Clock,
-  ChevronRight,
   Info,
   X,
-  Compass,
-  ArrowUpRight,
   Plus,
   Pencil,
-  Trash2
+  Trash2,
+  Layers
 } from 'lucide-react';
 import type { Subject, User, ExamSection } from '../types';
 import { getSubjectMeta } from '../components/SubjectBadge';
 import { SubjectFormModal } from '../components/SubjectFormModal';
-import SpotlightCard from '../components/SpotlightCard';
-import BorderGlow from '../components/BorderGlow';
-import GooeyNav from '../components/GooeyNav';
-import Counter from '../components/Counter';
-import GlareHover from '../components/GlareHover';
-import ShinyText from '../components/ShinyText';
-import SpecularButton from '../components/SpecularButton';
-import Magnet from '../components/Magnet';
+import {
+  MikuCard,
+  ScallopedBadge,
+  MikuSectionHeader,
+  MikuChevronBadge,
+  MikuSegmentedControl,
+  MikuStateCard,
+  getGroupRadiusClass,
+  getPositionForIndex
+} from '../components/MikuUI';
 import { deleteSubject } from '../lib/api';
 
 const SEMESTER_META = [
   {
     semester: 1,
     title: 'Semester 1',
-    description: 'Fondasi dasar ilmu komputasi, logika pemrograman, sistem komputer, dan kebangsaan.',
-    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 dan bank soal persiapan Ujian Tengah Semester (UTS).',
-    postDesc: 'Lanjutan materi kuliah pertemuan 8 s.d. 14 dan bank soal persiapan Ujian Akhir Semester (UAS).'
+    shortTitle: 'Smt 1',
+    description: 'Fondasi ilmu komputasi, algoritma pemrograman, basis data, sistem komputer, dan mata kuliah umum.',
+    preDesc: 'Pertemuan 1 sampai 7, persiapan Ujian Tengah Semester (UTS).',
+    postDesc: 'Pertemuan 8 sampai 14, persiapan Ujian Akhir Semester (UAS).'
   },
   {
     semester: 2,
     title: 'Semester 2',
-    description: 'Pengembangan struktur data terapan, pemrograman berorientasi objek (OOP), dan komunikasi jaringan.',
-    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 Semester 2 (Persiapan UTS).',
-    postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 2 (Persiapan UAS).'
+    shortTitle: 'Smt 2',
+    description: 'Struktur data terapan, pemrograman berorientasi objek (OOP), dan komunikasi jaringan.',
+    preDesc: 'Pertemuan 1 sampai 7 Semester 2 (persiapan UTS).',
+    postDesc: 'Pertemuan 8 sampai 14 Semester 2 (persiapan UAS).'
   },
   {
     semester: 3,
     title: 'Semester 3',
-    description: 'Rekayasa perangkat lunak berskala besar, sistem operasi, framework web, dan keamanan siber.',
-    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 Semester 3 (Persiapan UTS).',
-    postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 3 (Persiapan UAS).'
+    shortTitle: 'Smt 3',
+    description: 'Rekayasa perangkat lunak, sistem operasi, pengembangan web, dan keamanan siber.',
+    preDesc: 'Pertemuan 1 sampai 7 Semester 3 (persiapan UTS).',
+    postDesc: 'Pertemuan 8 sampai 14 Semester 3 (persiapan UAS).'
   },
   {
     semester: 4,
     title: 'Semester 4',
-    description: 'Pengembangan aplikasi mobile, cloud computing, arsitektur sistem cerdas, dan proyek akhir.',
-    preDesc: 'Materi kuliah pertemuan 1 s.d. 7 Semester 4 (Persiapan UTS).',
-    postDesc: 'Materi kuliah pertemuan 8 s.d. 14 Semester 4 (Persiapan UAS / Uji Kompetensi).'
+    shortTitle: 'Smt 4',
+    description: 'Pengembangan aplikasi mobile, komputasi awan, sistem cerdas, dan persiapan proyek akhir.',
+    preDesc: 'Pertemuan 1 sampai 7 Semester 4 (persiapan UTS).',
+    postDesc: 'Pertemuan 8 sampai 14 Semester 4 (persiapan UAS dan uji kompetensi).'
   }
 ];
 
-const TypewriterHeading: React.FC<{ text: string }> = ({ text }) => {
-  // Start immediately with the first character so there is zero blank pause on initial load
-  const [displayed, setDisplayed] = useState(() => text.slice(0, 1));
-  const [isTyping, setIsTyping] = useState(true);
-
-  useEffect(() => {
-    let index = 1;
-    const interval = setInterval(() => {
-      index++;
-      setDisplayed(text.slice(0, index));
-      if (index >= text.length) {
-        clearInterval(interval);
-        setIsTyping(false);
-      }
-    }, 32);
-
-    return () => clearInterval(interval);
-  }, [text]);
-
-  return (
-    <h1 className="font-serif text-4xl sm:text-6xl lg:text-7xl font-normal tracking-tight text-white leading-[1.04] min-h-[2.2em]">
-      <span>{displayed}</span>
-      {isTyping && (
-        <span className="inline-block w-[3px] sm:w-[4px] h-[0.82em] bg-white ml-2 animate-pulse align-baseline" />
-      )}
-    </h1>
-  );
-};
-
 interface HomePageProps {
   subjects: Subject[];
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
   user?: User | null;
   onSubjectsChange?: () => void;
 }
 
-export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsChange }) => {
+export const HomePage: React.FC<HomePageProps> = ({
+  subjects,
+  loading = false,
+  error = null,
+  onRetry,
+  user,
+  onSubjectsChange
+}) => {
   const navigate = useNavigate();
+  const [selectedSemester, setSelectedSemester] = useState<number>(1);
   const [activeNotice, setActiveNotice] = useState<{ title: string; period: string } | null>(null);
   const [subjectModalState, setSubjectModalState] = useState<{
     isOpen: boolean;
@@ -114,61 +96,70 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
     section: 'pre-uts'
   });
   const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [activeSemesterIdx, setActiveSemesterIdx] = useState(0);
 
   const isAdmin = user?.role === 'admin';
 
-  const activeSubjects = subjects.filter(s => s.is_available !== false);
-  const totalMaterials = subjects.reduce((sum, s) => sum + (s.materials_count || 0), 0) || 95;
-  const totalQuestions = subjects.reduce((sum, s) => sum + (s.questions_count || 0), 0) || 270;
-  const heroHighlights = activeSubjects.slice(0, 3);
+  // Close coming-soon notice modal on Escape
+  useEffect(() => {
+    if (!activeNotice) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setActiveNotice(null);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [activeNotice]);
 
-  const semesterNavItems = useMemo(
-    () =>
-      SEMESTER_META.map(sem => {
-        const hasActive = subjects.some(
-          s => (s.semester || 1) === sem.semester && s.is_available !== false
-        );
-        return {
-          label: hasActive ? `${sem.title} • Aktif` : sem.title,
-          icon: (
-            <span
-              className={`w-1.5 h-1.5 rounded-full inline-block ${
-                hasActive ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-slate-400'
-              }`}
-            />
-          )
-        };
-      }),
+  const activeSubjects = useMemo(
+    () => subjects.filter(s => s.is_available !== false),
     [subjects]
   );
 
-  // Scroll-spy keeps the floating GooeyNav semester dock synced as the user scrolls
-  useEffect(() => {
-    const elements = SEMESTER_META.map(s => document.getElementById(`semester-${s.semester}`)).filter(
-      Boolean
-    ) as HTMLElement[];
-    if (elements.length === 0) return;
+  const totalMaterials = useMemo(
+    () => subjects.reduce((sum, s) => sum + (s.materials_count || 0), 0),
+    [subjects]
+  );
+  const totalChapters = useMemo(
+    () => subjects.reduce((sum, s) => sum + (s.explanations_count || 0), 0),
+    [subjects]
+  );
+  const totalQuestions = useMemo(
+    () => subjects.reduce((sum, s) => sum + (s.questions_count || 0), 0),
+    [subjects]
+  );
 
-    const observer = new IntersectionObserver(
-      entries => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            const idx = SEMESTER_META.findIndex(s => `semester-${s.semester}` === entry.target.id);
-            if (idx !== -1) setActiveSemesterIdx(idx);
-          }
-        }
-      },
-      { rootMargin: '-25% 0px -60% 0px', threshold: 0.01 }
-    );
+  const heroHighlights = activeSubjects.slice(0, 3);
+  const currentSemesterMeta =
+    SEMESTER_META.find(s => s.semester === selectedSemester) || SEMESTER_META[0];
 
-    elements.forEach(el => observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+  const preUtsSubjects = useMemo(
+    () =>
+      subjects.filter(
+        s => (s.semester || 1) === selectedSemester && (s.section || 'pre-uts') === 'pre-uts'
+      ),
+    [subjects, selectedSemester]
+  );
 
-  const scrollToSemester = (semesterNumber: number) => {
-    setActiveSemesterIdx(Math.max(0, Math.min(SEMESTER_META.length - 1, semesterNumber - 1)));
-    const el = document.getElementById(`semester-${semesterNumber}`);
+  const postUtsSubjects = useMemo(
+    () =>
+      subjects.filter(
+        s => (s.semester || 1) === selectedSemester && (s.section || 'pre-uts') === 'post-uts'
+      ),
+    [subjects, selectedSemester]
+  );
+
+  const semesterOptions = useMemo(
+    () =>
+      SEMESTER_META.map(sem => ({
+        value: sem.semester,
+        label: sem.title,
+        shortLabel: sem.shortTitle
+      })),
+    []
+  );
+
+  const jumpToCurriculum = (semesterNum: number) => {
+    setSelectedSemester(semesterNum);
+    const el = document.getElementById('kurikulum');
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
@@ -194,7 +185,7 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
 
   const handleDeleteSubject = async (sub: Subject) => {
     const confirmed = window.confirm(
-      `Hapus mata kuliah "${sub.name}"? Semua berkas materi, bab pembahasan, dan soal terkait di database akan ikut terhapus.`
+      `Hapus mata kuliah "${sub.name}"? Semua berkas materi, bab pembahasan, dan soal terkait akan ikut terhapus.`
     );
     if (!confirmed) return;
 
@@ -202,677 +193,546 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
     try {
       await deleteSubject(sub.id);
       onSubjectsChange?.();
-    } catch (err: any) {
-      window.alert(err.message || 'Gagal menghapus mata kuliah.');
+    } catch (err) {
+      window.alert(err instanceof Error ? err.message : 'Gagal menghapus mata kuliah.');
     } finally {
       setDeletingId(null);
     }
   };
 
-  const renderSubjectCard = (sub: Subject, periodLabel: 'Pre-UTS' | 'Post-UTS') => {
+  const renderStackedSubjectRow = (
+    sub: Subject,
+    index: number,
+    total: number,
+    periodLabel: 'Pre-UTS' | 'Post-UTS'
+  ) => {
     const isAvailable = sub.is_available !== false;
-    const isPost = periodLabel === 'Post-UTS';
     const meta = getSubjectMeta(sub.slug, { icon: sub.icon, accent: sub.accent, name: sub.name });
     const Icon = meta.icon;
+    const radiusClass = getGroupRadiusClass(getPositionForIndex(index, total));
 
-    const adminControls = isAdmin && (
-      <div className="flex items-center gap-1" onClick={e => { e.preventDefault(); e.stopPropagation(); }}>
+    const adminActions = isAdmin && (
+      <div className="flex items-center gap-1 shrink-0 pl-1">
         <button
           type="button"
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            openEditSubjectModal(sub);
-          }}
-          title="Edit Mata Kuliah"
-          className="p-1.5 rounded-lg bg-white/5 hover:bg-emerald-500/20 text-slate-300 hover:text-emerald-300 border border-white/10 transition-colors"
+          onClick={() => openEditSubjectModal(sub)}
+          aria-label={`Edit ${sub.name}`}
+          title="Edit mata kuliah"
+          className="w-10 h-10 rounded-full bg-miku-chip hover:bg-miku-primary-container text-miku-muted hover:text-miku-on-primary-container inline-flex items-center justify-center transition-colors"
         >
-          <Pencil size={12} />
+          <Pencil size={14} aria-hidden="true" />
         </button>
         <button
           type="button"
           disabled={deletingId === sub.id}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            handleDeleteSubject(sub);
-          }}
-          title="Hapus Mata Kuliah"
-          className="p-1.5 rounded-lg bg-white/5 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 border border-white/10 transition-colors disabled:opacity-40"
+          onClick={() => handleDeleteSubject(sub)}
+          aria-label={`Hapus ${sub.name}`}
+          title="Hapus mata kuliah"
+          className="w-10 h-10 rounded-full bg-miku-chip hover:bg-miku-error-bg text-miku-muted hover:text-miku-error inline-flex items-center justify-center transition-colors disabled:opacity-40"
         >
-          <Trash2 size={12} />
+          <Trash2 size={14} aria-hidden="true" />
         </button>
       </div>
     );
 
     if (isAvailable) {
       return (
-        <SpotlightCard
+        <div
           key={sub.id}
-          spotlightColor={meta.hex}
-          intensity={0.18}
-          spotlightSize={250}
-          borderGlow={0.85}
-          proximity={90}
-          className="group rounded-2xl transition-transform duration-300 hover:-translate-y-1 backdrop-blur-md"
-          style={
-            {
-              '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
-              '--spotlight-card-border': meta.borderHex
-            } as React.CSSProperties
-          }
+          className={`bg-miku-card hover:bg-miku-elevated border border-miku-border ${radiusClass} flex items-center transition-colors`}
         >
           <Link
             to={`/subject/${sub.slug}`}
-            className="flex flex-col justify-between h-full p-5"
+            className="group flex-1 min-w-0 flex items-center justify-between gap-3.5 px-4 py-3.5 min-h-[72px]"
           >
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div className={`w-9 h-9 rounded-xl ${meta.bg} border ${meta.border} flex items-center justify-center ${meta.color} group-hover:scale-110 transition-transform`}>
-                  <Icon size={18} />
-                </div>
-                <div className="flex items-center gap-1.5">
-                  {adminControls}
-                  <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${
-                    isPost
-                      ? 'bg-indigo-500/15 text-indigo-300 border-indigo-500/25'
-                      : `${meta.bg} ${meta.color} ${meta.border}`
-                  }`}>
-                    {periodLabel}
+            <div className="flex items-center gap-3.5 min-w-0">
+              <ScallopedBadge variant={index === 0 ? 'primary' : 'container'} size="md">
+                <Icon size={18} />
+              </ScallopedBadge>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-sm sm:text-[15px] font-semibold text-miku-text group-hover:text-miku-primary transition-colors truncate">
+                    {sub.name}
                   </span>
+                  {sub.code && (
+                    <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-miku-chip text-miku-muted shrink-0">
+                      {sub.code}
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-miku-muted line-clamp-1 mt-0.5">{sub.description}</p>
+                <div className="text-[11px] font-mono text-miku-muted mt-1">
+                  {sub.materials_count ?? 0} berkas • {sub.explanations_count ?? 0} bab • {sub.questions_count ?? 0} soal CBT
                 </div>
               </div>
-
-              <div className="flex items-center gap-2">
-                <h4 className={`font-bold text-slate-100 text-sm ${meta.hoverText} transition-colors`}>
-                  {sub.name}
-                </h4>
-              </div>
-              <p className="text-xs text-slate-300/90 mt-1.5 line-clamp-2 leading-relaxed">
-                {sub.description}
-              </p>
             </div>
-
-            <div className="mt-5 pt-4 border-t border-white/10 flex items-center justify-between text-[11px] font-mono text-slate-300">
-              <span className="flex items-center gap-1">
-                <Download size={11} /> {sub.materials_count ?? 0} Berkas
-              </span>
-              <span className="flex items-center gap-1">
-                <BookOpen size={11} /> {sub.explanations_count ?? 0} Bab
-              </span>
-              <span className="flex items-center gap-1">
-                <HelpCircle size={11} /> {sub.questions_count ?? 0} Soal
-              </span>
-            </div>
+            <MikuChevronBadge />
           </Link>
-        </SpotlightCard>
+          {adminActions && <div className="pr-2.5">{adminActions}</div>}
+        </div>
       );
     }
 
     return (
-      <SpotlightCard
+      <div
         key={sub.id}
-        onClick={() => setActiveNotice({ title: sub.name, period: periodLabel })}
-        spotlightColor={meta.hex}
-        intensity={0.14}
-        spotlightSize={230}
-        borderGlow={0.65}
-        proximity={80}
-        className="group cursor-pointer flex flex-col justify-between p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1 backdrop-blur-md"
-        style={
-          {
-            '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
-            '--spotlight-card-border': meta.borderHex
-          } as React.CSSProperties
-        }
+        className={`bg-miku-card hover:bg-miku-elevated border border-miku-border ${radiusClass} flex items-center transition-colors`}
       >
-        <div>
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <span className={`text-[10px] font-mono px-2 py-0.5 rounded-md border ${meta.bg} ${meta.color} ${meta.border} font-medium`}>
-              {sub.code || periodLabel}
-            </span>
-            <div className="flex items-center gap-1.5">
-              {adminControls}
-              <span className="text-[10px] font-mono text-slate-400">
-                {periodLabel}
-              </span>
+        <button
+          type="button"
+          onClick={() => setActiveNotice({ title: sub.name, period: periodLabel })}
+          className="group flex-1 min-w-0 text-left flex items-center justify-between gap-3.5 px-4 py-3.5 min-h-[72px]"
+        >
+          <div className="flex items-center gap-3.5 min-w-0">
+            <ScallopedBadge variant="chip" size="md">
+              <Icon size={18} />
+            </ScallopedBadge>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm sm:text-[15px] font-semibold text-miku-text group-hover:text-miku-primary transition-colors truncate">
+                  {sub.name}
+                </span>
+                {sub.code && (
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-miku-chip text-miku-muted shrink-0">
+                    {sub.code}
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-miku-muted line-clamp-1 mt-0.5">{sub.description}</p>
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium text-miku-muted mt-1">
+                <Clock size={12} aria-hidden="true" />
+                <span>{sub.status_badge || 'Segera Hadir'}</span>
+              </div>
             </div>
           </div>
-
-          <h4 className={`font-bold text-slate-100 text-sm transition-colors ${meta.hoverText}`}>
-            {sub.name}
-          </h4>
-          <p className="text-xs text-slate-300/85 mt-1.5 line-clamp-2 leading-relaxed">
-            {sub.description}
-          </p>
-        </div>
-
-        <div className={`mt-5 pt-3 border-t border-white/10 flex items-center justify-between text-[11px] font-mono ${
-          isPost ? 'text-indigo-300' : 'text-slate-300'
-        }`}>
-          <span className="flex items-center gap-1">
-            <Clock size={11} /> {sub.status_badge || 'Segera Hadir'}
-          </span>
-          <span className="text-xs group-hover:translate-x-0.5 transition-transform">
-            Info →
-          </span>
-        </div>
-      </SpotlightCard>
+          <MikuChevronBadge />
+        </button>
+        {adminActions && <div className="pr-2.5">{adminActions}</div>}
+      </div>
     );
   };
 
   return (
-    <div className="space-y-16 py-4">
-      {/* 1. Editorial Hero Section */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/10 bg-[#060810]/45 p-8 sm:p-12 lg:p-14 shadow-2xl backdrop-blur-md">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-          {/* Left Hero Column */}
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-[11px] font-mono tracking-wider uppercase bg-white/5 text-slate-300 border border-white/10">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-              <ShinyText
-                text="D3 Teknik Informatika • Kurikulum 1–4 (UTS + UAS)"
-                color="#cbd5e1"
-                shineColor="#ffffff"
-                speed={3.2}
-                delay={1.2}
-              />
-            </div>
+    <div className="space-y-10 sm:space-y-12">
+      {/* 1. Asymmetric Study Hub Overview */}
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        {/* Main Focal Card */}
+        <MikuCard className="lg:col-span-7 min-w-0 p-5 sm:p-8 flex flex-col justify-between gap-6">
+          <div className="space-y-4 min-w-0">
+            <h1 className="text-[clamp(1.6rem,3.1vw,2.4rem)] font-extrabold tracking-tight text-miku-text leading-[1.15] break-words">
+              Belajar <span className="text-miku-primary">Teknik Informatika</span>, terstruktur tiap semester.
+            </h1>
 
-            <div>
-              <TypewriterHeading text="Master your computer science craft, semester by semester." />
-            </div>
-
-            <p className="animate-fade-in-up [animation-delay:80ms] text-xs sm:text-sm text-slate-200/90 max-w-xl leading-relaxed">
-              Platform pembelajaran komprehensif mahasiswa Teknik Informatika. Disusun terstruktur dari fase Pre-UTS hingga Post-UTS, dilengkapi modul bahan kuliah resmi, bank soal CBT, dan live code sandbox langsung di peramban.
+            <p className="text-sm sm:text-[15px] text-miku-muted leading-relaxed max-w-xl">
+              Kumpulan modul kuliah resmi, ringkasan materi per bab, simulasi latihan soal CBT, dan sandbox PHP serta SQL langsung di peramban. Semua materi terbuka tanpa harus masuk akun.
             </p>
 
-            <div className="animate-fade-in-up [animation-delay:140ms] flex flex-wrap items-center gap-3.5 pt-2">
-              <Magnet padding={44} magnetStrength={4} maxOffset={8}>
-                <button
-                  onClick={() => scrollToSemester(1)}
-                  className="flex items-center gap-2 px-6 py-3 rounded-full bg-[#fdfbf7] text-[#0f172a] font-semibold text-xs sm:text-sm transition-all shadow-xl hover:opacity-95 active:scale-95 group"
-                >
-                  <span>Mulai Belajar Semester 1</span>
-                  <ArrowUpRight size={16} className="group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
-                </button>
-              </Magnet>
-
-              <SpecularButton
-                size="sm"
-                radius={999}
-                tint="#06b6d4"
-                tintOpacity={0.14}
-                blur={14}
-                textColor="#f1f5f9"
-                lineColor="#22d3ee"
-                baseColor="#64748b"
-                intensity={0.95}
-                idleIntensity={0.28}
-                autoAnimate
-                onClick={() => navigate('/tools/sql')}
-                className="text-xs sm:text-sm px-5 py-3"
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                onClick={() => jumpToCurriculum(1)}
+                className="min-h-[46px] px-5 py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary text-sm font-bold hover:opacity-90 active:scale-[0.98] transition-all"
               >
-                <Database size={15} className="text-cyan-400" />
+                Buka Kurikulum Semester 1
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/tools/sql')}
+                className="min-h-[46px] inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-miku-text text-sm font-semibold transition-colors"
+              >
+                <Database size={16} aria-hidden="true" className="text-miku-primary" />
                 <span>Buka SQL Sandbox</span>
-              </SpecularButton>
-            </div>
-
-            <div className="animate-fade-in-up [animation-delay:200ms] pt-6 flex flex-wrap items-center gap-6 text-[11px] font-mono text-slate-300 border-t border-white/10">
-              <div className="flex items-center gap-1.5">
-                <Check size={13} className="text-emerald-400" />
-                <span>Akses Terbuka Tanpa Login</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Check size={13} className="text-emerald-400" />
-                <span>Siklus Pre-UTS & Post-UTS (UTS + UAS)</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <Check size={13} className="text-emerald-400" />
-                <span>Sandbox Interaktif PHP & SQL</span>
-              </div>
+              </button>
             </div>
           </div>
 
-          {/* Right Hero Column: Interactive Spotlight Frosted Card */}
-          <div className="lg:col-span-5 animate-fade-in-up [animation-delay:120ms]">
-            <SpotlightCard
-              spotlightColor="#34d399"
-              intensity={0.16}
-              spotlightSize={280}
-              borderGlow={0.75}
-              proximity={95}
-              className="rounded-2xl p-6 shadow-2xl backdrop-blur-md"
-              style={
-                {
-                  '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
-                  '--spotlight-card-border': 'rgba(255, 255, 255, 0.12)'
-                } as React.CSSProperties
-              }
-            >
-              <div className="flex items-center justify-between font-mono text-[11px] tracking-wider uppercase pb-3 border-b border-white/10">
-                <span className="text-slate-200 font-semibold">
-                  Mata Kuliah Utama Aktif
-                </span>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/25">
-                  <ShinyText text="Pre-UTS Aktif" color="#6ee7b7" shineColor="#ffffff" speed={2.8} delay={1} />
-                </span>
+          {/* Nested Summary Strip (mirrors MusicLocalWrapped HeroSummaryCard inset) */}
+          <div className="rounded-[20px] bg-miku-chip border border-miku-border p-4">
+            {loading ? (
+              <div className="flex items-center gap-3 text-xs sm:text-sm text-miku-muted py-1">
+                <span
+                  className="w-4 h-4 rounded-full border-2 border-miku-secondary border-t-miku-primary animate-spin shrink-0"
+                  aria-hidden="true"
+                />
+                <span>Memuat ringkasan data kurikulum...</span>
               </div>
-
-              <div className="space-y-2.5 mt-4">
-                {heroHighlights.map(sub => {
-                  const meta = getSubjectMeta(sub.slug, { icon: sub.icon, accent: sub.accent, name: sub.name });
-                  return (
-                    <GlareHover
-                      key={sub.id}
-                      width="100%"
-                      glareColor={meta.hex}
-                      glareOpacity={0.32}
-                      borderRadius="12px"
-                      borderColor="rgba(255, 255, 255, 0.1)"
-                      background="rgba(15, 23, 42, 0.4)"
-                      className="w-full block hover:-translate-y-0.5 transition-transform duration-300"
-                    >
-                      <Link
-                        to={`/subject/${sub.slug}`}
-                        className="group w-full flex items-center justify-between p-3.5 rounded-xl hover:bg-slate-800/50 transition-colors"
-                      >
-                        <div className="min-w-0 pr-2">
-                          <div className={`text-xs font-semibold text-slate-100 ${meta.hoverText} transition-colors truncate`}>
-                            {sub.name}
-                          </div>
-                          <div className="text-[11px] text-slate-300/80 mt-0.5">
-                            {sub.materials_count} Berkas • {sub.explanations_count} Bab Pembahasan • {sub.questions_count} Soal CBT
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className={`font-mono text-[10px] px-2 py-1 rounded border ${meta.bg} ${meta.color} ${meta.border} group-hover:scale-105 transition-transform`}>
-                            {sub.code || sub.slug.toUpperCase()}
-                          </span>
-                          <ArrowUpRight size={14} className={`opacity-0 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all ${meta.color}`} />
-                        </div>
-                      </Link>
-                    </GlareHover>
-                  );
-                })}
+            ) : error ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-miku-error">
+                <span>Ringkasan belum termuat karena koneksi ke server gagal.</span>
+                {onRetry && (
+                  <button
+                    type="button"
+                    onClick={onRetry}
+                    className="min-h-[36px] px-3 py-1 rounded-xl bg-miku-primary text-miku-on-primary font-semibold"
+                  >
+                    Coba Lagi
+                  </button>
+                )}
               </div>
-
-              <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between text-[11px]">
-                <span className="text-slate-300">
-                  Total {activeSubjects.length || 8} Mata Kuliah Aktif
-                </span>
-                <button
-                  onClick={() => scrollToSemester(1)}
-                  className="font-medium text-slate-200 hover:text-white transition-colors"
-                >
-                  Lihat Semua →
-                </button>
-              </div>
-            </SpotlightCard>
-          </div>
-        </div>
-
-        {/* 2. Metric Statistics Ribbon with Spotlight Proximity + Odometer Counter */}
-        <div className="animate-fade-in-up [animation-delay:180ms] mt-12 pt-8 border-t border-white/10 grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
-          <SpotlightCard
-            spotlightColor="#34d399"
-            intensity={0.14}
-            spotlightSize={200}
-            borderGlow={0.6}
-            proximity={75}
-            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
-          >
-            <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 group-hover:scale-105 group-hover:text-emerald-400 transition-all duration-300 origin-left">
-                <Counter value={4} intro duration={0.75} textColor="currentColor" />
-              </div>
-              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
-                Semester Terstruktur (D3 TI)
-              </div>
-            </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-emerald-400 mt-3 transition-all duration-500 rounded-full" />
-          </SpotlightCard>
-
-          <SpotlightCard
-            spotlightColor="#22d3ee"
-            intensity={0.14}
-            spotlightSize={200}
-            borderGlow={0.6}
-            proximity={75}
-            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
-          >
-            <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-cyan-400 origin-left">
-                <Counter value={activeSubjects.length || 8} intro duration={0.85} textColor="currentColor" />
-              </div>
-              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
-                Mata Kuliah Aktif (UTS + UAS)
-              </div>
-            </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-cyan-400 mt-3 transition-all duration-500 rounded-full" />
-          </SpotlightCard>
-
-          <SpotlightCard
-            spotlightColor="#a78bfa"
-            intensity={0.14}
-            spotlightSize={200}
-            borderGlow={0.6}
-            proximity={75}
-            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
-          >
-            <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-violet-400 origin-left">
-                <Counter value={totalQuestions} suffix="+" intro duration={0.95} textColor="currentColor" />
-              </div>
-              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
-                Bank Soal CBT Terstandarisasi
-              </div>
-            </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-violet-400 mt-3 transition-all duration-500 rounded-full" />
-          </SpotlightCard>
-
-          <SpotlightCard
-            spotlightColor="#fbbf24"
-            intensity={0.14}
-            spotlightSize={200}
-            borderGlow={0.6}
-            proximity={75}
-            className="group cursor-pointer p-4 sm:p-5 rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 flex flex-col justify-between backdrop-blur-md"
-          >
-            <div>
-              <div className="font-serif text-3xl sm:text-5xl font-normal text-slate-100 transition-all duration-300 group-hover:scale-105 group-hover:text-amber-400 origin-left">
-                <Counter value={totalMaterials} suffix="+" intro duration={1.05} textColor="currentColor" />
-              </div>
-              <div className="text-xs text-slate-300 mt-1.5 font-sans group-hover:text-slate-100 transition-colors">
-                Berkas Modul PDF & PPT
-              </div>
-            </div>
-            <div className="w-0 group-hover:w-full h-0.5 bg-amber-400 mt-3 transition-all duration-500 rounded-full" />
-          </SpotlightCard>
-        </div>
-      </section>
-
-      {/* 3. Universal Interactive Tools */}
-      <section className="space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-2xl bg-[#080c14]/65 border border-white/10 backdrop-blur-md">
-          <div className="flex items-center gap-2">
-            <Terminal size={17} className="text-cyan-400" />
-            <h2 className="text-sm sm:text-base font-bold text-slate-100 uppercase tracking-wider font-mono">
-              Universal Interactive Tools
-            </h2>
-          </div>
-          <span className="text-[11px] font-mono text-slate-300">Akses Langsung Tanpa Masuk Mata Kuliah</span>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <SpotlightCard
-            spotlightColor="#34d399"
-            intensity={0.18}
-            spotlightSize={300}
-            borderGlow={0.85}
-            proximity={100}
-            className="group rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 backdrop-blur-md"
-            style={
-              {
-                '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
-                '--spotlight-card-border': 'rgba(16, 185, 129, 0.28)'
-              } as React.CSSProperties
-            }
-          >
-            <Link to="/tools/php" className="block p-6 h-full">
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div className="w-11 h-11 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-emerald-500/20 group-hover:border-emerald-400 transition-all duration-300">
-                  <Code2 size={22} />
-                </div>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 group-hover:border-emerald-400/50 transition-colors">
-                  PHP Runner
-                </span>
-              </div>
-              <h3 className="text-base font-bold text-slate-100 group-hover:text-emerald-400 transition-colors">
-                PHP Training & Interactive Playground
-              </h3>
-              <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
-                Jalankan dan uji coba script PHP langsung di browser. Mendukung modul logika algoritma, percabangan, perulangan, dan manipulasi data.
-              </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
-                <span>Buka Editor PHP</span>
-                <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
-              </div>
-            </Link>
-          </SpotlightCard>
-
-          <SpotlightCard
-            spotlightColor="#22d3ee"
-            intensity={0.18}
-            spotlightSize={300}
-            borderGlow={0.85}
-            proximity={100}
-            className="group rounded-2xl transition-transform duration-300 hover:-translate-y-1.5 backdrop-blur-md"
-            style={
-              {
-                '--spotlight-card-surface': 'rgba(8, 12, 20, 0.45)',
-                '--spotlight-card-border': 'rgba(6, 182, 212, 0.28)'
-              } as React.CSSProperties
-            }
-          >
-            <Link to="/tools/sql" className="block p-6 h-full">
-              <div className="flex items-start justify-between gap-4 mb-4">
-                <div className="w-11 h-11 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400 group-hover:scale-110 group-hover:ring-4 group-hover:ring-cyan-500/20 group-hover:border-cyan-400 transition-all duration-300">
-                  <Database size={22} />
-                </div>
-                <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 group-hover:border-cyan-400/50 transition-colors">
-                  SQLite Engine
-                </span>
-              </div>
-              <h3 className="text-base font-bold text-slate-100 group-hover:text-cyan-400 transition-colors">
-                SQL Database Sandbox & Skema Restoran
-              </h3>
-              <p className="text-xs text-slate-300/90 mt-1.5 leading-relaxed">
-                Eksekusi query DDL, DML, DQL (SELECT, JOIN, GROUP BY) secara langsung pada model skema database restoran terstandarisasi.
-              </p>
-              <div className="mt-4 flex items-center gap-1.5 text-xs font-semibold text-cyan-400">
-                <span>Buka SQL Sandbox</span>
-                <ChevronRight size={14} className="group-hover:translate-x-2 transition-transform duration-300" />
-              </div>
-            </Link>
-          </SpotlightCard>
-        </div>
-      </section>
-
-      {/* 4. Floating Sticky Semester Dock — BorderGlow + Liquid GooeyNav with Scroll-Spy */}
-      <div className="sticky top-[78px] z-30 flex justify-center pointer-events-none">
-        <BorderGlow
-          backgroundColor="rgba(8, 12, 20, 0.78)"
-          borderRadius={999}
-          colors={['#34d399', '#22d3ee', '#a78bfa']}
-          glowColor="165 85 65"
-          glowIntensity={0.8}
-          glowRadius={26}
-          edgeSensitivity={15}
-          coneSpread={34}
-          fillOpacity={0.3}
-          className="pointer-events-auto max-w-full backdrop-blur-xl shadow-2xl"
-        >
-          <div className="px-3 sm:px-4 py-1.5 flex items-center justify-center flex-wrap sm:flex-nowrap gap-3 overflow-visible">
-            <div className="hidden md:flex items-center gap-2 pl-2 pr-3 border-r border-white/10 text-xs font-mono text-slate-300 font-semibold shrink-0">
-              <Layers size={14} className="text-emerald-400" />
-              <span>Semester</span>
-            </div>
-
-            <GooeyNav
-              items={semesterNavItems}
-              activeIndex={activeSemesterIdx}
-              onChange={(idx) => scrollToSemester(idx + 1)}
-              theme="dark"
-              size="sm"
-              frame={false}
-              color="#10b981"
-              activeTextColor="#03130d"
-              colors={['#34d399', '#22d3ee', '#a78bfa']}
-              animationTime={550}
-              particleCount={12}
-              gooeyness={0.85}
-              hoverEffect
-            />
-          </div>
-        </BorderGlow>
-      </div>
-
-      {/* 5. Multi-Semester Dynamic Sections */}
-      <div className="space-y-20">
-        {SEMESTER_META.map(sem => {
-          const preUtsSubjects = subjects.filter(
-            s => (s.semester || 1) === sem.semester && (s.section || 'pre-uts') === 'pre-uts'
-          );
-          const postUtsSubjects = subjects.filter(
-            s => (s.semester || 1) === sem.semester && s.section === 'post-uts'
-          );
-
-          return (
-            <section
-              key={sem.semester}
-              id={`semester-${sem.semester}`}
-              className="scroll-mt-32 space-y-8 border-t border-white/10 pt-10 first:border-t-0 first:pt-0"
-            >
-              {/* Semester Header — Frosted container for crisp readability over ASCII art */}
-              <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 p-5 rounded-2xl bg-[#080c14]/65 border border-white/10 backdrop-blur-md">
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <div className="inline-flex items-center gap-2 text-xs font-mono text-slate-300 uppercase tracking-wider mb-1">
-                    <Calendar size={13} />
-                    <span>D3 Teknik Informatika • Tingkat {Math.ceil(sem.semester / 2)}</span>
+                  <div className="text-xl sm:text-2xl font-extrabold text-miku-text tabular-nums">
+                    {activeSubjects.length}
                   </div>
-                  <h2 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-slate-100">
-                    {sem.title}
-                  </h2>
-                  <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                    {sem.description}
-                  </p>
+                  <div className="text-xs text-miku-muted">Matkul aktif</div>
+                </div>
+                <div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-miku-text tabular-nums">
+                    {totalMaterials}
+                  </div>
+                  <div className="text-xs text-miku-muted">Berkas modul</div>
+                </div>
+                <div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-miku-text tabular-nums">
+                    {totalChapters}
+                  </div>
+                  <div className="text-xs text-miku-muted">Bab ringkasan</div>
+                </div>
+                <div>
+                  <div className="text-xl sm:text-2xl font-extrabold text-miku-primary tabular-nums">
+                    {totalQuestions}
+                  </div>
+                  <div className="text-xs text-miku-muted">Soal latihan CBT</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </MikuCard>
+
+        {/* Right Column: MikuRay Grouped Quick Access Stack */}
+        <div className="lg:col-span-5 flex flex-col justify-between gap-3">
+          <MikuSectionHeader
+            icon={<BookOpen size={19} />}
+            title="Akses Cepat"
+            subtitle="Langsung lanjut ke mata kuliah aktif"
+          />
+
+          {loading ? (
+            <MikuStateCard
+              kind="loading"
+              title="Memuat mata kuliah..."
+              description="Mengambil daftar mata kuliah aktif dari server."
+              className="flex-1 flex items-center"
+            />
+          ) : error ? (
+            <MikuStateCard
+              kind="error"
+              title="Gagal memuat mata kuliah"
+              description={error}
+              actionLabel="Coba Lagi"
+              onAction={onRetry}
+              className="flex-1 flex items-center"
+            />
+          ) : heroHighlights.length === 0 ? (
+            <MikuStateCard
+              kind="empty"
+              title="Belum ada mata kuliah aktif"
+              description="Tambahkan mata kuliah aktif melalui akun admin untuk mulai belajar."
+              className="flex-1 flex items-center"
+            />
+          ) : (
+            <div className="flex flex-col gap-1 flex-1 justify-between">
+              {heroHighlights.map((sub, idx) => {
+                const meta = getSubjectMeta(sub.slug, {
+                  icon: sub.icon,
+                  accent: sub.accent,
+                  name: sub.name
+                });
+                const Icon = meta.icon;
+                const pos = getPositionForIndex(idx, heroHighlights.length + 1);
+                return (
+                  <Link
+                    key={sub.id}
+                    to={`/subject/${sub.slug}`}
+                    className={`group flex items-center justify-between gap-3 px-4 py-3.5 min-h-[68px] bg-miku-card hover:bg-miku-elevated border border-miku-border ${getGroupRadiusClass(pos)} transition-colors`}
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <ScallopedBadge variant={idx === 0 ? 'primary' : 'container'} size="md">
+                        <Icon size={18} />
+                      </ScallopedBadge>
+                      <div className="min-w-0">
+                        <div className="text-sm font-bold text-miku-text group-hover:text-miku-primary transition-colors truncate">
+                          {sub.name}
+                        </div>
+                        <div className="text-xs text-miku-muted truncate">
+                          {sub.materials_count ?? 0} berkas • {sub.explanations_count ?? 0} bab • {sub.questions_count ?? 0} soal
+                        </div>
+                      </div>
+                    </div>
+                    <MikuChevronBadge />
+                  </Link>
+                );
+              })}
+
+              {/* Highlighted bottom grouped item (matches MikuSongsTracker bottom brand-bordered card) */}
+              <Link
+                to="/tools/php"
+                className={`group flex items-center justify-between gap-3 px-4 py-3.5 min-h-[68px] bg-miku-card hover:bg-miku-elevated border-[1.5px] border-miku-brand ${getGroupRadiusClass('bottom')} transition-colors`}
+              >
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <ScallopedBadge variant="brand" size="md">
+                    <Code2 size={18} />
+                  </ScallopedBadge>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold text-miku-text group-hover:text-miku-primary transition-colors truncate">
+                      PHP Training & Runner
+                    </div>
+                    <div className="text-xs text-miku-muted truncate">
+                      Praktikum kode PHP 8.5 interaktif di peramban
+                    </div>
+                  </div>
+                </div>
+                <MikuChevronBadge />
+              </Link>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* 2. Curriculum Browser with Concentric MikuRay Semester Switcher */}
+      <section id="kurikulum" className="scroll-mt-20 space-y-5">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <MikuSectionHeader
+            icon={<GraduationCap size={19} />}
+            title={`Kurikulum ${currentSemesterMeta.title}`}
+            subtitle={currentSemesterMeta.description}
+          />
+
+          <MikuSegmentedControl
+            ariaLabel="Pilih semester kurikulum"
+            options={semesterOptions}
+            value={selectedSemester}
+            onChange={setSelectedSemester}
+            className="w-full md:w-auto"
+          />
+        </div>
+
+        {loading ? (
+          <MikuStateCard
+            kind="loading"
+            title={`Memuat mata kuliah ${currentSemesterMeta.title}...`}
+            description="Mengambil data mata kuliah Pre-UTS dan Post-UTS."
+          />
+        ) : error ? (
+          <MikuStateCard
+            kind="error"
+            title="Tidak dapat memuat daftar mata kuliah"
+            description={error}
+            actionLabel="Coba Lagi"
+            onAction={onRetry}
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+            {/* Column A: Pre-UTS */}
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-3 px-1">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-miku-text">
+                      {currentSemesterMeta.title}: Pre-UTS
+                    </h3>
+                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-miku-primary-container text-miku-on-primary-container font-semibold">
+                      {preUtsSubjects.length}
+                    </span>
+                  </div>
+                  <p className="text-xs text-miku-muted mt-0.5">{currentSemesterMeta.preDesc}</p>
                 </div>
 
-                <div className="flex items-center gap-2 text-xs font-mono shrink-0">
-                  <span className="px-3 py-1 rounded-full bg-white/[0.06] border border-white/10 text-slate-200">
-                    Pre-UTS & Post-UTS
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openAddSubjectModal(selectedSemester, 'pre-uts')}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-2xl bg-miku-primary-container text-miku-on-primary-container text-xs font-semibold hover:opacity-90 shrink-0 transition-opacity"
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    <span>Tambah</span>
+                  </button>
+                )}
+              </div>
+
+              {preUtsSubjects.length === 0 ? (
+                <MikuStateCard
+                  kind="empty"
+                  title={`Belum ada mata kuliah ${currentSemesterMeta.title} Pre-UTS`}
+                  description="Mata kuliah untuk tahap Pre-UTS pada semester ini belum ditambahkan."
+                  actionLabel={isAdmin ? 'Tambah Mata Kuliah' : undefined}
+                  onAction={isAdmin ? () => openAddSubjectModal(selectedSemester, 'pre-uts') : undefined}
+                />
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {preUtsSubjects.map((sub, idx) =>
+                    renderStackedSubjectRow(sub, idx, preUtsSubjects.length, 'Pre-UTS')
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Column B: Post-UTS */}
+            <div className="space-y-3 min-w-0">
+              <div className="flex items-center justify-between gap-3 px-1">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-base font-bold text-miku-text">
+                      {currentSemesterMeta.title}: Post-UTS
+                    </h3>
+                    <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-miku-chip text-miku-muted font-semibold">
+                      {postUtsSubjects.length}
+                    </span>
+                  </div>
+                  <p className="text-xs text-miku-muted mt-0.5">{currentSemesterMeta.postDesc}</p>
+                </div>
+
+                {isAdmin && (
+                  <button
+                    type="button"
+                    onClick={() => openAddSubjectModal(selectedSemester, 'post-uts')}
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-xs font-semibold hover:bg-miku-elevated shrink-0 transition-colors"
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    <span>Tambah</span>
+                  </button>
+                )}
+              </div>
+
+              {postUtsSubjects.length === 0 ? (
+                <MikuStateCard
+                  kind="empty"
+                  title={`Belum ada mata kuliah ${currentSemesterMeta.title} Post-UTS`}
+                  description="Mata kuliah untuk tahap Post-UTS pada semester ini belum ditambahkan."
+                  actionLabel={isAdmin ? 'Tambah Mata Kuliah' : undefined}
+                  onAction={isAdmin ? () => openAddSubjectModal(selectedSemester, 'post-uts') : undefined}
+                />
+              ) : (
+                <div className="flex flex-col gap-1">
+                  {postUtsSubjects.map((sub, idx) =>
+                    renderStackedSubjectRow(sub, idx, postUtsSubjects.length, 'Post-UTS')
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+      </section>
+
+      {/* 3. Practical Interactive Sandboxes */}
+      <section className="space-y-4">
+        <MikuSectionHeader
+          icon={<Terminal size={19} />}
+          title="Sandbox Praktikum"
+          subtitle="Lingkungan latihan langsung di peramban untuk pemrograman PHP dan query SQL"
+        />
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <Link
+            to="/tools/php"
+            className="group bg-miku-card hover:bg-miku-elevated border border-miku-border rounded-[24px] p-5 sm:p-6 flex items-start justify-between gap-4 transition-colors"
+          >
+            <div className="flex items-start gap-4 min-w-0">
+              <ScallopedBadge variant="primary" size="lg">
+                <Code2 size={21} />
+              </ScallopedBadge>
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-bold text-miku-text group-hover:text-miku-primary transition-colors">
+                    PHP Training & Code Runner
+                  </h3>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-miku-primary-container text-miku-on-primary-container">
+                    PHP 8.5
                   </span>
                 </div>
+                <p className="text-xs sm:text-sm text-miku-muted leading-relaxed">
+                  Pelajari variabel, percabangan, perulangan, array, hingga studi kasus form penjualan lalu jalankan kodenya langsung.
+                </p>
               </div>
+            </div>
+            <MikuChevronBadge className="mt-1" />
+          </Link>
 
-              {/* Sub-Section A: Pre-UTS */}
-              <div className="space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#080c14]/65 border border-white/10 border-l-4 border-l-emerald-400/80 backdrop-blur-md">
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex flex-wrap items-center gap-2">
-                      <span>{sem.title} — Pre-UTS</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-white/10 text-slate-200 border border-white/15">
-                        {preUtsSubjects.length} Mata Kuliah
-                      </span>
-                    </h3>
-                    <p className="text-xs text-slate-300 mt-0.5">{sem.preDesc}</p>
-                  </div>
-
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => openAddSubjectModal(sem.semester, 'pre-uts')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/35 text-xs font-semibold transition-all shrink-0"
-                    >
-                      <Plus size={14} />
-                      <span>Tambah Mata Kuliah</span>
-                    </button>
-                  )}
+          <Link
+            to="/tools/sql"
+            className="group bg-miku-card hover:bg-miku-elevated border border-miku-border rounded-[24px] p-5 sm:p-6 flex items-start justify-between gap-4 transition-colors"
+          >
+            <div className="flex items-start gap-4 min-w-0">
+              <ScallopedBadge variant="brand" size="lg">
+                <Database size={21} />
+              </ScallopedBadge>
+              <div className="space-y-1.5 min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-base font-bold text-miku-text group-hover:text-miku-primary transition-colors">
+                    SQL Sandbox & Skema Restoran
+                  </h3>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-miku-chip text-miku-muted">
+                    SQLite
+                  </span>
                 </div>
-
-                {preUtsSubjects.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl border border-dashed border-white/15 bg-[#080c14]/45 backdrop-blur-md text-xs text-slate-400">
-                    Belum ada mata kuliah pada {sem.title} Pre-UTS.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {preUtsSubjects.map(sub => renderSubjectCard(sub, 'Pre-UTS'))}
-                  </div>
-                )}
+                <p className="text-xs sm:text-sm text-miku-muted leading-relaxed">
+                  Uji perintah DDL, DML, SELECT, JOIN, dan GROUP BY pada skema basis data restoran dengan opsi reset instan.
+                </p>
               </div>
+            </div>
+            <MikuChevronBadge className="mt-1" />
+          </Link>
+        </div>
+      </section>
 
-              {/* Sub-Section B: Post-UTS */}
-              <div className="space-y-4 pt-2">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-[#080c14]/65 border border-white/10 border-l-4 border-l-indigo-400/80 backdrop-blur-md">
-                  <div>
-                    <h3 className="text-sm sm:text-base font-bold text-slate-100 flex flex-wrap items-center gap-2">
-                      <span>{sem.title} — Post-UTS</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-                        {postUtsSubjects.length} Mata Kuliah
-                      </span>
-                    </h3>
-                    <p className="text-xs text-slate-300 mt-0.5">{sem.postDesc}</p>
-                  </div>
-
-                  {isAdmin && (
-                    <button
-                      type="button"
-                      onClick={() => openAddSubjectModal(sem.semester, 'post-uts')}
-                      className="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 text-indigo-300 border border-indigo-500/35 text-xs font-semibold transition-all shrink-0"
-                    >
-                      <Plus size={14} />
-                      <span>Tambah Mata Kuliah</span>
-                    </button>
-                  )}
-                </div>
-
-                {postUtsSubjects.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl border border-dashed border-white/15 bg-[#080c14]/45 backdrop-blur-md text-xs text-slate-400">
-                    Belum ada mata kuliah pada {sem.title} Post-UTS.
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-                    {postUtsSubjects.map(sub => renderSubjectCard(sub, 'Post-UTS'))}
-                  </div>
-                )}
-              </div>
-            </section>
-          );
-        })}
-      </div>
-
-      {/* Info Modal / Notice Popup for Coming-Soon Subjects */}
+      {/* Coming-Soon Notice Dialog */}
       {activeNotice && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="coming-soon-title"
           onClick={() => setActiveNotice(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
         >
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="max-w-md w-full bg-slate-950/90 border border-white/15 rounded-2xl p-6 shadow-2xl space-y-4 backdrop-blur-2xl"
+            onClick={e => e.stopPropagation()}
+            className="max-w-md w-full bg-miku-card border border-miku-border-strong rounded-[28px] p-6 shadow-xl space-y-4"
           >
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <div className="flex items-center gap-2 text-indigo-400 font-semibold text-xs font-mono uppercase tracking-wider">
-                <Compass size={15} />
-                <span>Status Kurikulum {activeNotice.period}</span>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <ScallopedBadge variant="container" size="sm">
+                  <Layers size={16} />
+                </ScallopedBadge>
+                <div>
+                  <span className="text-xs font-semibold text-miku-primary">
+                    Status Kurikulum {activeNotice.period}
+                  </span>
+                  <h3 id="coming-soon-title" className="text-base font-bold text-miku-text">
+                    {activeNotice.title}
+                  </h3>
+                </div>
               </div>
               <button
+                type="button"
                 onClick={() => setActiveNotice(null)}
-                className="p-1 rounded-lg hover:bg-white/10 text-slate-400 hover:text-white transition-colors"
-                aria-label="Tutup"
+                aria-label="Tutup pemberitahuan"
+                className="w-11 h-11 -mr-2 -mt-1 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors shrink-0"
               >
-                <X size={16} />
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
-            <div>
-              <h3 className="text-lg font-bold text-slate-100">{activeNotice.title}</h3>
-              <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-                Materi perkuliahan, rangkuman bab, dan bank soal untuk seksi <strong>{activeNotice.period}</strong> pada mata kuliah ini sedang dalam proses sinkronisasi dan digitalisasi bersama tim kurikulum dosen.
-              </p>
-              <div className="mt-3 p-3 rounded-xl bg-white/[0.03] border border-white/5 text-[11px] text-slate-400 flex items-start gap-2">
-                <Info size={14} className="shrink-0 mt-0.5 text-slate-300" />
-                <span>Untuk saat ini, Anda dapat memanfaatkan seluruh materi aktif <strong>Pre-UTS Semester 1</strong> yang sudah lengkap dengan modul dan kuis CBT.</span>
-              </div>
+            <p className="text-sm text-miku-muted leading-relaxed">
+              Modul perkuliahan, ringkasan bab, dan bank soal untuk bagian{' '}
+              <strong className="text-miku-text">{activeNotice.period}</strong> pada mata kuliah ini masih dalam tahap penyusunan.
+            </p>
+
+            <div className="p-3.5 rounded-2xl bg-miku-chip border border-miku-border text-xs text-miku-muted flex items-start gap-2.5">
+              <Info size={15} aria-hidden="true" className="shrink-0 mt-0.5 text-miku-primary" />
+              <span>
+                Saat ini seluruh materi aktif pada Semester 1 Pre-UTS sudah lengkap dengan berkas unduhan, ringkasan bab, dan kuis CBT.
+              </span>
             </div>
 
-            <div className="flex justify-end pt-2">
+            <div className="flex justify-end pt-1">
               <button
+                type="button"
                 onClick={() => setActiveNotice(null)}
-                className="px-4 py-2 rounded-full bg-white/10 hover:bg-white/20 text-slate-200 text-xs font-semibold transition-colors"
+                className="min-h-[44px] px-5 py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary text-sm font-bold hover:opacity-90 transition-opacity"
               >
-                Tutup
+                Mengerti
               </button>
             </div>
           </div>
@@ -882,7 +742,11 @@ export const HomePage: React.FC<HomePageProps> = ({ subjects, user, onSubjectsCh
       {/* Admin Add / Edit Subject Modal */}
       {subjectModalState.isOpen && (
         <SubjectFormModal
-          key={subjectModalState.editing ? subjectModalState.editing.id : `new-${subjectModalState.semester}-${subjectModalState.section}`}
+          key={
+            subjectModalState.editing
+              ? subjectModalState.editing.id
+              : `new-${subjectModalState.semester}-${subjectModalState.section}`
+          }
           isOpen={subjectModalState.isOpen}
           onClose={() => setSubjectModalState(prev => ({ ...prev, isOpen: false }))}
           editingSubject={subjectModalState.editing}

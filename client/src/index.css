@@ -2,39 +2,122 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+:root,
+.dark {
   color-scheme: dark;
-  --bg-primary: #030712;
-  --bg-card: rgba(15, 23, 42, 0.5);
-  --border-card: rgba(255, 255, 255, 0.12);
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
+  --miku-bg: #0E1513;
+  --miku-card: #161D1C;
+  --miku-card-elevated: #1A2120;
+  --miku-chip: #252B2A;
+  --miku-code-bg: #0B1110;
+  --miku-secondary-container: #334B47;
+  --miku-primary: #82D5C8;
+  --miku-brand: #39C5BB;
+  --miku-on-primary: #003731;
+  --miku-primary-container: #005048;
+  --miku-on-primary-container: #9EF2E4;
+  --miku-on-surface: #DDE4E1;
+  --miku-on-surface-variant: #BEC9C6;
+  --miku-outline: #899390;
+  --miku-border-subtle: #283634;
+  --miku-border-interactive: #6E8580;
+  --miku-mint: #7FD192;
+  --miku-mint-bg: #142B1E;
+  --miku-warning: #FFB74D;
+  --miku-warning-bg: #2E2414;
+  --miku-error: #FFB4AB;
+  --miku-error-bg: #351818;
+  --miku-sky: #ADCAE6;
+  --miku-header-grad-from: #82D5C8;
+  --miku-header-grad-to: #ADCAE6;
+  --miku-header-icon: #003731;
 }
 
-html {
-  background-color: #030712;
-  color-scheme: dark;
+.light {
+  color-scheme: light;
+  --miku-bg: #F2F7F6;
+  --miku-card: #FFFFFF;
+  --miku-card-elevated: #EAF2F0;
+  --miku-chip: #E4EFEC;
+  --miku-code-bg: #101A18;
+  --miku-secondary-container: #CFE0DC;
+  --miku-primary: #006B60;
+  --miku-brand: #007F74;
+  --miku-on-primary: #FFFFFF;
+  --miku-primary-container: #BFECE4;
+  --miku-on-primary-container: #003731;
+  --miku-on-surface: #121E1C;
+  --miku-on-surface-variant: #3D514D;
+  --miku-outline: #5D736E;
+  --miku-border-subtle: #D1E1DD;
+  --miku-border-interactive: #5D736E;
+  --miku-mint: #1A6B3C;
+  --miku-mint-bg: #E1F4E9;
+  --miku-warning: #8F5100;
+  --miku-warning-bg: #FDF1DF;
+  --miku-error: #A9323B;
+  --miku-error-bg: #FDEAEA;
+  --miku-sky: #2D5A7B;
+  --miku-header-grad-from: #BFECE4;
+  --miku-header-grad-to: #D4E7F8;
+  --miku-header-icon: #003731;
 }
 
-body {
-  margin: 0;
-  background-color: #030712;
-  color: #f8fafc;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  min-height: 100vh;
+@layer base {
+  html {
+    background-color: var(--miku-bg);
+    color: var(--miku-on-surface);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--miku-bg);
+    color: var(--miku-on-surface);
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    min-height: 100vh;
+    overflow-x: clip;
+  }
+
+  /* Interactive pointer affordance set once in the base layer (R-39) */
+  a[href],
+  button:not(:disabled),
+  summary,
+  select,
+  label[for],
+  input[type='checkbox']:not(:disabled),
+  input[type='radio']:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='tab']:not([aria-disabled='true']),
+  [role='switch']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  input:disabled,
+  select:disabled,
+  textarea:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  /* Visible high-contrast keyboard focus indicator across both themes (R-32) */
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--miku-primary);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--miku-primary-container);
+    color: var(--miku-on-primary-container);
+  }
 }
 
-::selection {
-  background: rgba(16, 185, 129, 0.35);
-  color: #ffffff;
-}
-
-/* Custom dark scrollbar */
+/* Restrained scrollbar */
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
 }
 
 ::-webkit-scrollbar-track {
@@ -42,61 +125,25 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15);
+  background: var(--miku-secondary-container);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.3);
+  background: var(--miku-outline);
 }
 
-/* ==============================================================================
-   SQUARE MATRIX GRID & FLUTED GLASS LIGHTING (Tidewell & Northline Style)
-   ============================================================================== */
-
-.square-grid-overlay {
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.1) 1.2px, transparent 1.2px);
-  background-size: 24px 24px;
-  pointer-events: none;
-}
-
-.fluted-glass-overlay {
-  position: absolute;
-  inset: 0;
-  background: 
-    repeating-linear-gradient(
-      90deg,
-      rgba(255, 255, 255, 0.05) 0px,
-      rgba(255, 255, 255, 0.05) 1.5px,
-      transparent 2px,
-      transparent 32px,
-      rgba(255, 255, 255, 0.02) 33px,
-      rgba(255, 255, 255, 0.06) 34px
-    ),
-    linear-gradient(
-      180deg,
-      rgba(3, 7, 18, 0.75) 0%,
-      rgba(3, 7, 18, 0.15) 35%,
-      rgba(3, 7, 18, 0.5) 75%,
-      rgba(3, 7, 18, 0.95) 100%
-    );
-  pointer-events: none;
-}
-
-/* Smooth Fade In Up Animation for Main Page */
-@keyframes heroFadeInUp {
-  0% {
-    opacity: 0;
-    transform: translateY(16px);
+/* Respect user reduced-motion preference globally (R-39) */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
-.animate-fade-in-up {
-  animation: heroFadeInUp 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

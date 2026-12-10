@@ -832,65 +832,63 @@ export const PHPSandbox: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-2xl border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-[#0e1422] to-[#0e1422] p-6 shadow-xl">
+      <div className="rounded-[24px] border border-miku-border bg-miku-card p-5 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mb-2">
-              <Code2 size={13} />
-              <span>PHP Training</span>
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-miku-primary">
+              <Code2 size={14} aria-hidden="true" />
+              <span>Kurikulum Praktikum PHP</span>
             </div>
-            <h2 className="text-xl font-bold text-slate-100">Belajar PHP dari Dasar hingga Studi Kasus Form Penjualan</h2>
-            <p className="text-xs text-slate-400 mt-1 max-w-2xl leading-relaxed">
-              Ikuti topik secara berurutan, baca penjelasan, lalu jalankan dan ubah contoh kode langsung di server latihan.
-              Materi disusun mengikuti praktikum Algoritma dan Pemrograman sampai tugas form penjualan.
+            <h2 className="text-lg sm:text-xl font-bold text-miku-text">
+              Belajar PHP dari Dasar hingga Studi Kasus Form Penjualan
+            </h2>
+            <p className="text-xs sm:text-sm text-miku-muted max-w-2xl leading-relaxed">
+              Ikuti topik secara berurutan, baca penjelasan, lalu ubah dan jalankan kode langsung di server latihan.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-slate-400 shrink-0">
-            <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
+            <span className="px-3 py-1 rounded-full bg-miku-chip text-miku-text">
               {PHP_TOPICS.length} topik
             </span>
-            <span className="px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10">
+            <span className="px-3 py-1 rounded-full bg-miku-primary-container text-miku-on-primary-container font-semibold">
               PHP 8.5
-            </span>
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-300">
-              Langsung dieksekusi
             </span>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-6 items-start">
-        <aside className="lg:sticky lg:top-24 space-y-3">
+      <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-6 items-start">
+        <aside className="lg:sticky lg:top-20 space-y-3">
           <div className="lg:hidden">
-            <label htmlFor="php-topic" className="text-[11px] font-mono text-slate-500 px-1">
-              Pilih topik
+            <label htmlFor="php-topic" className="block text-xs font-semibold text-miku-text mb-1.5">
+              Pilih topik PHP
             </label>
             <select
               id="php-topic"
               value={selectedId}
               onChange={event => handleSelectTopic(event.target.value)}
-              className="mt-1 w-full bg-slate-950/40 border border-white/10 rounded-xl px-3 py-2.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500/40 backdrop-blur-md"
+              className="w-full min-h-[44px] bg-miku-card border border-miku-border-strong rounded-2xl px-3.5 py-2.5 text-sm text-miku-text focus:border-miku-primary"
             >
               {PHP_TOPICS.map((item, index) => (
-                <option key={item.id} value={item.id} className="bg-slate-900 text-slate-100">
+                <option key={item.id} value={item.id}>
                   {index + 1}. {item.title}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="hidden lg:block bg-slate-950/40 border border-white/10 rounded-2xl p-3 max-h-[calc(100vh-8rem)] overflow-y-auto backdrop-blur-md">
-            <div className="flex items-center gap-2 px-2 pb-2 mb-2 border-b border-white/5">
-              <BookOpen size={14} className="text-emerald-400" />
-              <span className="text-[11px] font-semibold tracking-wide text-slate-300 uppercase">
-                Materi PHP Training
+          <div className="hidden lg:block bg-miku-card border border-miku-border rounded-[24px] p-3.5 max-h-[calc(100vh-8rem)] overflow-y-auto">
+            <div className="flex items-center gap-2 px-2 pb-2.5 mb-2.5 border-b border-miku-border">
+              <BookOpen size={15} aria-hidden="true" className="text-miku-primary" />
+              <span className="text-xs font-bold text-miku-primary">
+                Daftar Materi PHP
               </span>
             </div>
 
             {GROUP_NAMES.map(groupName => (
-              <div key={groupName} className="mb-3 last:mb-0">
-                <div className="px-2 py-1 text-[10px] font-mono uppercase tracking-wider text-slate-500">
+              <div key={groupName} className="mb-3.5 last:mb-0">
+                <div className="px-2 py-1 text-xs font-semibold text-miku-muted">
                   {groupName}
                 </div>
                 <div className="space-y-0.5">
@@ -900,14 +898,16 @@ export const PHPSandbox: React.FC = () => {
                     return (
                       <button
                         key={item.id}
+                        type="button"
+                        aria-current={isActive ? 'true' : undefined}
                         onClick={() => handleSelectTopic(item.id)}
-                        className={`w-full flex items-start gap-2 px-2 py-1.5 rounded-lg text-left text-[11px] leading-snug transition-colors ${
+                        className={`w-full min-h-[40px] flex items-start gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs leading-snug transition-colors ${
                           isActive
-                            ? 'bg-emerald-500/10 text-emerald-300 font-semibold'
-                            : 'text-slate-400 hover:bg-white/[0.04] hover:text-slate-200'
+                            ? 'bg-miku-primary-container text-miku-on-primary-container font-semibold'
+                            : 'text-miku-muted hover:bg-miku-elevated hover:text-miku-text'
                         }`}
                       >
-                        <span className={`font-mono text-[10px] mt-0.5 ${isActive ? 'text-emerald-400' : 'text-slate-600'}`}>
+                        <span className="font-mono text-[11px] mt-0.5 shrink-0 opacity-80">
                           {String(index + 1).padStart(2, '0')}
                         </span>
                         <span>{item.title}</span>
@@ -919,14 +919,14 @@ export const PHPSandbox: React.FC = () => {
             ))}
           </div>
 
-          <div className="hidden lg:block px-1">
-            <div className="flex items-center justify-between text-[10px] font-mono text-slate-500">
+          <div className="hidden lg:block px-2">
+            <div className="flex items-center justify-between text-xs font-mono text-miku-muted">
               <span>Progres materi</span>
               <span>{topicIndex + 1} / {PHP_TOPICS.length}</span>
             </div>
-            <div className="mt-1.5 h-1.5 rounded-full bg-white/5 overflow-hidden">
+            <div className="mt-1.5 h-2 rounded-full bg-miku-chip overflow-hidden">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all"
+                className="h-full rounded-full bg-miku-primary transition-all"
                 style={{ width: `${((topicIndex + 1) / PHP_TOPICS.length) * 100}%` }}
               />
             </div>
@@ -934,38 +934,38 @@ export const PHPSandbox: React.FC = () => {
         </aside>
 
         <div className="space-y-5 min-w-0">
-          <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-5 sm:p-6 backdrop-blur-md">
-            <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono mb-3">
-              <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+          <div className="bg-miku-card border border-miku-border rounded-[24px] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2 text-xs mb-3">
+              <span className="px-2.5 py-1 rounded-full bg-miku-primary-container text-miku-on-primary-container font-semibold">
                 {topic.group}
               </span>
-              <span className="text-slate-500">
+              <span className="font-mono text-miku-muted">
                 Topik {topicIndex + 1} dari {PHP_TOPICS.length}
               </span>
             </div>
 
-            <h3 className="text-lg sm:text-xl font-bold text-slate-100">{topic.title}</h3>
-            <p className="text-xs text-slate-400 mt-1">{topic.summary}</p>
+            <h3 className="text-lg sm:text-xl font-bold text-miku-text">{topic.title}</h3>
+            <p className="text-sm text-miku-muted mt-1">{topic.summary}</p>
 
             <div className="mt-4 space-y-2.5">
               {topic.intro.map((paragraph, index) => (
-                <p key={index} className="text-xs sm:text-[13px] text-slate-300 leading-relaxed">
+                <p key={index} className="text-sm text-miku-text leading-[1.7]">
                   {paragraph}
                 </p>
               ))}
             </div>
 
-            <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.02] p-4">
-              <div className="flex items-center gap-2 mb-2">
-                <CheckCircle2 size={14} className="text-emerald-400" />
-                <span className="text-[11px] font-semibold text-slate-200 uppercase tracking-wide">
-                  Yang akan dipelajari
+            <div className="mt-5 rounded-2xl border border-miku-border bg-miku-chip p-4">
+              <div className="flex items-center gap-2 mb-2.5">
+                <CheckCircle2 size={15} aria-hidden="true" className="text-miku-primary" />
+                <span className="text-xs font-bold text-miku-text">
+                  Poin yang dipelajari
                 </span>
               </div>
               <ul className="space-y-1.5">
                 {topic.points.map((point, index) => (
-                  <li key={index} className="flex items-start gap-2 text-[11.5px] text-slate-400 leading-relaxed">
-                    <span className="mt-1.5 w-1 h-1 rounded-full bg-emerald-500 shrink-0" />
+                  <li key={index} className="flex items-start gap-2.5 text-xs sm:text-sm text-miku-muted leading-relaxed">
+                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-miku-primary shrink-0" aria-hidden="true" />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -973,41 +973,47 @@ export const PHPSandbox: React.FC = () => {
             </div>
 
             {topic.note && (
-              <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/20 bg-amber-500/[0.06] p-3.5">
-                <Lightbulb size={14} className="text-amber-400 shrink-0 mt-0.5" />
-                <p className="text-[11.5px] text-amber-200/80 leading-relaxed">{topic.note}</p>
+              <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-miku-warning/35 bg-miku-warning-bg p-3.5">
+                <Lightbulb size={15} aria-hidden="true" className="text-miku-warning shrink-0 mt-0.5" />
+                <p className="text-xs sm:text-sm text-miku-text leading-relaxed">{topic.note}</p>
               </div>
             )}
           </div>
 
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-            <div className="bg-slate-950/40 border border-white/10 rounded-2xl overflow-hidden shadow-xl flex flex-col backdrop-blur-md">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.02] gap-2">
-                <div className="flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0">
-                  <Terminal size={14} className="text-emerald-400 shrink-0" />
-                  <span className="truncate">{topic.filename}</span>
+            <div className="bg-miku-card border border-miku-border rounded-[24px] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-miku-border bg-miku-elevated gap-2">
+                <div className="flex items-center gap-2 text-xs font-mono text-miku-muted min-w-0">
+                  <Terminal size={14} aria-hidden="true" className="text-miku-primary shrink-0" />
+                  <label htmlFor="php-code-editor" className="truncate">
+                    {topic.filename}
+                  </label>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
+                    type="button"
                     onClick={handleResetCode}
+                    aria-label="Kembalikan contoh kode awal"
                     title="Kembalikan contoh kode"
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/[0.06] transition-colors"
+                    className="w-11 h-11 rounded-2xl text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors"
                   >
-                    <RotateCcw size={14} />
+                    <RotateCcw size={15} aria-hidden="true" />
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleRunCode()}
                     disabled={executing}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-all shadow-lg shadow-emerald-900/30 disabled:opacity-50"
+                    className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-xs sm:text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
                   >
-                    <Play size={12} fill="currentColor" />
+                    <Play size={13} aria-hidden="true" fill="currentColor" />
                     <span>{executing ? 'Menjalankan...' : 'Jalankan'}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="p-3 bg-[#070a10]">
+              <div className="p-3.5 bg-miku-code">
                 <textarea
+                  id="php-code-editor"
                   value={code}
                   onChange={event => setCode(event.target.value)}
                   onKeyDown={event => {
@@ -1017,47 +1023,51 @@ export const PHPSandbox: React.FC = () => {
                     }
                   }}
                   rows={Math.min(Math.max(code.split('\n').length + 1, 14), 30)}
-                  className="w-full bg-transparent font-mono text-[11.5px] sm:text-xs text-slate-100 focus:outline-none resize-none leading-relaxed p-1"
+                  className="w-full bg-transparent font-mono text-xs text-[#DDE4E1] focus:outline-none resize-none leading-relaxed p-1"
                   placeholder="<?php echo 'Hello World'; ?>"
                   spellCheck={false}
                 />
               </div>
 
-              <div className="px-4 py-2 bg-white/[0.02] border-t border-white/10 flex items-center justify-between text-[10px] font-mono text-slate-500">
+              <div className="px-4 py-2.5 bg-miku-elevated border-t border-miku-border flex items-center justify-between text-xs font-mono text-miku-muted">
                 <span>Ctrl + Enter untuk menjalankan</span>
                 {executionTime !== null && (
-                  <span className="flex items-center gap-1 text-emerald-400">
-                    <Clock size={11} />
+                  <span className="flex items-center gap-1 text-miku-primary font-semibold">
+                    <Clock size={12} aria-hidden="true" />
                     <span>{executionTime} ms</span>
                   </span>
                 )}
               </div>
             </div>
 
-            <div className="bg-slate-950/40 border border-white/10 rounded-2xl overflow-hidden shadow-xl flex flex-col backdrop-blur-md">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-white/[0.02] gap-2">
-                <div className="flex items-center gap-2 text-xs font-mono text-slate-400 min-w-0">
-                  <Globe size={14} className="text-cyan-400 shrink-0" />
-                  <span className="truncate">Hasil</span>
+            <div className="bg-miku-card border border-miku-border rounded-[24px] overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-miku-border bg-miku-elevated gap-2">
+                <div className="flex items-center gap-2 text-xs font-mono text-miku-muted min-w-0">
+                  <Globe size={14} aria-hidden="true" className="text-miku-primary shrink-0" />
+                  <span className="truncate">Hasil Eksekusi</span>
                 </div>
 
-                <div className="flex items-center gap-1 bg-white/[0.04] p-0.5 rounded-lg border border-white/10 text-xs shrink-0">
+                <div className="inline-flex items-center gap-1 bg-miku-chip p-1 rounded-2xl border border-miku-border text-xs shrink-0">
                   <button
+                    type="button"
+                    aria-pressed={outputView === 'html'}
                     onClick={() => setOutputView('html')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-medium transition-colors ${
+                    className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors ${
                       outputView === 'html'
-                        ? 'bg-emerald-500/20 text-emerald-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-miku-primary text-miku-on-primary'
+                        : 'text-miku-muted hover:text-miku-text'
                     }`}
                   >
                     Tampilan
                   </button>
                   <button
+                    type="button"
+                    aria-pressed={outputView === 'raw'}
                     onClick={() => setOutputView('raw')}
-                    className={`px-2 py-1 rounded-md text-[10px] font-medium transition-colors ${
+                    className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors ${
                       outputView === 'raw'
-                        ? 'bg-emerald-500/20 text-emerald-300 font-semibold'
-                        : 'text-slate-400 hover:text-slate-200'
+                        ? 'bg-miku-primary text-miku-on-primary'
+                        : 'text-miku-muted hover:text-miku-text'
                     }`}
                   >
                     Stdout
@@ -1067,8 +1077,11 @@ export const PHPSandbox: React.FC = () => {
 
               <div className="p-4 min-h-[320px]">
                 {error && (
-                  <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs flex items-start gap-2.5 mb-3">
-                    <AlertCircle size={15} className="shrink-0 mt-0.5" />
+                  <div
+                    role="alert"
+                    className="p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs flex items-start gap-2.5 mb-3"
+                  >
+                    <AlertCircle size={15} aria-hidden="true" className="shrink-0 mt-0.5" />
                     <div className="font-mono whitespace-pre-wrap break-words">{error}</div>
                   </div>
                 )}
@@ -1077,11 +1090,13 @@ export const PHPSandbox: React.FC = () => {
                   <iframe
                     title={`Pratinjau ${topic.filename}`}
                     srcDoc={getIframeDoc(output)}
-                    className="w-full h-[340px] bg-white rounded-xl border border-white/10 shadow-inner"
+                    width={600}
+                    height={340}
+                    className="w-full h-[340px] bg-white rounded-2xl border border-miku-border"
                     sandbox="allow-same-origin allow-forms allow-scripts"
                   />
                 ) : (
-                  <pre className="p-4 rounded-xl bg-[#070a10] border border-white/10 font-mono text-xs text-slate-200 min-h-[300px] max-h-[340px] overflow-auto whitespace-pre-wrap leading-relaxed">
+                  <pre className="p-4 rounded-2xl bg-miku-code border border-miku-border font-mono text-xs text-[#DDE4E1] min-h-[300px] max-h-[340px] overflow-auto whitespace-pre-wrap leading-relaxed">
                     {output || '// Tidak ada keluaran'}
                   </pre>
                 )}
@@ -1091,21 +1106,23 @@ export const PHPSandbox: React.FC = () => {
 
           <div className="flex items-center justify-between gap-3">
             <button
+              type="button"
               onClick={() => prevTopic && handleSelectTopic(prevTopic.id)}
               disabled={!prevTopic}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 text-xs font-medium text-slate-300 transition-colors disabled:opacity-30 disabled:cursor-not-allowed min-w-0"
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-card hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-semibold text-miku-text transition-colors disabled:opacity-35 min-w-0"
             >
-              <ChevronLeft size={14} className="shrink-0" />
+              <ChevronLeft size={15} aria-hidden="true" className="shrink-0" />
               <span className="truncate">{prevTopic ? prevTopic.title : 'Topik sebelumnya'}</span>
             </button>
 
             <button
+              type="button"
               onClick={() => nextTopic && handleSelectTopic(nextTopic.id)}
               disabled={!nextTopic}
-              className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-colors disabled:opacity-30 disabled:cursor-not-allowed min-w-0"
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-35 min-w-0"
             >
               <span className="truncate">{nextTopic ? nextTopic.title : 'Selesai'}</span>
-              <ChevronRight size={14} className="shrink-0" />
+              <ChevronRight size={15} aria-hidden="true" className="shrink-0" />
             </button>
           </div>
         </div>

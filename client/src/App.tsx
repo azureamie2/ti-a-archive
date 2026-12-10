@@ -1,18 +1,14 @@
-import { useState, useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
 import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
-import { FlutedBackground } from './components/FlutedBackground';
-import ClickSpark from './components/ClickSpark';
-import GradualBlur from './components/GradualBlur';
+import { MikuStateCard } from './components/MikuUI';
 import { HomePage } from './pages/HomePage';
 import { fetchSubjects, getStoredUser } from './lib/api';
+import { useTheme } from './lib/theme';
 import type { Subject, User } from './types';
 
-const AsciiBackground = lazy(() =>
-  import('./components/AsciiBackground').then(m => ({ default: m.AsciiBackground }))
-);
 const SubjectPage = lazy(() =>
   import('./pages/SubjectPage').then(m => ({ default: m.SubjectPage }))
 );
@@ -24,108 +20,113 @@ const ToolPage = lazy(() =>
 );
 
 const RouteFallback = () => (
-  <div className="py-24 flex items-center justify-center">
-    <div className="w-6 h-6 rounded-full border-2 border-emerald-400/30 border-t-emerald-400 animate-spin" />
+  <div className="py-12 max-w-xl mx-auto">
+    <MikuStateCard
+      kind="loading"
+      title="Memuat halaman..."
+      description="Menyiapkan materi dan komponen belajar."
+    />
   </div>
 );
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [subjectsLoading, setSubjectsLoading] = useState(true);
+  const [subjectsError, setSubjectsError] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(() => getStoredUser());
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 768 : false));
-  const [mountAscii, setMountAscii] = useState(false);
 
-  const loadSubjects = async () => {
+  const loadSubjects = useCallback(async () => {
+    setSubjectsLoading(true);
+    setSubjectsError(null);
     try {
       const data = await fetchSubjects();
       setSubjects(data);
     } catch (err) {
-      console.error('Failed to load subjects:', err);
+      const msg = err instanceof Error ? err.message : 'Gagal memuat daftar mata kuliah.';
+      setSubjectsError(msg);
+    } finally {
+      setSubjectsLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     loadSubjects();
+  }, [loadSubjects]);
 
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', checkMobile);
-
-    // Mount heavy ASCII canvas right after the first paint so Hero & typewriter start instantaneously
-    const rafId = requestAnimationFrame(() => setMountAscii(true));
-
-    return () => {
-      window.removeEventListener('resize', checkMobile);
-      cancelAnimationFrame(rafId);
+  // Global Ctrl+K / Cmd+K opens or toggles the quick search palette
+  useEffect(() => {
+    const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandOpen(prev => !prev);
+      }
     };
+    window.addEventListener('keydown', handleGlobalKeyDown);
+    return () => window.removeEventListener('keydown', handleGlobalKeyDown);
   }, []);
 
   return (
     <BrowserRouter>
-      <ClickSpark
-        sparkColor={['#34d399', '#22d3ee', '#e2e8f0']}
-        sparkSize={9}
-        sparkRadius={18}
-        sparkCount={7}
-        duration={360}
-        shape="streak"
-        glow={0.35}
-        disabled={isMobile}
-        className="min-h-screen text-slate-100 flex flex-col font-sans selection:bg-emerald-500/30 selection:text-white relative bg-[#04060c]"
-      >
-        {/* Dynamic Background: Lazy ASCII Art on Desktop, Smooth CSS Aurora on Mobile */}
-        {!isMobile ? (
-          mountAscii ? (
-            <Suspense fallback={<div className="fixed inset-0 z-0 bg-[#04060c]" aria-hidden="true" />}>
-              <AsciiBackground />
-            </Suspense>
-          ) : (
-            <div className="fixed inset-0 z-0 bg-[#04060c]" aria-hidden="true" />
-          )
-        ) : (
-          <FlutedBackground />
-        )}
+      <div className="min-h-screen bg-miku-bg text-miku-text flex flex-col font-sans">
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-miku-primary focus:text-miku-on-primary focus:text-sm focus:font-semibold"
+        >
+          Loncat ke konten utama
+        </a>
 
-        {/* Progressive top optical blur as content scrolls beneath the floating navbar */}
-        {!isMobile && (
-          <GradualBlur
-            position="top"
-            target="page"
-            height="5.25rem"
-            strength={1.1}
-            layers={6}
-            opacity={0.9}
-            tint="rgba(4, 6, 12, 0.35)"
-            autoHide
-            zIndex={40}
-          />
-        )}
-
-        {/* Floating Frosted Pill Navbar */}
         <Navbar
           user={user}
+          theme={theme}
+          onToggleTheme={toggleTheme}
           onOpenAuth={() => setIsAuthOpen(true)}
           onOpenCommand={() => setIsCommandOpen(true)}
           subjects={subjects}
           onUserLogout={() => setUser(null)}
         />
 
-        {/* Main Content with top padding for floating navbar */}
-        <main className="relative z-10 flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-24 pb-16">
+        <main
+          id="main-content"
+          className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:pb-16"
+        >
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               <Route
                 path="/"
-                element={<HomePage subjects={subjects} user={user} onSubjectsChange={loadSubjects} />}
+                element={
+                  <HomePage
+                    subjects={subjects}
+                    loading={subjectsLoading}
+                    error={subjectsError}
+                    onRetry={loadSubjects}
+                    user={user}
+                    onSubjectsChange={loadSubjects}
+                  />
+                }
               />
               <Route
                 path="/subject/:slug"
-                element={<SubjectPage subjects={subjects} user={user} onSubjectsChange={loadSubjects} />}
+                element={
+                  <SubjectPage
+                    subjects={subjects}
+                    subjectsLoading={subjectsLoading}
+                    user={user}
+                    onSubjectsChange={loadSubjects}
+                  />
+                }
               />
               <Route
                 path="/admin"
-                element={<AdminPage subjects={subjects} user={user} onOpenAuth={() => setIsAuthOpen(true)} />}
+                element={
+                  <AdminPage
+                    subjects={subjects}
+                    user={user}
+                    onOpenAuth={() => setIsAuthOpen(true)}
+                  />
+                }
               />
               <Route path="/tools/php" element={<ToolPage tool="php" />} />
               <Route path="/tools/sql" element={<ToolPage tool="sql" />} />
@@ -134,21 +135,41 @@ export default function App() {
           </Suspense>
         </main>
 
-        <footer className="relative z-10 border-t border-white/10 py-8 text-xs text-slate-400 bg-slate-950/60 backdrop-blur-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span className="font-bold text-slate-200">StudyHub TI</span>
-              <span>•</span>
-              <span>Portal Pembelajaran & Ujian Mandiri Mahasiswa Teknik Informatika</span>
+        <footer className="border-t border-miku-border bg-miku-card py-6 pb-24 md:pb-6 text-xs text-miku-muted">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <span className="text-miku-primary">Study</span>
+                <span className="text-miku-text -ml-2">Hub TI</span>
+                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-miku-chip text-miku-muted">
+                  D3 TI
+                </span>
+              </div>
+              <p className="text-xs text-miku-muted">
+                Portal pembelajaran, ringkasan bab, latihan CBT, dan sandbox praktikum Semester 1 sampai 4.
+              </p>
             </div>
-            <div className="flex items-center gap-4 font-mono text-[11px]">
-              <span>Kurikulum Semester 1–4</span>
+
+            <div className="flex flex-wrap items-center gap-3 text-xs">
+              <Link
+                to="/tools/php"
+                className="min-h-[44px] inline-flex items-center px-2 text-miku-muted hover:text-miku-primary transition-colors"
+              >
+                PHP Training
+              </Link>
+              <Link
+                to="/tools/sql"
+                className="min-h-[44px] inline-flex items-center px-2 text-miku-muted hover:text-miku-primary transition-colors"
+              >
+                SQL Sandbox
+              </Link>
               {user ? (
-                <span>Masuk sebagai {user.name}</span>
+                <span className="px-2 text-miku-text font-medium">Masuk sebagai {user.name}</span>
               ) : (
                 <button
+                  type="button"
                   onClick={() => setIsAuthOpen(true)}
-                  className="text-slate-300 hover:underline"
+                  className="min-h-[44px] inline-flex items-center px-2 text-miku-primary font-semibold hover:underline"
                 >
                   Masuk Akun
                 </button>
@@ -157,7 +178,6 @@ export default function App() {
           </div>
         </footer>
 
-        {/* Global Modal & Command Palette */}
         <CommandMenu
           isOpen={isCommandOpen}
           onClose={() => setIsCommandOpen(false)}
@@ -172,7 +192,7 @@ export default function App() {
             setIsAuthOpen(false);
           }}
         />
-      </ClickSpark>
+      </div>
     </BrowserRouter>
   );
 }

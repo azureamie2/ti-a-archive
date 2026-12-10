@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Subject, User } from '../types';
 import { getAuthToken } from '../lib/api';
+import { MikuCard, ScallopedBadge, MikuSegmentedControl } from '../components/MikuUI';
 
 interface AdminPageProps {
   subjects: Subject[];
@@ -24,13 +25,17 @@ interface AdminPageProps {
 }
 
 export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth }) => {
-  // Purge legacy hardcoded default key if present in browser localStorage
-  if (typeof window !== 'undefined' && localStorage.getItem('studyhub_admin_key') === 'studyhub-admin-secret-2026') {
+  if (
+    typeof window !== 'undefined' &&
+    localStorage.getItem('studyhub_admin_key') === 'studyhub-admin-secret-2026'
+  ) {
     localStorage.removeItem('studyhub_admin_key');
   }
 
   const [adminKey, setAdminKey] = useState(
-    (typeof window !== 'undefined' && localStorage.getItem('studyhub_admin_key') && localStorage.getItem('studyhub_admin_key') !== 'studyhub-admin-secret-2026')
+    typeof window !== 'undefined' &&
+      localStorage.getItem('studyhub_admin_key') &&
+      localStorage.getItem('studyhub_admin_key') !== 'studyhub-admin-secret-2026'
       ? localStorage.getItem('studyhub_admin_key')!
       : ''
   );
@@ -38,7 +43,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   const [authError, setAuthError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'questions' | 'users'>('questions');
 
-  // Questions State
   const [questions, setQuestions] = useState<any[]>([]);
   const [selectedSubject, setSelectedSubject] = useState<string>('alpro');
   const [loading, setLoading] = useState(false);
@@ -53,7 +57,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   const [explanation, setExplanation] = useState('');
   const [points, setPoints] = useState(10);
 
-  // Users State
   const [users, setUsers] = useState<any[]>([]);
   const [userSearch, setUserSearch] = useState('');
   const [isUserModalOpen, setIsUserModalOpen] = useState(false);
@@ -63,20 +66,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   const [userRole, setUserRole] = useState<'student' | 'admin'>('student');
   const [userPassword, setUserPassword] = useState('');
 
+  useEffect(() => {
+    if (!isUserModalOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsUserModalOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isUserModalOpen]);
+
   const getAdminHeaders = (extra: Record<string, string> = {}) => {
     const headers: Record<string, string> = { ...extra };
     const token = getAuthToken();
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-    if (adminKey) {
-      headers['x-admin-key'] = adminKey;
-    }
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    if (adminKey) headers['x-admin-key'] = adminKey;
     return headers;
   };
 
   useEffect(() => {
-    // Only auto-verify if the user is explicitly an admin OR if they previously saved an admin key
     if (user?.role === 'admin' || (adminKey && adminKey.trim().length > 0)) {
       verifyKey();
     } else {
@@ -160,15 +167,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
       setMessage({ text: 'Soal berhasil disimpan.', type: 'success' });
       resetQuestionForm();
       verifyKey();
-    } catch (err: any) {
-      setMessage({ text: err.message, type: 'error' });
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : 'Gagal menyimpan soal.',
+        type: 'error'
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleDeleteQuestion = async (id: string) => {
-    if (!confirm('Apakah Anda yakin ingin menghapus butir soal ini?')) return;
+    if (!window.confirm('Apakah Anda yakin ingin menghapus butir soal ini?')) return;
     try {
       const res = await fetch(`/api/admin/questions/${id}`, {
         method: 'DELETE',
@@ -178,8 +188,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         setMessage({ text: 'Soal berhasil dihapus.', type: 'success' });
         verifyKey();
       }
-    } catch (err: any) {
-      setMessage({ text: err.message, type: 'error' });
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : 'Gagal menghapus soal.',
+        type: 'error'
+      });
     }
   };
 
@@ -205,7 +218,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
     setPoints(10);
   };
 
-  // User Management Handlers
   const handleOpenAddUser = () => {
     setEditingUserId(null);
     setUserNimOrEmail('');
@@ -215,11 +227,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
     setIsUserModalOpen(true);
   };
 
-  const handleOpenEditUser = (user: any) => {
-    setEditingUserId(user.id);
-    setUserNimOrEmail(user.nim_or_email);
-    setUserName(user.name);
-    setUserRole(user.role);
+  const handleOpenEditUser = (u: any) => {
+    setEditingUserId(u.id);
+    setUserNimOrEmail(u.nim_or_email);
+    setUserName(u.name);
+    setUserRole(u.role);
     setUserPassword('');
     setIsUserModalOpen(true);
   };
@@ -229,7 +241,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
     setLoading(true);
     setMessage(null);
 
-    const payload: any = {
+    const payload: Record<string, string> = {
       nim_or_email: userNimOrEmail,
       name: userName,
       role: userRole
@@ -254,15 +266,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
       setMessage({ text: data.message, type: 'success' });
       setIsUserModalOpen(false);
       verifyKey();
-    } catch (err: any) {
-      setMessage({ text: err.message, type: 'error' });
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : 'Gagal menyimpan pengguna.',
+        type: 'error'
+      });
     } finally {
       setLoading(false);
     }
   };
 
   const handleDeleteUser = async (id: string, name: string) => {
-    if (!confirm(`Hapus akun pengguna "${name}" beserta seluruh riwayat pengerjaan kuisnya?`)) return;
+    if (!window.confirm(`Hapus akun pengguna "${name}" beserta seluruh riwayat pengerjaan kuisnya?`)) {
+      return;
+    }
     try {
       const res = await fetch(`/api/admin/users/${id}`, {
         method: 'DELETE',
@@ -275,8 +292,11 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
       } else {
         throw new Error(data.error);
       }
-    } catch (err: any) {
-      setMessage({ text: err.message, type: 'error' });
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : 'Gagal menghapus pengguna.',
+        type: 'error'
+      });
     }
   };
 
@@ -290,12 +310,18 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage({ text: `Sinkronisasi selesai! ${data.syncedCount} berkas dipetakan ke server.`, type: 'success' });
+        setMessage({
+          text: `Sinkronisasi selesai: ${data.syncedCount} berkas dipetakan ke server.`,
+          type: 'success'
+        });
       } else {
         throw new Error(data.error);
       }
-    } catch (err: any) {
-      setMessage({ text: `Gagal sinkronisasi: ${err.message}`, type: 'error' });
+    } catch (err) {
+      setMessage({
+        text: `Gagal sinkronisasi: ${err instanceof Error ? err.message : 'error'}`,
+        type: 'error'
+      });
     } finally {
       setLoading(false);
     }
@@ -303,29 +329,37 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
 
   if (!isAuthenticated) {
     return (
-      <div className="max-w-md mx-auto py-16">
-        <div className="p-8 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-2xl space-y-4">
-          <div className="flex items-center gap-3 text-amber-400">
-            <ShieldAlert size={24} />
-            <h2 className="font-bold text-slate-100 text-lg">Autentikasi Administrator</h2>
+      <div className="max-w-md mx-auto py-8">
+        <MikuCard className="p-6 sm:p-8 space-y-5">
+          <div className="flex items-center gap-3">
+            <ScallopedBadge variant="warning" size="md">
+              <ShieldAlert size={19} />
+            </ScallopedBadge>
+            <div>
+              <h1 className="text-lg font-bold text-miku-text">Autentikasi Administrator</h1>
+              <p className="text-xs text-miku-muted">Pengelolaan bank soal dan pengguna</p>
+            </div>
           </div>
 
           {user && user.role !== 'admin' ? (
-            <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-300 space-y-1">
-              <p className="font-semibold">Akses Terbatas Mahasiswa</p>
-              <p className="text-slate-300">
-                Anda sedang masuk sebagai <strong>{user.name}</strong> ({user.nim_or_email}). Panel ini dikhususkan untuk Administrator (<code className="text-amber-200">usmanarul90@gmail.com</code>).
+            <div className="p-3.5 rounded-2xl bg-miku-warning-bg border border-miku-warning/35 text-xs text-miku-text space-y-1">
+              <p className="font-bold text-miku-warning">Akses terbatas akun mahasiswa</p>
+              <p className="text-miku-muted leading-relaxed">
+                Anda sedang masuk sebagai <strong className="text-miku-text">{user.name}</strong> ({user.nim_or_email}). Masuk dengan akun Administrator atau masukkan Admin Secret Key di bawah.
               </p>
             </div>
           ) : (
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Masuk dengan akun Administrator atau masukkan Admin Secret Key untuk mengelola portal StudyHub.
+            <p className="text-xs sm:text-sm text-miku-muted leading-relaxed">
+              Masuk dengan akun Administrator atau masukkan Admin Secret Key untuk membuka panel pengelolaan StudyHub.
             </p>
           )}
 
           {authError && (
-            <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-xs text-rose-300 flex items-center gap-2">
-              <AlertCircle size={15} />
+            <div
+              role="alert"
+              className="p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-xs text-miku-error flex items-center gap-2"
+            >
+              <AlertCircle size={15} aria-hidden="true" className="shrink-0" />
               <span>{authError}</span>
             </div>
           )}
@@ -334,203 +368,239 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
             <button
               type="button"
               onClick={onOpenAuth}
-              className="w-full py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.1] text-slate-200 border border-white/10 text-xs font-medium transition-colors"
+              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated text-miku-text border border-miku-border-strong text-sm font-semibold transition-colors"
             >
               Masuk dengan Akun Admin
             </button>
           )}
 
           <div className="relative flex py-1 items-center">
-            <div className="flex-grow border-t border-white/10"></div>
-            <span className="flex-shrink mx-3 text-[11px] text-slate-500 uppercase font-mono">atau gunakan Secret Key</span>
-            <div className="flex-grow border-t border-white/10"></div>
+            <div className="flex-grow border-t border-miku-border" />
+            <span className="flex-shrink mx-3 text-xs text-miku-muted">atau gunakan Secret Key</span>
+            <div className="flex-grow border-t border-miku-border" />
           </div>
 
-          <form onSubmit={e => { e.preventDefault(); verifyKey(); }} className="space-y-3">
-            <input
-              type="password"
-              value={adminKey}
-              onChange={e => setAdminKey(e.target.value)}
-              placeholder="Masukkan Admin Secret Key..."
-              className="w-full bg-[#161f33] border border-white/10 rounded-xl px-4 py-2.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
-            />
+          <form
+            onSubmit={e => {
+              e.preventDefault();
+              verifyKey();
+            }}
+            className="space-y-3"
+          >
+            <div>
+              <label htmlFor="admin-secret-input" className="block text-xs font-semibold text-miku-text mb-1.5">
+                Admin Secret Key
+              </label>
+              <input
+                id="admin-secret-input"
+                type="password"
+                value={adminKey}
+                onChange={e => setAdminKey(e.target.value)}
+                placeholder="Masukkan kunci admin"
+                className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-4 py-2.5 text-sm text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+              />
+            </div>
 
             <button
               type="submit"
               disabled={loading || !adminKey.trim()}
-              className="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-medium text-xs transition-all shadow-lg shadow-emerald-900/30"
+              className="w-full min-h-[46px] py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
             >
               {loading ? 'Memverifikasi...' : 'Buka Panel Admin'}
             </button>
           </form>
-        </div>
+        </MikuCard>
       </div>
     );
   }
 
-  const filteredUsers = users.filter(u =>
-    u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
-    u.nim_or_email.toLowerCase().includes(userSearch.toLowerCase())
+  const filteredUsers = users.filter(
+    u =>
+      u.name.toLowerCase().includes(userSearch.toLowerCase()) ||
+      u.nim_or_email.toLowerCase().includes(userSearch.toLowerCase())
   );
 
   return (
-    <div className="space-y-8 py-6">
+    <div className="space-y-6">
       {/* Top Banner */}
-      <div className="p-6 rounded-2xl bg-slate-950/40 border border-white/10 backdrop-blur-md shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-mono">
-            <ShieldAlert size={14} />
-            <span>Sesi Administrator Aktif</span>
+      <MikuCard className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex items-center gap-3.5">
+          <ScallopedBadge variant="primary" size="md">
+            <ShieldAlert size={19} />
+          </ScallopedBadge>
+          <div>
+            <div className="text-xs font-semibold text-miku-primary">Sesi Administrator Aktif</div>
+            <h1 className="text-xl font-extrabold text-miku-text">
+              Panel Pengelolaan StudyHub TI
+            </h1>
           </div>
-          <h1 className="text-xl font-bold text-slate-100 mt-1">Panel Pengelolaan Portal StudyHub</h1>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <button
+            type="button"
             onClick={handleSyncMaterials}
             disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-slate-200 border border-white/10 transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated text-xs sm:text-sm font-semibold text-miku-text border border-miku-border-strong transition-colors"
           >
-            <RotateCcw size={13} className={loading ? 'animate-spin' : ''} />
-            <span>Sinkronkan Berkas GDrive</span>
+            <RotateCcw size={14} aria-hidden="true" className={loading ? 'animate-spin' : ''} />
+            <span>Sinkronkan Berkas</span>
           </button>
 
           <a
             href={`/api/admin/backup?admin_key=${adminKey}`}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-slate-200 border border-white/10 transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated text-xs sm:text-sm font-semibold text-miku-text border border-miku-border-strong transition-colors"
           >
-            <Download size={13} />
+            <Download size={14} aria-hidden="true" />
             <span>Ekspor Backup JSON</span>
           </a>
 
           <button
+            type="button"
             onClick={handleAdminLogout}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-300 border border-rose-500/20 text-xs font-medium transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-error-bg text-miku-error border border-miku-error/40 text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity"
           >
-            <LogOut size={13} />
+            <LogOut size={14} aria-hidden="true" />
             <span>Keluar Admin</span>
           </button>
         </div>
-      </div>
+      </MikuCard>
 
       {message && (
-        <div className={`p-4 rounded-xl text-xs flex items-center gap-2.5 border ${
-          message.type === 'success' ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-300' : 'bg-rose-500/10 border-rose-500/20 text-rose-300'
-        }`}>
-          {message.type === 'success' ? <Check size={16} /> : <AlertCircle size={16} />}
+        <div
+          role={message.type === 'error' ? 'alert' : 'status'}
+          className={`p-4 rounded-2xl text-xs sm:text-sm flex items-center gap-2.5 border ${
+            message.type === 'success'
+              ? 'bg-miku-mint-bg border-miku-mint/40 text-miku-mint'
+              : 'bg-miku-error-bg border-miku-error/40 text-miku-error'
+          }`}
+        >
+          {message.type === 'success' ? (
+            <Check size={16} aria-hidden="true" />
+          ) : (
+            <AlertCircle size={16} aria-hidden="true" />
+          )}
           <span>{message.text}</span>
         </div>
       )}
 
-      {/* Main Tabs: Questions vs Users */}
-      <div className="flex items-center gap-2 border-b border-white/10 pb-1">
-        <button
-          onClick={() => setActiveTab('questions')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-            activeTab === 'questions'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <HelpCircle size={15} />
-          <span>Kelola Bank Soal CBT</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('users')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-medium transition-colors ${
-            activeTab === 'users'
-              ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold'
-              : 'text-slate-400 hover:text-slate-200'
-          }`}
-        >
-          <Users size={15} />
-          <span>Basis Data Pengguna (Users)</span>
-        </button>
-      </div>
+      {/* Main Tabs */}
+      <MikuSegmentedControl
+        ariaLabel="Pilih bagian panel admin"
+        value={activeTab}
+        onChange={setActiveTab}
+        options={[
+          { value: 'questions', label: 'Kelola Bank Soal CBT', shortLabel: 'Bank Soal', icon: <HelpCircle size={15} /> },
+          { value: 'users', label: 'Data Pengguna', shortLabel: 'Pengguna', icon: <Users size={15} /> }
+        ]}
+      />
 
       {/* Tab 1: Questions Management */}
       {activeTab === 'questions' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-6 bg-slate-950/40 border border-white/10 backdrop-blur-md rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-                <Plus size={16} className="text-emerald-400" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <MikuCard className="lg:col-span-6 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-miku-border pb-3">
+              <h2 className="text-base font-bold text-miku-text flex items-center gap-2">
+                <Plus size={16} aria-hidden="true" className="text-miku-primary" />
                 <span>{editingId ? 'Edit Butir Soal' : 'Tambah Soal Baru'}</span>
-              </h3>
+              </h2>
               {editingId && (
-                <button onClick={resetQuestionForm} className="text-xs text-slate-400 hover:text-slate-200">
+                <button
+                  type="button"
+                  onClick={resetQuestionForm}
+                  className="min-h-[36px] px-3 rounded-xl text-xs font-semibold text-miku-muted hover:text-miku-text hover:bg-miku-chip"
+                >
                   Batal Edit
                 </button>
               )}
             </div>
 
-            <form onSubmit={handleSaveQuestion} className="space-y-4 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+            <form onSubmit={handleSaveQuestion} className="space-y-4 text-xs sm:text-sm">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-slate-400 mb-1">Mata Kuliah</label>
+                  <label htmlFor="admin-q-subject" className="block text-xs font-semibold text-miku-text mb-1.5">
+                    Mata kuliah
+                  </label>
                   <select
+                    id="admin-q-subject"
                     value={selectedSubject}
                     onChange={e => setSelectedSubject(e.target.value)}
-                    className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2 text-slate-200"
+                    className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3 py-2 text-miku-text"
                   >
                     {subjects.map(s => (
-                      <option key={s.slug} value={s.slug}>{s.name}</option>
+                      <option key={s.slug} value={s.slug}>
+                        {s.name}
+                      </option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-slate-400 mb-1">Subtopik / Bab Modul</label>
+                  <label htmlFor="admin-q-subtopic" className="block text-xs font-semibold text-miku-text mb-1.5">
+                    Subtopik / Bab modul
+                  </label>
                   <input
+                    id="admin-q-subtopic"
                     type="text"
                     required
                     value={subtopic}
                     onChange={e => setSubtopic(e.target.value)}
-                    placeholder="Contoh: Modul II: Array Homogen"
-                    className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2 text-slate-200 placeholder-slate-500"
+                    placeholder="Modul II: Array Homogen"
+                    className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3 py-2 text-miku-text placeholder:text-miku-muted"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">Teks Pertanyaan</label>
+                <label htmlFor="admin-q-text" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  Teks pertanyaan
+                </label>
                 <textarea
+                  id="admin-q-text"
                   required
                   rows={3}
                   value={questionText}
                   onChange={e => setQuestionText(e.target.value)}
-                  placeholder="Tuliskan butir soal pertanyaan di sini..."
-                  className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2 text-slate-200 placeholder-slate-500 resize-none"
+                  placeholder="Tuliskan butir soal di sini..."
+                  className="w-full bg-miku-chip border border-miku-border-strong rounded-2xl p-3 text-miku-text placeholder:text-miku-muted resize-none"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">Cuplikan Kode / Snippet (Opsional)</label>
+                <label htmlFor="admin-q-code" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  Cuplikan kode (opsional)
+                </label>
                 <textarea
+                  id="admin-q-code"
                   rows={3}
                   value={codeSnippet}
                   onChange={e => setCodeSnippet(e.target.value)}
                   placeholder="<?php echo 'Hello World'; ?>"
-                  className="w-full bg-[#070a10] border border-white/10 rounded-lg p-2 font-mono text-slate-200 placeholder-slate-600 resize-none"
+                  className="w-full bg-miku-code border border-miku-border-strong rounded-2xl p-3 font-mono text-xs text-[#DDE4E1] placeholder:text-[#899390] resize-none"
                 />
               </div>
 
-              <div className="space-y-2">
-                <label className="block text-slate-400">Pilihan Jawaban (Pilih Radio untuk Kunci Benar):</label>
+              <fieldset className="space-y-2.5">
+                <legend className="block text-xs font-semibold text-miku-text mb-1">
+                  Pilihan jawaban (pilih tombol radio untuk kunci benar)
+                </legend>
                 {options.map((opt, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
+                  <div key={idx} className="flex items-center gap-2.5">
                     <input
                       type="radio"
                       name="correct_choice"
+                      aria-label={`Tandai opsi ${String.fromCharCode(65 + idx)} sebagai benar`}
                       checked={correctIndex === idx}
                       onChange={() => setCorrectIndex(idx)}
-                      className="accent-emerald-500"
+                      className="w-4 h-4 accent-[var(--miku-primary)] shrink-0"
                     />
-                    <span className="font-mono text-slate-400 w-4">{String.fromCharCode(65 + idx)}.</span>
+                    <span className="font-mono text-xs font-bold text-miku-primary w-4">
+                      {String.fromCharCode(65 + idx)}.
+                    </span>
                     <input
                       type="text"
                       required
+                      aria-label={`Teks opsi ${String.fromCharCode(65 + idx)}`}
                       value={opt}
                       onChange={e => {
                         const updated = [...options];
@@ -538,166 +608,201 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                         setOptions(updated);
                       }}
                       placeholder={`Opsi ${String.fromCharCode(65 + idx)}`}
-                      className="flex-1 bg-[#161f33] border border-white/10 rounded-lg p-2 text-slate-200"
+                      className="flex-1 min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3 py-2 text-miku-text"
                     />
                   </div>
                 ))}
-              </div>
+              </fieldset>
 
               <div>
-                <label className="block text-slate-400 mb-1">Pembahasan / Rationale Konsep</label>
+                <label htmlFor="admin-q-explanation" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  Pembahasan konsep
+                </label>
                 <textarea
+                  id="admin-q-explanation"
                   rows={2}
                   value={explanation}
                   onChange={e => setExplanation(e.target.value)}
-                  placeholder="Jelaskan alasan mengapa opsi tersebut benar secara teoritis..."
-                  className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2 text-slate-200 placeholder-slate-500 resize-none"
+                  placeholder="Jelaskan alasan jawaban yang benar..."
+                  className="w-full bg-miku-chip border border-miku-border-strong rounded-2xl p-3 text-miku-text placeholder:text-miku-muted resize-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-all shadow-lg shadow-emerald-900/30"
+                className="w-full min-h-[46px] py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
               >
                 {loading ? 'Menyimpan...' : editingId ? 'Perbarui Soal' : 'Tambahkan ke Bank Soal'}
               </button>
             </form>
-          </div>
+          </MikuCard>
 
-          <div className="lg:col-span-6 bg-slate-950/40 border border-white/10 backdrop-blur-md rounded-2xl p-6 shadow-xl space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="text-sm font-semibold text-slate-200">
+          <MikuCard className="lg:col-span-6 p-6 space-y-4">
+            <div className="flex items-center justify-between border-b border-miku-border pb-3">
+              <h2 className="text-base font-bold text-miku-text">
                 Daftar Soal ({questions.length})
-              </h3>
-              <span className="text-xs font-mono text-emerald-400 uppercase">{selectedSubject}</span>
+              </h2>
+              <span className="text-xs font-mono font-semibold text-miku-primary">
+                {selectedSubject}
+              </span>
             </div>
 
-            <div className="space-y-3 max-h-[700px] overflow-y-auto pr-1">
-              {questions.map((q, idx) => (
-                <div key={q.id} className="p-3.5 rounded-xl bg-white/[0.02] border border-white/5 space-y-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="w-5 h-5 rounded-md bg-white/[0.05] flex items-center justify-center font-mono text-[10px] text-slate-400">
-                        {idx + 1}
-                      </span>
-                      <span className="text-[10px] font-mono text-emerald-400">{q.subtopic}</span>
+            {questions.length === 0 ? (
+              <p className="py-10 text-center text-sm text-miku-muted">
+                Belum ada butir soal pada mata kuliah ini.
+              </p>
+            ) : (
+              <div className="space-y-2.5 max-h-[700px] overflow-y-auto pr-1">
+                {questions.map((q, idx) => (
+                  <div
+                    key={q.id}
+                    className="p-4 rounded-2xl bg-miku-elevated border border-miku-border space-y-2"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-6 h-6 rounded-full bg-miku-chip flex items-center justify-center font-mono text-xs font-bold text-miku-muted shrink-0">
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs font-semibold text-miku-primary truncate">
+                          {q.subtopic}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center gap-1 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleEditQuestion(q)}
+                          aria-label={`Edit soal ${idx + 1}`}
+                          className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
+                        >
+                          <Edit3 size={14} aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteQuestion(q.id)}
+                          aria-label={`Hapus soal ${idx + 1}`}
+                          className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-error hover:bg-miku-error-bg inline-flex items-center justify-center"
+                        >
+                          <Trash2 size={14} aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
 
-                    <div className="flex items-center gap-1">
-                      <button
-                        onClick={() => handleEditQuestion(q)}
-                        className="p-1 rounded text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
-                        title="Edit"
-                      >
-                        <Edit3 size={13} />
-                      </button>
-                      <button
-                        onClick={() => handleDeleteQuestion(q.id)}
-                        className="p-1 rounded text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
-                        title="Hapus"
-                      >
-                        <Trash2 size={13} />
-                      </button>
+                    <p className="text-xs sm:text-sm text-miku-text font-medium line-clamp-2">
+                      {q.question_text}
+                    </p>
+                    <div className="text-xs text-miku-muted">
+                      Kunci:{' '}
+                      <span className="font-mono font-bold text-miku-primary">
+                        {String.fromCharCode(65 + q.correct_index)}
+                      </span>{' '}
+                      ({q.options[q.correct_index]})
                     </div>
                   </div>
-
-                  <p className="text-xs text-slate-200 font-medium line-clamp-2">{q.question_text}</p>
-                  <div className="text-[11px] text-slate-400">
-                    Kunci: <span className="font-mono text-emerald-400">{String.fromCharCode(65 + q.correct_index)}</span> ({q.options[q.correct_index]})
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
+                ))}
+              </div>
+            )}
+          </MikuCard>
         </div>
       )}
 
-      {/* Tab 2: Users Database Management */}
+      {/* Tab 2: Users Management */}
       {activeTab === 'users' && (
-        <div className="bg-slate-950/40 border border-white/10 backdrop-blur-md rounded-2xl p-6 shadow-xl space-y-6">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-white/10 pb-4">
+        <MikuCard className="p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-miku-border">
             <div>
-              <h3 className="text-base font-bold text-slate-100">Manajemen Pengguna & Mahasiswa</h3>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Kelola hak akses role, reset password, dan pantau aktivitas peserta ujian.
+              <h2 className="text-base font-bold text-miku-text">Manajemen Pengguna</h2>
+              <p className="text-xs text-miku-muted mt-0.5">
+                Kelola hak akses peran, reset kata sandi, dan lihat aktivitas kuis peserta.
               </p>
             </div>
 
-            <div className="flex items-center gap-3 w-full sm:w-auto">
+            <div className="flex flex-wrap items-center gap-2.5">
               <div className="relative flex-1 sm:w-64">
-                <Search size={14} className="absolute left-3 top-2.5 text-slate-500" />
+                <Search size={15} aria-hidden="true" className="absolute left-3.5 top-3.5 text-miku-muted" />
+                <label htmlFor="admin-user-search" className="sr-only">
+                  Cari pengguna berdasarkan nama atau NIM
+                </label>
                 <input
+                  id="admin-user-search"
                   type="text"
                   placeholder="Cari nama atau NIM..."
                   value={userSearch}
                   onChange={e => setUserSearch(e.target.value)}
-                  className="w-full bg-[#161f33] border border-white/10 rounded-xl pl-9 pr-3 py-1.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl pl-10 pr-3 py-2 text-xs sm:text-sm text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
                 />
               </div>
 
               <button
+                type="button"
                 onClick={handleOpenAddUser}
-                className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs transition-all shadow-lg shadow-emerald-900/30 shrink-0"
+                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-xs sm:text-sm hover:opacity-90 shrink-0 transition-opacity"
               >
-                <Plus size={14} />
+                <Plus size={15} aria-hidden="true" />
                 <span>Tambah Pengguna</span>
               </button>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full text-left text-xs text-slate-300">
-              <thead className="bg-[#12192b] text-slate-200 border-b border-white/10 font-mono">
+          <div className="overflow-x-auto rounded-2xl border border-miku-border">
+            <table className="w-full text-left text-xs sm:text-sm border-collapse">
+              <thead className="bg-miku-chip text-miku-text border-b border-miku-border">
                 <tr>
-                  <th className="px-4 py-3">Nama Mahasiswa</th>
-                  <th className="px-4 py-3">NIM / Email</th>
-                  <th className="px-4 py-3">Peran (Role)</th>
-                  <th className="px-4 py-3">Total Kuis</th>
-                  <th className="px-4 py-3">Rerata Skor</th>
-                  <th className="px-4 py-3">Terdaftar</th>
-                  <th className="px-4 py-3 text-right">Aksi</th>
+                  <th className="px-4 py-3 font-semibold">Nama</th>
+                  <th className="px-4 py-3 font-semibold">NIM / Email</th>
+                  <th className="px-4 py-3 font-semibold">Peran</th>
+                  <th className="px-4 py-3 font-semibold">Kuis</th>
+                  <th className="px-4 py-3 font-semibold">Rerata</th>
+                  <th className="px-4 py-3 font-semibold">Terdaftar</th>
+                  <th className="px-4 py-3 font-semibold text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 font-mono">
+              <tbody className="divide-y divide-miku-border bg-miku-card">
                 {filteredUsers.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500">
+                    <td colSpan={7} className="px-4 py-8 text-center text-miku-muted">
                       Tidak ada data pengguna yang cocok.
                     </td>
                   </tr>
                 ) : (
                   filteredUsers.map(u => (
-                    <tr key={u.id} className="hover:bg-white/[0.02]">
-                      <td className="px-4 py-3 font-sans font-medium text-slate-100">{u.name}</td>
-                      <td className="px-4 py-3 text-emerald-400">{u.nim_or_email}</td>
+                    <tr key={u.id} className="hover:bg-miku-elevated transition-colors">
+                      <td className="px-4 py-3 font-semibold text-miku-text">{u.name}</td>
+                      <td className="px-4 py-3 font-mono text-miku-primary">{u.nim_or_email}</td>
                       <td className="px-4 py-3">
-                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          u.role === 'admin'
-                            ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                            : 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
-                        }`}>
-                          {u.role.toUpperCase()}
+                        <span
+                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+                            u.role === 'admin'
+                              ? 'bg-miku-warning-bg text-miku-warning'
+                              : 'bg-miku-primary-container text-miku-on-primary-container'
+                          }`}
+                        >
+                          {u.role}
                         </span>
                       </td>
-                      <td className="px-4 py-3">{u.quiz_count} kali</td>
-                      <td className="px-4 py-3 font-bold text-slate-100">{u.avg_score}%</td>
-                      <td className="px-4 py-3 text-slate-500 text-[11px]">{new Date(u.created_at).toLocaleDateString()}</td>
+                      <td className="px-4 py-3 font-mono text-miku-muted">{u.quiz_count} kali</td>
+                      <td className="px-4 py-3 font-mono font-bold text-miku-text">{u.avg_score}%</td>
+                      <td className="px-4 py-3 font-mono text-miku-muted text-xs">
+                        {new Date(u.created_at).toLocaleDateString()}
+                      </td>
                       <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                        <div className="inline-flex items-center gap-1">
                           <button
+                            type="button"
                             onClick={() => handleOpenEditUser(u)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-slate-200 hover:bg-white/[0.05]"
-                            title="Edit Akun"
+                            aria-label={`Edit akun ${u.name}`}
+                            className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
                           >
-                            <Edit3 size={13} />
+                            <Edit3 size={14} aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleDeleteUser(u.id, u.name)}
-                            className="p-1.5 rounded-lg text-slate-400 hover:text-rose-400 hover:bg-rose-500/10"
-                            title="Hapus Akun"
+                            aria-label={`Hapus akun ${u.name}`}
+                            className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-error hover:bg-miku-error-bg inline-flex items-center justify-center"
                           >
-                            <Trash2 size={13} />
+                            <Trash2 size={14} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -707,70 +812,94 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
               </tbody>
             </table>
           </div>
-        </div>
+        </MikuCard>
       )}
 
       {/* User Add/Edit Modal */}
       {isUserModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="w-full max-w-md bg-slate-950/40 border border-white/10 backdrop-blur-md rounded-2xl shadow-2xl overflow-hidden p-6 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3">
-              <h3 className="font-semibold text-slate-100 text-sm">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="user-modal-title"
+          onClick={() => setIsUserModalOpen(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="w-full max-w-md bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden p-6 space-y-4"
+          >
+            <div className="flex items-center justify-between border-b border-miku-border pb-3">
+              <h3 id="user-modal-title" className="font-bold text-miku-text text-base">
                 {editingUserId ? 'Edit Akun Pengguna' : 'Tambah Pengguna Baru'}
               </h3>
-              <button onClick={() => setIsUserModalOpen(false)} className="text-slate-400 hover:text-slate-200">
-                <X size={16} />
+              <button
+                type="button"
+                onClick={() => setIsUserModalOpen(false)}
+                aria-label="Tutup form pengguna"
+                className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
+              >
+                <X size={18} aria-hidden="true" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveUser} className="space-y-3.5 text-xs">
+            <form onSubmit={handleSaveUser} className="space-y-3.5 text-sm">
               <div>
-                <label className="block text-slate-400 mb-1">Nama Lengkap</label>
+                <label htmlFor="admin-u-name" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  Nama lengkap
+                </label>
                 <input
+                  id="admin-u-name"
                   type="text"
                   required
                   value={userName}
                   onChange={e => setUserName(e.target.value)}
-                  placeholder="Contoh: Manarul Hidayat"
-                  className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                  placeholder="Nama lengkap mahasiswa"
+                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">NIM atau Email Kampus</label>
+                <label htmlFor="admin-u-id" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  NIM atau email kampus
+                </label>
                 <input
+                  id="admin-u-id"
                   type="text"
                   required
                   value={userNimOrEmail}
                   onChange={e => setUserNimOrEmail(e.target.value)}
-                  placeholder="260102025 atau nama@student.ac.id"
-                  className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                  placeholder="NIM atau email@student.ac.id"
+                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
                 />
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">Peran (Role)</label>
+                <label htmlFor="admin-u-role" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  Peran
+                </label>
                 <select
+                  id="admin-u-role"
                   value={userRole}
-                  onChange={e => setUserRole(e.target.value as any)}
-                  className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2.5 text-slate-100"
+                  onChange={e => setUserRole(e.target.value as 'student' | 'admin')}
+                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text"
                 >
-                  <option value="student">Student (Mahasiswa)</option>
-                  <option value="admin">Administrator</option>
+                  <option value="student">Mahasiswa (student)</option>
+                  <option value="admin">Administrator (admin)</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-slate-400 mb-1">
-                  {editingUserId ? 'Kata Sandi Baru (Kosongkan jika tidak diubah)' : 'Kata Sandi'}
+                <label htmlFor="admin-u-pass" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  {editingUserId ? 'Kata sandi baru (opsional)' : 'Kata sandi'}
                 </label>
                 <input
+                  id="admin-u-pass"
                   type="password"
                   required={!editingUserId}
                   value={userPassword}
                   onChange={e => setUserPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full bg-[#161f33] border border-white/10 rounded-lg p-2.5 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-emerald-500/50"
+                  placeholder="Masukkan kata sandi"
+                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
                 />
               </div>
 
@@ -778,14 +907,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 <button
                   type="button"
                   onClick={() => setIsUserModalOpen(false)}
-                  className="px-4 py-2 rounded-lg text-slate-400 hover:text-slate-200"
+                  className="min-h-[44px] px-4 rounded-2xl border border-miku-border-strong text-miku-text text-sm font-semibold hover:bg-miku-chip"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-lg shadow-emerald-900/30"
+                  className="min-h-[44px] px-5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50"
                 >
                   {loading ? 'Menyimpan...' : 'Simpan Data'}
                 </button>

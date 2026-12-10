@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { X, Upload, FileText, AlertCircle, CheckCircle2, Loader2 } from 'lucide-react';
 import { uploadExplanationChapter } from '../lib/api';
 import { parseExamSection, parseUploadedChapterMetadata } from '../lib/markdown';
@@ -23,11 +23,11 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
 }) => {
   const [semester, setSemester] = useState<number>(1);
   const [section, setSection] = useState<ExamSection>('pre-uts');
-  const [chapterOrder, setChapterOrder] = useState<number>(() => {
-    return existingChapters.length > 0
+  const [chapterOrder, setChapterOrder] = useState<number>(() =>
+    existingChapters.length > 0
       ? Math.max(...existingChapters.map(c => c.chapter_order)) + 1
-      : 1;
-  });
+      : 1
+  );
   const [topicTitle, setTopicTitle] = useState('');
   const [content, setContent] = useState('');
   const [fileName, setFileName] = useState('');
@@ -37,6 +37,15 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -58,32 +67,16 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
       if (detected.chapterOrder) setChapterOrder(detected.chapterOrder);
       if (detected.semester) setSemester(detected.semester);
       if (detected.section) setSection(detected.section);
-    } catch (err: any) {
-      setErrorMessage(`Gagal membaca berkas: ${err.message}`);
-    }
-  };
-
-  const onDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(true);
-  };
-
-  const onDragLeave = () => {
-    setIsDragging(false);
-  };
-
-  const onDrop = (e: React.DragEvent) => {
-    e.preventDefault();
-    setIsDragging(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFile(e.dataTransfer.files[0]);
+    } catch (err) {
+      setErrorMessage(`Gagal membaca berkas: ${err instanceof Error ? err.message : 'error'}`);
     }
   };
 
   const isOverwrite = existingChapters.some(
-    c => c.chapter_order === chapterOrder &&
-         (c.semester || 1) === semester &&
-         (c.section || 'pre-uts') === section
+    c =>
+      c.chapter_order === chapterOrder &&
+      (c.semester || 1) === semester &&
+      (c.section || 'pre-uts') === section
   );
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -116,120 +109,144 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
       setTimeout(() => {
         onClose();
       }, 900);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Gagal mengunggah bab penjelasan.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error ? err.message : 'Gagal mengunggah bab penjelasan.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-fade-in">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="upload-chapter-title"
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
+    >
       <div
-        className="relative w-full max-w-2xl bg-slate-900 border border-white/10 rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 bg-slate-900/60">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-              <Upload size={16} />
-            </div>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">
+          <div className="flex items-center gap-3">
+            <span className="w-9 h-9 rounded-full bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center">
+              <Upload size={16} aria-hidden="true" />
+            </span>
             <div>
-              <h3 className="text-base font-semibold text-slate-100">
+              <h3 id="upload-chapter-title" className="text-base font-bold text-miku-text">
                 Unggah Bab Penjelasan (.md)
               </h3>
-              <p className="text-xs text-slate-400 font-mono">
+              <p className="text-xs text-miku-muted font-mono">
                 {subjectName} ({subjectSlug})
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors"
+            aria-label="Tutup jendela unggah bab"
+            className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors"
           >
-            <X size={18} />
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-4 overflow-y-auto flex-1">
-          {/* File Dropzone */}
-          <div
-            onDragOver={onDragOver}
-            onDragLeave={onDragLeave}
-            onDrop={onDrop}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".md,.markdown"
+            className="hidden"
+            onChange={e => {
+              if (e.target.files?.[0]) handleFile(e.target.files[0]);
+            }}
+          />
+
+          <button
+            type="button"
+            onDragOver={e => {
+              e.preventDefault();
+              setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={e => {
+              e.preventDefault();
+              setIsDragging(false);
+              if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
+            }}
             onClick={() => fileInputRef.current?.click()}
-            className={`border-2 border-dashed rounded-xl p-5 text-center cursor-pointer transition-all ${
+            className={`w-full border-2 border-dashed rounded-2xl p-5 text-center transition-colors ${
               isDragging
-                ? 'border-emerald-400 bg-emerald-500/10'
-                : 'border-white/15 bg-white/[0.02] hover:border-emerald-500/40 hover:bg-white/[0.04]'
+                ? 'border-miku-primary bg-miku-primary-container/30'
+                : 'border-miku-border-strong bg-miku-chip hover:border-miku-primary'
             }`}
           >
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept=".md,.markdown"
-              className="hidden"
-              onChange={e => {
-                if (e.target.files && e.target.files[0]) {
-                  handleFile(e.target.files[0]);
-                }
-              }}
-            />
             <div className="flex flex-col items-center justify-center gap-2">
-              <FileText size={26} className={fileName ? 'text-emerald-400' : 'text-slate-400'} />
+              <FileText
+                size={26}
+                aria-hidden="true"
+                className={fileName ? 'text-miku-primary' : 'text-miku-muted'}
+              />
               {fileName ? (
                 <div>
-                  <p className="text-sm font-medium text-emerald-300">{fileName}</p>
-                  <p className="text-xs text-slate-400 mt-0.5">Klik atau geser berkas lain untuk mengganti</p>
+                  <p className="text-sm font-semibold text-miku-primary">{fileName}</p>
+                  <p className="text-xs text-miku-muted mt-0.5">
+                    Klik atau geser berkas lain untuk mengganti
+                  </p>
                 </div>
               ) : (
                 <div>
-                  <p className="text-sm font-medium text-slate-200">
-                    Geser berkas <span className="font-mono text-emerald-400">.md</span> ke sini atau klik untuk memilih
+                  <p className="text-sm font-semibold text-miku-text">
+                    Geser berkas .md ke sini atau klik untuk memilih
                   </p>
-                  <p className="text-xs text-slate-500 mt-0.5">Mendukung format Markdown murni atau Markdown ber-frontmatter YAML</p>
+                  <p className="text-xs text-miku-muted mt-0.5">
+                    Mendukung Markdown murni atau ber-frontmatter YAML
+                  </p>
                 </div>
               )}
             </div>
-          </div>
+          </button>
 
-          {/* Overwrite Warning */}
           {isOverwrite && (
-            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs">
-              <AlertCircle size={16} className="shrink-0" />
+            <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-warning-bg border border-miku-warning/40 text-miku-warning text-xs">
+              <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
               <span>
-                <strong>Mode Overwrite:</strong> Bab {chapterOrder} sudah ada. Mengunggah akan menggantikan berkas dan isi penjelasan lama pada nomor urut ini.
+                <strong>Mode timpa:</strong> Bab {chapterOrder} sudah ada. Mengunggah akan menggantikan isi bab pada nomor urut ini.
               </span>
             </div>
           )}
 
-          {/* Error & Success Messages */}
           {errorMessage && (
-            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs">
-              <AlertCircle size={16} className="shrink-0" />
+            <div
+              role="alert"
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs"
+            >
+              <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
               <span>{errorMessage}</span>
             </div>
           )}
 
           {successMessage && (
-            <div className="flex items-center gap-2.5 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-xs">
-              <CheckCircle2 size={16} className="shrink-0" />
+            <div
+              role="status"
+              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-mint-bg border border-miku-mint/40 text-miku-mint text-xs"
+            >
+              <CheckCircle2 size={16} aria-hidden="true" className="shrink-0" />
               <span>{successMessage}</span>
             </div>
           )}
 
-          {/* Metadata Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1.5 uppercase tracking-wider">
+              <label htmlFor="chap-semester" className="block text-xs font-semibold text-miku-text mb-1.5">
                 Semester
               </label>
               <select
+                id="chap-semester"
                 value={semester}
                 onChange={e => setSemester(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-slate-200 text-sm focus:border-emerald-500/60 focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
               >
                 <option value={1}>Semester 1</option>
                 <option value={2}>Semester 2</option>
@@ -239,16 +256,17 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1.5 uppercase tracking-wider">
-                Bagian Ujian
+              <label htmlFor="chap-section" className="block text-xs font-semibold text-miku-text mb-1.5">
+                Bagian ujian
               </label>
               <select
+                id="chap-section"
                 value={section}
                 onChange={e => {
                   const next = parseExamSection(e.target.value);
                   if (next) setSection(next);
                 }}
-                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-slate-200 text-sm focus:border-emerald-500/60 focus:outline-none"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
               >
                 <option value="pre-uts">Pre-UTS (Pertemuan 1 - 7)</option>
                 <option value="post-uts">Post-UTS (Pertemuan 8 - 14 / UAS)</option>
@@ -256,73 +274,74 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1.5 uppercase tracking-wider">
-                Nomor Urut Bab (Order)
+              <label htmlFor="chap-order" className="block text-xs font-semibold text-miku-text mb-1.5">
+                Nomor urut bab
               </label>
               <input
+                id="chap-order"
                 type="number"
                 min={1}
                 value={chapterOrder}
                 onChange={e => setChapterOrder(parseInt(e.target.value, 10) || 1)}
-                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-slate-200 text-sm focus:border-emerald-500/60 focus:outline-none font-mono"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm font-mono focus:border-miku-primary"
                 required
               />
             </div>
 
             <div>
-              <label className="block text-xs font-mono text-slate-400 mb-1.5 uppercase tracking-wider">
-                Judul Bab (Topic Title)
+              <label htmlFor="chap-title" className="block text-xs font-semibold text-miku-text mb-1.5">
+                Judul bab
               </label>
               <input
+                id="chap-title"
                 type="text"
                 value={topicTitle}
                 onChange={e => setTopicTitle(e.target.value)}
-                placeholder="Contoh: Modul I: Konsep Dasar..."
-                className="w-full px-3 py-2 rounded-xl bg-black/40 border border-white/10 text-slate-200 text-sm focus:border-emerald-500/60 focus:outline-none"
+                placeholder="Modul 1: Konsep Dasar..."
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
                 required
               />
             </div>
           </div>
 
-          {/* Content Preview/Editor */}
           <div>
-            <label className="block text-xs font-mono text-slate-400 mb-1.5 uppercase tracking-wider">
-              Pratinjau Isi Markdown
+            <label htmlFor="chap-content" className="block text-xs font-semibold text-miku-text mb-1.5">
+              Isi Markdown
             </label>
             <textarea
+              id="chap-content"
               value={content}
               onChange={e => setContent(e.target.value)}
               rows={8}
-              placeholder="# Modul...\n\nTulis atau unggah berkas .md..."
-              className="w-full px-3.5 py-2.5 rounded-xl bg-black/40 border border-white/10 text-slate-200 text-xs font-mono leading-relaxed focus:border-emerald-500/60 focus:outline-none resize-y"
+              placeholder="# Modul 1&#10;&#10;Tulis atau unggah berkas .md..."
+              className="w-full px-3.5 py-2.5 rounded-2xl bg-miku-code border border-miku-border-strong text-[#DDE4E1] text-xs font-mono leading-relaxed focus:border-miku-primary resize-y"
               required
             />
           </div>
 
-          {/* Actions */}
-          <div className="flex items-center justify-end gap-3 pt-2 border-t border-white/10">
+          <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-miku-border">
             <button
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="px-4 py-2 rounded-xl border border-white/10 text-slate-300 text-xs font-medium hover:bg-white/5 transition-colors"
+              className="min-h-[44px] px-4 rounded-2xl border border-miku-border-strong text-miku-text text-sm font-semibold hover:bg-miku-chip transition-colors"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="flex items-center gap-2 px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold text-xs transition-colors shadow-lg shadow-emerald-500/20 disabled:opacity-50"
+              className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>
-                  <Loader2 size={14} className="animate-spin" />
+                  <Loader2 size={15} aria-hidden="true" className="animate-spin" />
                   <span>Menyimpan...</span>
                 </>
               ) : (
                 <>
-                  <Upload size={14} />
-                  <span>{isOverwrite ? 'Timpa & Simpan Bab' : 'Simpan Bab Baru'}</span>
+                  <Upload size={15} aria-hidden="true" />
+                  <span>{isOverwrite ? 'Timpa & Simpan' : 'Simpan Bab Baru'}</span>
                 </>
               )}
             </button>

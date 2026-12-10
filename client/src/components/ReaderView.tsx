@@ -2,9 +2,16 @@ import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import type { Chapter } from '../types';
-import { getSubjectMeta } from './SubjectBadge';
-import ShinyText from './ShinyText';
-import { BookOpen, Copy, Check, Sparkles, Play, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
+import {
+  BookOpen,
+  Copy,
+  Check,
+  Play,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight
+} from 'lucide-react';
+import { MikuCard, MikuStateCard } from './MikuUI';
 
 interface ReaderViewProps {
   chapters: Chapter[];
@@ -17,35 +24,35 @@ interface ReaderViewProps {
 
 export const ReaderView: React.FC<ReaderViewProps> = ({
   chapters,
-  subjectSlug,
-  accentName,
   selectedChapterId,
   onChapterChange,
   onStartQuizTopic
 }) => {
   const [internalIndex, setInternalIndex] = useState(0);
-  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const [copiedCodeKey, setCopiedCodeKey] = useState<string | null>(null);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const meta = getSubjectMeta(subjectSlug, { accent: accentName });
 
   if (!chapters || chapters.length === 0) {
     return (
-      <div className="p-12 text-center border border-dashed border-white/10 rounded-2xl bg-white/[0.01]">
-        <BookOpen size={36} className="mx-auto text-slate-500 mb-3" />
-        <h3 className="text-base font-semibold text-slate-300">Materi Bacaan Belum Tersedia</h3>
-        <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-          Ringkasan materi untuk mata kuliah ini sedang dalam penyusunan oleh tim dosen dan asisten.
-        </p>
-      </div>
+      <MikuStateCard
+        kind="empty"
+        title="Ringkasan materi belum tersedia"
+        description="Bab ringkasan untuk mata kuliah ini belum ditambahkan. Anda masih dapat mengunduh berkas kuliah atau berlatih soal CBT."
+        actionLabel={onStartQuizTopic ? 'Buka Latihan CBT' : undefined}
+        onAction={onStartQuizTopic ? () => onStartQuizTopic('') : undefined}
+      />
     );
   }
 
   const controlledIndex = selectedChapterId
     ? chapters.findIndex(c => c.id === selectedChapterId)
     : -1;
-  const activeChapterIndex = controlledIndex !== -1
-    ? controlledIndex
-    : (internalIndex < chapters.length ? internalIndex : 0);
+  const activeChapterIndex =
+    controlledIndex !== -1
+      ? controlledIndex
+      : internalIndex < chapters.length
+        ? internalIndex
+        : 0;
 
   const currentChapter = chapters[activeChapterIndex] || chapters[0];
 
@@ -61,184 +68,189 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
     }
   };
 
-  const handleCopy = (text: string, id: string) => {
+  const handleCopy = (text: string, key: string) => {
     navigator.clipboard.writeText(text);
-    setCopiedCodeId(id);
-    setTimeout(() => setCopiedCodeId(null), 2000);
+    setCopiedCodeKey(key);
+    setTimeout(() => setCopiedCodeKey(null), 2000);
   };
 
   return (
-    <div id="reader-content-top" className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      {/* Table of Contents Sidebar: static/relative on mobile so it stays in place and does not cover text, sticky on desktop */}
-      <div className={`lg:col-span-4 relative lg:sticky lg:top-24 bg-[#080c14]/65 border ${meta.cardBorder} rounded-2xl p-4 shadow-xl space-y-2 self-start backdrop-blur-md`}>
-        <div className="flex items-center justify-between px-2 py-1">
-          <div className="flex items-center gap-2 text-xs font-mono text-slate-400 uppercase tracking-wider">
-            <BookOpen size={14} className={meta.color} />
-            <span>Daftar Bab Pembelajaran</span>
+    <div id="reader-content-top" className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      {/* Chapter Table of Contents */}
+      <MikuCard className="lg:col-span-4 relative lg:sticky lg:top-20 p-4 space-y-3">
+        <div className="flex items-center justify-between gap-2 px-1">
+          <div className="flex items-center gap-2 text-sm font-bold text-miku-primary">
+            <BookOpen size={16} aria-hidden="true" />
+            <span>Daftar Bab</span>
           </div>
 
-          {/* Toggle for mobile screens */}
           <button
             type="button"
+            aria-expanded={isMobileMenuOpen}
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className={`lg:hidden flex items-center gap-1.5 px-2.5 py-1 rounded-lg ${meta.bg} ${meta.color} border ${meta.border} text-xs font-medium`}
+            className="lg:hidden min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-2xl bg-miku-chip border border-miku-border-strong text-xs font-semibold text-miku-text"
           >
-            <span>{isMobileMenuOpen ? 'Tutup' : `Bab ${activeChapterIndex + 1}/${chapters.length}`}</span>
-            <ChevronDown size={13} className={`transition-transform duration-200 ${isMobileMenuOpen ? 'rotate-180' : ''}`} />
+            <span>
+              {isMobileMenuOpen
+                ? 'Tutup Daftar'
+                : `Bab ${activeChapterIndex + 1} / ${chapters.length}`}
+            </span>
+            <ChevronDown
+              size={14}
+              aria-hidden="true"
+              className={`transition-transform duration-150 ${isMobileMenuOpen ? 'rotate-180' : ''}`}
+            />
           </button>
         </div>
 
-        {/* Chapter list: collapsible on mobile, always visible on desktop */}
-        <div className={`space-y-1 ${isMobileMenuOpen ? 'block' : 'hidden lg:block'}`}>
-          {chapters.map((chap, idx) => (
-            <button
-              key={chap.id}
-              onClick={() => handleSelectChapter(idx)}
-              className={`w-full text-left px-3 py-2.5 rounded-xl text-xs transition-all flex items-start gap-2.5 group border ${
-                activeChapterIndex === idx
-                  ? `${meta.activeTab} font-semibold`
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/[0.04] border-transparent'
-              }`}
-            >
-              <span className={`w-5 h-5 rounded-md flex items-center justify-center shrink-0 font-mono text-[10px] ${
-                activeChapterIndex === idx
-                  ? `${meta.bg} ${meta.color} font-bold`
-                  : 'bg-white/[0.05] text-slate-400'
-              }`}>
-                {idx + 1}
-              </span>
-              <span className="line-clamp-2">{chap.topic_title}</span>
-            </button>
-          ))}
-        </div>
+        <nav
+          aria-label="Daftar bab pembahasan"
+          className={`space-y-1 ${isMobileMenuOpen ? 'block' : 'hidden lg:block'}`}
+        >
+          {chapters.map((chap, idx) => {
+            const isActive = activeChapterIndex === idx;
+            return (
+              <button
+                key={chap.id}
+                type="button"
+                aria-current={isActive ? 'true' : undefined}
+                onClick={() => handleSelectChapter(idx)}
+                className={`w-full min-h-[46px] text-left px-3 py-2.5 rounded-2xl text-xs sm:text-sm transition-colors flex items-start gap-2.5 ${
+                  isActive
+                    ? 'bg-miku-primary-container text-miku-on-primary-container font-semibold'
+                    : 'text-miku-muted hover:text-miku-text hover:bg-miku-elevated'
+                }`}
+              >
+                <span
+                  className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 font-mono text-[11px] font-bold mt-0.5 ${
+                    isActive
+                      ? 'bg-miku-primary text-miku-on-primary'
+                      : 'bg-miku-chip text-miku-muted'
+                  }`}
+                >
+                  {idx + 1}
+                </span>
+                <span className="line-clamp-2 leading-snug">{chap.topic_title}</span>
+              </button>
+            );
+          })}
+        </nav>
 
-        {/* Mobile quick indicator when collapsed */}
-        <div className={`lg:hidden ${isMobileMenuOpen ? 'hidden' : 'block'} pt-1`}>
-          <div className="px-3 py-2 rounded-xl bg-slate-950/40 border border-white/5 flex items-center justify-between text-xs text-slate-400">
-            <span className="truncate text-[11px]">
-              <strong className="text-slate-200 font-medium">Bab {activeChapterIndex + 1}:</strong> {currentChapter.topic_title}
-            </span>
+        {/* Mobile current chapter summary when collapsed */}
+        {!isMobileMenuOpen && (
+          <div className="lg:hidden px-3 py-2.5 rounded-2xl bg-miku-chip text-xs text-miku-muted truncate">
+            <strong className="text-miku-text font-semibold">
+              Bab {activeChapterIndex + 1}:
+            </strong>{' '}
+            {currentChapter.topic_title}
           </div>
-        </div>
-      </div>
+        )}
+      </MikuCard>
 
-      {/* Main Chapter Content Container */}
-      <div className={`lg:col-span-8 bg-[#080c14]/65 border ${meta.cardBorder} rounded-2xl p-6 sm:p-10 shadow-xl backdrop-blur-md`}>
-        <div className="flex items-center justify-between pb-4 border-b border-white/10 mb-6">
-          <span className="text-xs font-mono text-slate-400 uppercase tracking-wider">
+      {/* Main Chapter Reading Area */}
+      <MikuCard className="lg:col-span-8 p-6 sm:p-10 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-miku-border mb-6">
+          <span className="text-xs font-mono font-semibold text-miku-primary">
             Bab {activeChapterIndex + 1} dari {chapters.length}
           </span>
-          <div className={`flex items-center gap-1.5 text-xs ${meta.color} ${meta.bg} px-2.5 py-1 rounded-full border ${meta.border}`}>
-            <Sparkles size={12} />
-            <ShinyText text="Materi Terstandar Lengkap" color={meta.hex} shineColor="#ffffff" speed={3.2} delay={1} />
-          </div>
+          <span className="text-xs font-medium px-3 py-1 rounded-full bg-miku-chip text-miku-muted">
+            Ringkasan Materi
+          </span>
         </div>
 
-        <div className="prose-content text-slate-200">
+        <article className="max-w-none text-miku-text">
           <ReactMarkdown
             remarkPlugins={[remarkGfm]}
             components={{
               h1: ({ children }) => (
-                <h1 className="font-serif text-3xl sm:text-4xl font-normal tracking-tight text-slate-900 dark:text-slate-100 mt-6 mb-4 border-b border-slate-200 dark:border-white/10 pb-3">
-                  {children}
-                </h1>
-              ),
-              h2: ({ children }) => (
-                <h2 className="font-serif text-xl sm:text-2xl font-normal tracking-tight text-slate-900 dark:text-slate-100 mt-8 mb-3 border-l-2 border-slate-400 pl-3">
+                <h2 className="text-[clamp(1.45rem,2.4vw,1.9rem)] font-extrabold tracking-tight text-miku-text mt-2 mb-4 pb-3 border-b border-miku-border leading-snug">
                   {children}
                 </h2>
               ),
-              h3: ({ children }) => (
-                <h3 className="text-sm sm:text-base font-bold text-emerald-700 dark:text-emerald-400 mt-5 mb-2 font-mono">
+              h2: ({ children }) => (
+                <h3 className="text-lg sm:text-xl font-bold tracking-tight text-miku-text mt-8 mb-3 leading-snug">
                   {children}
                 </h3>
               ),
+              h3: ({ children }) => (
+                <h4 className="text-base font-bold text-miku-primary mt-6 mb-2">
+                  {children}
+                </h4>
+              ),
               p: ({ children }) => (
-                <p className="text-xs sm:text-sm leading-relaxed text-slate-800 dark:text-slate-300 my-2.5">
+                <p className="text-sm sm:text-[15px] leading-[1.75] text-miku-text my-3">
                   {children}
                 </p>
               ),
               strong: ({ children }) => (
-                <strong className="font-bold text-slate-950 dark:text-slate-100">
-                  {children}
-                </strong>
+                <strong className="font-bold text-miku-text">{children}</strong>
               ),
-              em: ({ children }) => (
-                <em className="italic text-slate-900 dark:text-slate-200 font-medium">
-                  {children}
-                </em>
-              ),
+              em: ({ children }) => <em className="italic text-miku-text">{children}</em>,
               ul: ({ children }) => (
-                <ul className="list-disc ml-5 space-y-1.5 my-3 text-xs sm:text-sm text-slate-800 dark:text-slate-300">
+                <ul className="list-disc ml-5 space-y-2 my-3.5 text-sm sm:text-[15px] leading-[1.7] text-miku-text">
                   {children}
                 </ul>
               ),
               ol: ({ children }) => (
-                <ol className="list-decimal ml-5 space-y-1.5 my-3 text-xs sm:text-sm text-slate-800 dark:text-slate-300">
+                <ol className="list-decimal ml-5 space-y-2 my-3.5 text-sm sm:text-[15px] leading-[1.7] text-miku-text">
                   {children}
                 </ol>
               ),
-              li: ({ children }) => (
-                <li className="leading-relaxed text-slate-800 dark:text-slate-300">
-                  {children}
-                </li>
-              ),
+              li: ({ children }) => <li className="leading-[1.7]">{children}</li>,
               blockquote: ({ children }) => (
-                <blockquote className="my-4 p-4 rounded-xl bg-amber-50 dark:bg-amber-500/10 border-l-4 border-amber-500 text-amber-950 dark:text-amber-200 text-xs sm:text-sm leading-relaxed font-medium">
+                <blockquote className="my-5 p-4 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm leading-relaxed">
                   {children}
                 </blockquote>
               ),
-              img: ({ src, alt }: any) => (
+              img: ({ src, alt }) => (
                 <figure className="my-6">
-                  <div className="overflow-hidden rounded-xl border border-white/10 bg-[#070a10] shadow-xl p-2 flex items-center justify-center">
+                  <div className="overflow-hidden rounded-2xl border border-miku-border bg-miku-code p-2 flex items-center justify-center">
                     <img
                       src={src}
-                      alt={alt || 'Ilustrasi Materi'}
-                      className="max-h-[500px] w-auto max-w-full rounded-lg object-contain"
+                      alt={alt || 'Ilustrasi materi pembelajaran'}
+                      width={800}
+                      height={450}
+                      className="max-h-[480px] w-auto max-w-full h-auto rounded-xl object-contain"
                       loading="lazy"
                     />
                   </div>
                   {alt && (
-                    <figcaption className="mt-2 text-center text-xs font-mono text-slate-400">
-                      ▲ {alt}
+                    <figcaption className="mt-2 text-center text-xs text-miku-muted">
+                      {alt}
                     </figcaption>
                   )}
                 </figure>
               ),
               table: ({ children }) => (
-                <div className="my-6 overflow-x-auto rounded-xl border border-white/10 shadow-lg bg-slate-950/40 backdrop-blur-md">
-                  <table className="w-full text-left text-xs border-collapse">
+                <div className="my-6 overflow-x-auto rounded-2xl border border-miku-border bg-miku-elevated">
+                  <table className="w-full text-left text-xs sm:text-sm border-collapse">
                     {children}
                   </table>
                 </div>
               ),
               thead: ({ children }) => (
-                <thead className="bg-white/[0.06] border-b border-white/10 text-slate-100 font-bold font-mono">
+                <thead className="bg-miku-chip border-b border-miku-border text-miku-text font-semibold">
                   {children}
                 </thead>
               ),
               th: ({ children }) => (
-                <th className="px-4 py-3 border-r border-white/5 last:border-r-0 text-slate-100 font-semibold">
+                <th className="px-4 py-3 border-r border-miku-border last:border-r-0 font-semibold">
                   {children}
                 </th>
               ),
               tbody: ({ children }) => (
-                <tbody className="divide-y divide-white/5">
-                  {children}
-                </tbody>
+                <tbody className="divide-y divide-miku-border">{children}</tbody>
               ),
               tr: ({ children }) => (
-                <tr className="hover:bg-white/[0.03] transition-colors">
-                  {children}
-                </tr>
+                <tr className="hover:bg-miku-card transition-colors">{children}</tr>
               ),
               td: ({ children }) => (
-                <td className="px-4 py-3 text-slate-200 border-r border-white/5 last:border-r-0 text-xs leading-relaxed">
+                <td className="px-4 py-3 text-miku-text border-r border-miku-border last:border-r-0 leading-relaxed">
                   {children}
                 </td>
               ),
-              pre: ({ children }: any) => <>{children}</>,
-              code: ({ className, children, ...props }: any) => {
+              pre: ({ children }) => <>{children}</>,
+              code: ({ className, children, ...props }) => {
                 const codeString = String(children).replace(/\n$/, '');
                 const langMatch = /language-(\w+)/.exec(className || '');
                 const lang = langMatch ? langMatch[1] : '';
@@ -246,36 +258,40 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
 
                 if (isInline) {
                   return (
-                    <code className="px-1.5 py-0.5 mx-0.5 rounded bg-emerald-500/10 text-emerald-300 font-mono text-[11px] border border-emerald-500/20 font-semibold" {...props}>
+                    <code
+                      className="px-1.5 py-0.5 mx-0.5 rounded-md bg-miku-primary-container text-miku-on-primary-container font-mono text-[13px] font-medium"
+                      {...props}
+                    >
                       {children}
                     </code>
                   );
                 }
 
-                const codeId = `code_${Math.random().toString(36).substring(2, 7)}`;
+                const codeKey = `${lang}-${codeString.slice(0, 24)}`;
 
                 return (
-                  <div className="my-5 rounded-xl border border-white/10 bg-slate-950/60 overflow-hidden shadow-xl backdrop-blur-md">
-                    <div className="flex items-center justify-between px-4 py-2 border-b border-white/10 bg-white/[0.03] text-xs font-mono text-slate-400">
-                      <span>{lang || 'text'}</span>
+                  <div className="my-5 rounded-2xl border border-miku-border bg-miku-code overflow-hidden">
+                    <div className="flex items-center justify-between px-4 py-2 border-b border-[#283634] bg-[#161D1C] text-xs font-mono text-[#BEC9C6]">
+                      <span>{lang || 'kode'}</span>
                       <button
-                        onClick={() => handleCopy(codeString, codeId)}
-                        className="flex items-center gap-1.5 px-2 py-1 rounded bg-white/[0.06] hover:bg-white/[0.12] text-[11px] text-slate-200 transition-colors"
+                        type="button"
+                        onClick={() => handleCopy(codeString, codeKey)}
+                        className="min-h-[36px] inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#252B2A] hover:bg-[#334B47] text-xs text-[#DDE4E1] transition-colors"
                       >
-                        {copiedCodeId === codeId ? (
+                        {copiedCodeKey === codeKey ? (
                           <>
-                            <Check size={12} className="text-emerald-400" />
-                            <span className="text-emerald-400">Tersalin</span>
+                            <Check size={13} aria-hidden="true" className="text-[#82D5C8]" />
+                            <span className="text-[#82D5C8]">Tersalin</span>
                           </>
                         ) : (
                           <>
-                            <Copy size={12} />
+                            <Copy size={13} aria-hidden="true" />
                             <span>Salin</span>
                           </>
                         )}
                       </button>
                     </div>
-                    <pre className="p-4 overflow-x-auto text-xs font-mono leading-relaxed text-slate-200">
+                    <pre className="p-4 overflow-x-auto text-xs sm:text-[13px] font-mono leading-relaxed text-[#DDE4E1]">
                       <code>{children}</code>
                     </pre>
                   </div>
@@ -285,60 +301,59 @@ export const ReaderView: React.FC<ReaderViewProps> = ({
           >
             {currentChapter.content_markdown}
           </ReactMarkdown>
-        </div>
+        </article>
 
-        {/* Navigation between chapters */}
-        <div className="mt-10 pt-6 border-t border-white/10 flex items-center justify-between gap-4">
+        {/* Chapter Pagination */}
+        <div className="mt-10 pt-6 border-t border-miku-border flex items-center justify-between gap-3">
           <button
+            type="button"
             onClick={() => handleSelectChapter(activeChapterIndex - 1)}
             disabled={activeChapterIndex === 0}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${
-              activeChapterIndex === 0
-                ? 'opacity-30 cursor-not-allowed text-slate-500'
-                : 'bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10'
-            }`}
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-semibold text-miku-text disabled:opacity-35 transition-colors"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Bab Sebelumnya</span>
             <span className="sm:hidden">Sebelumnya</span>
           </button>
 
-          <span className="text-xs font-mono text-slate-400">
-            Bab {activeChapterIndex + 1} dari {chapters.length}
+          <span className="text-xs font-mono text-miku-muted">
+            {activeChapterIndex + 1} / {chapters.length}
           </span>
 
           <button
+            type="button"
             onClick={() => handleSelectChapter(activeChapterIndex + 1)}
             disabled={activeChapterIndex === chapters.length - 1}
-            className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium transition-all ${
-              activeChapterIndex === chapters.length - 1
-                ? 'opacity-30 cursor-not-allowed text-slate-500'
-                : 'bg-white/[0.04] hover:bg-white/[0.08] text-slate-300 border border-white/10'
-            }`}
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-semibold text-miku-text disabled:opacity-35 transition-colors"
           >
             <span className="hidden sm:inline">Bab Selanjutnya</span>
             <span className="sm:hidden">Selanjutnya</span>
-            <ChevronRight size={14} />
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
 
-        {/* Bottom CTA to Jump into Quiz */}
-        <div className="mt-6 pt-4 border-t border-white/5 flex flex-col sm:flex-row items-center justify-between gap-4 bg-white/[0.02] p-4 rounded-xl">
-          <div>
-            <div className="text-xs font-semibold text-slate-200">Sudah Paham Materi Bab Ini?</div>
-            <div className="text-[11px] text-slate-400">Uji daya ingat dan pemahaman Anda lewat latihan soal CBT.</div>
-          </div>
-          {onStartQuizTopic && (
+        {/* Quiz CTA */}
+        {onStartQuizTopic && (
+          <div className="mt-6 p-4 sm:p-5 rounded-[20px] bg-miku-chip border border-miku-border flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div className="text-sm font-bold text-miku-text">
+                Sudah selesai membaca bab ini?
+              </div>
+              <p className="text-xs text-miku-muted mt-0.5">
+                Lanjutkan dengan latihan soal CBT untuk mengukur pemahaman materi.
+              </p>
+            </div>
             <button
+              type="button"
               onClick={() => onStartQuizTopic(currentChapter.topic_title)}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium transition-all shadow-lg shadow-emerald-900/30 shrink-0"
+              className="min-h-[44px] inline-flex items-center justify-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity shrink-0"
             >
-              <Play size={14} />
-              <span>Uji Pemahaman Bab Ini</span>
+              <Play size={14} aria-hidden="true" />
+              <span>Latihan Soal CBT</span>
             </button>
-          )}
-        </div>
-      </div>
+          </div>
+        )}
+      </MikuCard>
     </div>
   );
 };

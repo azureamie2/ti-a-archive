@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Database, Terminal, ArrowRight, X } from 'lucide-react';
+import { Search, Database, Code2, X } from 'lucide-react';
 import type { Subject } from '../types';
 import { getSubjectMeta } from './SubjectBadge';
+import { MikuChevronBadge } from './MikuUI';
 
 interface CommandMenuProps {
   isOpen: boolean;
@@ -10,136 +11,252 @@ interface CommandMenuProps {
   subjects: Subject[];
 }
 
+interface CommandItem {
+  id: string;
+  label: string;
+  subtitle: string;
+  path: string;
+  group: 'subjects' | 'tools';
+  icon: React.ReactNode;
+}
+
 export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subjects }) => {
   const [query, setQuery] = useState('');
+  const [activeIndex, setActiveIndex] = useState(0);
   const navigate = useNavigate();
 
+  const items = useMemo<CommandItem[]>(() => {
+    const q = query.trim().toLowerCase();
+    const subjectItems: CommandItem[] = subjects
+      .filter(
+        s =>
+          s.is_available !== false &&
+          (!q ||
+            s.name.toLowerCase().includes(q) ||
+            s.slug.toLowerCase().includes(q) ||
+            (s.code || '').toLowerCase().includes(q) ||
+            s.description.toLowerCase().includes(q))
+      )
+      .map(s => {
+        const meta = getSubjectMeta(s.slug, { icon: s.icon, accent: s.accent, name: s.name });
+        const Icon = meta.icon;
+        return {
+          id: `sub-${s.slug}`,
+          label: s.name,
+          subtitle: s.description,
+          path: `/subject/${s.slug}`,
+          group: 'subjects',
+          icon: <Icon size={16} aria-hidden="true" />
+        };
+      });
+
+    const toolItems: CommandItem[] = (
+      [
+        {
+          id: 'tool-php',
+          label: 'PHP Training',
+          subtitle: 'Editor interaktif dan panduan praktikum PHP 8.5',
+          path: '/tools/php',
+          group: 'tools' as const,
+          icon: <Code2 size={16} aria-hidden="true" />
+        },
+        {
+          id: 'tool-sql',
+          label: 'SQL Sandbox & Skema Restoran',
+          subtitle: 'Jalankan query SELECT, JOIN, dan agregasi SQLite',
+          path: '/tools/sql',
+          group: 'tools' as const,
+          icon: <Database size={16} aria-hidden="true" />
+        }
+      ] satisfies CommandItem[]
+    ).filter(t => !q || t.label.toLowerCase().includes(q) || t.subtitle.toLowerCase().includes(q));
+
+    return [...subjectItems, ...toolItems];
+  }, [subjects, query]);
+
+  const safeActiveIndex = items.length > 0 ? Math.min(activeIndex, items.length - 1) : 0;
+
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
+      if (e.key === 'Escape') {
         e.preventDefault();
-        if (isOpen) onClose();
-        else setQuery('');
-      }
-      if (e.key === 'Escape' && isOpen) {
+        onClose();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setActiveIndex(prev => (items.length ? (prev + 1) % items.length : 0));
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setActiveIndex(prev => (items.length ? (prev - 1 + items.length) % items.length : 0));
+      } else if (e.key === 'Enter' && items[safeActiveIndex]) {
+        e.preventDefault();
+        navigate(items[safeActiveIndex].path);
+        setQuery('');
+        setActiveIndex(0);
         onClose();
       }
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, items, safeActiveIndex, navigate, onClose]);
 
   if (!isOpen) return null;
 
-  const filteredSubjects = subjects.filter(s =>
-    s.is_available !== false && (
-      s.name.toLowerCase().includes(query.toLowerCase()) ||
-      s.slug.toLowerCase().includes(query.toLowerCase()) ||
-      s.description.toLowerCase().includes(query.toLowerCase())
-    )
-  );
-
-  const handleSelect = (path: string) => {
-    navigate(path);
+  const handleClose = () => {
+    setQuery('');
+    setActiveIndex(0);
     onClose();
   };
 
+  const handleSelect = (path: string) => {
+    navigate(path);
+    handleClose();
+  };
+
+  const subjectMatches = items.filter(i => i.group === 'subjects');
+  const toolMatches = items.filter(i => i.group === 'tools');
+
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 bg-black/70 backdrop-blur-sm animate-in fade-in duration-150">
-      <div 
-        className="w-full max-w-xl bg-slate-950/85 border border-white/15 rounded-xl shadow-2xl overflow-hidden flex flex-col backdrop-blur-2xl"
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label="Pencarian cepat materi"
+      onClick={handleClose}
+      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-black/70"
+    >
+      <div
+        className="w-full max-w-xl bg-miku-card border border-miku-border-strong rounded-[24px] shadow-xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
-        <div className="flex items-center px-4 py-3 border-b border-white/10">
-          <Search size={18} className="text-slate-400 mr-3" />
+        <div className="flex items-center px-4 py-3 border-b border-miku-border gap-3">
+          <Search size={18} aria-hidden="true" className="text-miku-primary shrink-0" />
+          <label htmlFor="command-search-input" className="sr-only">
+            Cari mata kuliah atau sandbox
+          </label>
           <input
+            id="command-search-input"
             type="text"
-            placeholder="Cari mata kuliah, modul, kuis CBT, atau aksi... (ESC untuk tutup)"
+            placeholder="Cari mata kuliah, kode MK, atau sandbox..."
             value={query}
-            onChange={e => setQuery(e.target.value)}
+            onChange={e => {
+              setQuery(e.target.value);
+              setActiveIndex(0);
+            }}
             autoFocus
-            className="w-full bg-transparent text-sm text-slate-100 placeholder-slate-500 focus:outline-none"
+            className="w-full bg-transparent text-sm text-miku-text placeholder:text-miku-muted focus:outline-none py-1.5"
           />
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-200">
-            <X size={16} />
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Tutup pencarian"
+            className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center shrink-0 transition-colors"
+          >
+            <X size={18} aria-hidden="true" />
           </button>
         </div>
 
-        <div className="max-h-96 overflow-y-auto p-2 space-y-4">
-          <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500 px-3 py-1">
-              Navigasi Cepat Mata Kuliah
+        <div className="max-h-[60vh] overflow-y-auto p-3 space-y-4">
+          {items.length === 0 ? (
+            <div className="py-10 px-4 text-center space-y-2">
+              <p className="text-sm font-semibold text-miku-text">
+                Tidak ada hasil untuk &ldquo;{query}&rdquo;
+              </p>
+              <p className="text-xs text-miku-muted">
+                Coba kata kunci lain seperti Basis Data, Algoritma, PHP, atau SQL.
+              </p>
             </div>
-            <div className="space-y-1">
-              {filteredSubjects.map(s => {
-                const meta = getSubjectMeta(s.slug, { icon: s.icon, accent: s.accent, name: s.name });
-                const Icon = meta.icon;
-                return (
-                  <button
-                    key={s.slug}
-                    onClick={() => handleSelect(`/subject/${s.slug}`)}
-                    className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-sm text-slate-300 hover:bg-white/[0.04] hover:text-slate-100 transition-colors group"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div className={`p-1.5 rounded-md ${meta.bg} ${meta.border} border`}>
-                        <Icon size={16} className={meta.color} />
-                      </div>
-                      <div>
-                        <div className="font-medium text-slate-200 group-hover:text-white">{s.name}</div>
-                        <div className="text-xs text-slate-500 line-clamp-1">{s.description}</div>
-                      </div>
-                    </div>
-                    <ArrowRight size={14} className="text-slate-600 group-hover:text-slate-400 group-hover:translate-x-0.5 transition-all" />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div className="text-[11px] font-mono uppercase tracking-wider text-slate-500 px-3 py-1">
-              Aksi & Fitur Utama
-            </div>
-            <div className="space-y-1">
-              <button
-                onClick={() => handleSelect('/subject/alpro?tab=quiz')}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-sm text-slate-300 hover:bg-white/[0.04] hover:text-slate-100 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-md bg-emerald-500/10 border border-emerald-500/20 text-emerald-400">
-                    <Terminal size={16} />
+          ) : (
+            <>
+              {subjectMatches.length > 0 && (
+                <div>
+                  <div className="text-xs font-semibold text-miku-primary px-3 py-1.5">
+                    Mata Kuliah Aktif
                   </div>
-                  <div>
-                    <div className="font-medium text-slate-200">Mulai Latihan CBT Alpro</div>
-                    <div className="text-xs text-slate-500">15 Soal simulasi UTS berserta pembahasan lengkap</div>
-                  </div>
-                </div>
-                <ArrowRight size={14} className="text-slate-600 group-hover:text-slate-400" />
-              </button>
-
-              <button
-                onClick={() => handleSelect('/subject/basdat?tab=sql')}
-                className="w-full flex items-center justify-between px-3 py-2 rounded-lg text-left text-sm text-slate-300 hover:bg-white/[0.04] hover:text-slate-100 transition-colors group"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="p-1.5 rounded-md bg-cyan-500/10 border border-cyan-500/20 text-cyan-400">
-                    <Database size={16} />
-                  </div>
-                  <div>
-                    <div className="font-medium text-slate-200">Buka Sandbox SQL Database Restoran</div>
-                    <div className="text-xs text-slate-500">Uji query SQL langsung pada tabel schema riil</div>
+                  <div className="space-y-1">
+                    {subjectMatches.map(item => {
+                      const flatIdx = items.findIndex(x => x.id === item.id);
+                      const isSelected = flatIdx === safeActiveIndex;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() => handleSelect(item.path)}
+                          className={`group w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors ${
+                            isSelected
+                              ? 'bg-miku-elevated border border-miku-primary'
+                              : 'border border-transparent hover:bg-miku-elevated'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-9 h-9 rounded-full bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center shrink-0">
+                              {item.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-miku-text truncate">
+                                {item.label}
+                              </div>
+                              <div className="text-xs text-miku-muted line-clamp-1">
+                                {item.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          <MikuChevronBadge />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-                <ArrowRight size={14} className="text-slate-600 group-hover:text-slate-400" />
-              </button>
-            </div>
-          </div>
+              )}
+
+              {toolMatches.length > 0 && (
+                <div>
+                  <div className="text-xs font-semibold text-miku-primary px-3 py-1.5">
+                    Sandbox Praktikum
+                  </div>
+                  <div className="space-y-1">
+                    {toolMatches.map(item => {
+                      const flatIdx = items.findIndex(x => x.id === item.id);
+                      const isSelected = flatIdx === safeActiveIndex;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onMouseEnter={() => setActiveIndex(flatIdx)}
+                          onClick={() => handleSelect(item.path)}
+                          className={`group w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors ${
+                            isSelected
+                              ? 'bg-miku-elevated border border-miku-primary'
+                              : 'border border-transparent hover:bg-miku-elevated'
+                          }`}
+                        >
+                          <div className="flex items-center gap-3 min-w-0">
+                            <span className="w-9 h-9 rounded-full bg-miku-chip text-miku-primary inline-flex items-center justify-center shrink-0">
+                              {item.icon}
+                            </span>
+                            <div className="min-w-0">
+                              <div className="text-sm font-semibold text-miku-text truncate">
+                                {item.label}
+                              </div>
+                              <div className="text-xs text-miku-muted line-clamp-1">
+                                {item.subtitle}
+                              </div>
+                            </div>
+                          </div>
+                          <MikuChevronBadge />
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
 
-        <div className="px-4 py-2 border-t border-white/10 bg-white/[0.02] flex items-center justify-between text-xs text-slate-500">
-          <span>Gunakan panah untuk navigasi</span>
-          <span className="font-mono">ESC untuk keluar</span>
+        <div className="px-4 py-2.5 border-t border-miku-border bg-miku-elevated flex items-center justify-between text-xs text-miku-muted">
+          <span>Panah atas/bawah dan Enter untuk memilih</span>
+          <span className="font-mono">ESC tutup</span>
         </div>
       </div>
     </div>

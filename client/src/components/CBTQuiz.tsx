@@ -11,15 +11,14 @@ import {
   Bookmark,
   Award,
   AlertTriangle,
-  Flame,
-  ArrowRight,
   Play,
   Clock,
-  Sparkles,
-  BookOpen
+  BookOpen,
+  AlertCircle
 } from 'lucide-react';
 import type { Question, AnswerItem, QuizEvaluationResult } from '../types';
-import { evaluateQuiz } from '../lib/api';
+import { evaluateQuiz, fetchQuiz } from '../lib/api';
+import { MikuCard, ScallopedBadge, MikuSegmentedControl, MikuStateCard } from './MikuUI';
 
 interface CBTQuizProps {
   subjectSlug: string;
@@ -35,9 +34,10 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   onFinish
 }) => {
   const STORAGE_KEY = `studyhub_cbt_${subjectSlug}`;
-  const TOTAL_TIME = 60 * 60; // 1 hour (3600 seconds)
+  const TOTAL_TIME = 60 * 60;
 
   const [mode, setMode] = useState<'exam' | 'practice'>('exam');
+  const [practiceQuestions, setPracticeQuestions] = useState<Question[] | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
   const [flaggedQuestions, setFlaggedQuestions] = useState<Record<string, boolean>>({});
@@ -45,10 +45,32 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const [isStarted, setIsStarted] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizEvaluationResult | null>(null);
   const [showPracticeRationale, setShowPracticeRationale] = useState<Record<string, boolean>>({});
 
-  // Restore active quiz session from sessionStorage
+  // Fetch practice-mode questions (with correct_index & explanation) when practice mode is selected
+  useEffect(() => {
+    if (mode !== 'practice') return;
+    if (practiceQuestions && practiceQuestions.length > 0) return;
+    let cancelled = false;
+    fetchQuiz(subjectSlug, 'practice', 40)
+      .then(qs => {
+        if (!cancelled) setPracticeQuestions(qs);
+      })
+      .catch(() => {
+        // fall back to passed questions
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, subjectSlug, practiceQuestions]);
+
+  const activeQuestions =
+    mode === 'practice' && practiceQuestions && practiceQuestions.length > 0
+      ? practiceQuestions
+      : questions;
+
   useEffect(() => {
     try {
       const savedRaw = sessionStorage.getItem(STORAGE_KEY);
@@ -71,30 +93,42 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
           setTimeLeft(saved.timeLeft || TOTAL_TIME);
         }
       }
-    } catch (e) {
-      // ignore parse error
+    } catch {
+      // ignore storage parse error
     }
-  }, [subjectSlug]);
+  }, [subjectSlug, STORAGE_KEY, TOTAL_TIME]);
 
-  // Keep sessionStorage in sync while quiz is started
   useEffect(() => {
     if (!isStarted) return;
     try {
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify({
-        isStarted,
-        mode,
-        currentIndex,
-        selectedAnswers,
-        flaggedQuestions,
-        timeLeft,
-        isSubmitted,
-        result,
-        timestamp: Date.now()
-      }));
-    } catch (e) {
+      sessionStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          isStarted,
+          mode,
+          currentIndex,
+          selectedAnswers,
+          flaggedQuestions,
+          timeLeft,
+          isSubmitted,
+          result,
+          timestamp: Date.now()
+        })
+      );
+    } catch {
       // ignore storage quota
     }
-  }, [isStarted, mode, currentIndex, selectedAnswers, flaggedQuestions, timeLeft, isSubmitted, result, subjectSlug]);
+  }, [
+    isStarted,
+    mode,
+    currentIndex,
+    selectedAnswers,
+    flaggedQuestions,
+    timeLeft,
+    isSubmitted,
+    result,
+    STORAGE_KEY
+  ]);
 
   useEffect(() => {
     if (!isStarted || mode !== 'exam' || isSubmitted) return;
@@ -139,8 +173,9 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const handleSubmitQuiz = async () => {
     if (isSubmitted || loading) return;
     setLoading(true);
+    setSubmitError(null);
 
-    const answersPayload: AnswerItem[] = questions.map(q => ({
+    const answersPayload: AnswerItem[] = activeQuestions.map(q => ({
       questionId: q.id,
       selectedOptionIndex: selectedAnswers[q.id] !== undefined ? selectedAnswers[q.id] : -1
     }));
@@ -157,15 +192,21 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
       setResult(evaluation);
       setIsSubmitted(true);
 
-      if (evaluation.score >= 70) {
+      const prefersReduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (evaluation.score >= 70 && !prefersReduced) {
         confetti({
-          particleCount: 80,
-          spread: 70,
-          origin: { y: 0.6 }
+          particleCount: 65,
+          spread: 65,
+          origin: { y: 0.65 },
+          colors: ['#82D5C8', '#39C5BB', '#DDE4E1']
         });
       }
     } catch (err) {
-      console.error('Failed to submit quiz:', err);
+      setSubmitError(
+        err instanceof Error ? err.message : 'Gagal menilai jawaban. Periksa koneksi lalu coba lagi.'
+      );
     } finally {
       setLoading(false);
     }
@@ -174,9 +215,12 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const handleReset = () => {
     try {
       sessionStorage.removeItem(STORAGE_KEY);
-    } catch (e) {}
+    } catch {
+      // ignore
+    }
     setIsSubmitted(false);
     setResult(null);
+    setSubmitError(null);
     setSelectedAnswers({});
     setFlaggedQuestions({});
     setShowPracticeRationale({});
@@ -185,309 +229,342 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
     setIsStarted(false);
   };
 
-  if (!questions || questions.length === 0) {
+  if (!activeQuestions || activeQuestions.length === 0) {
     return (
-      <div className="p-12 text-center border border-dashed border-white/10 rounded-2xl bg-white/[0.01]">
-        <HelpCircle size={36} className="mx-auto text-slate-500 mb-3" />
-        <h3 className="text-base font-semibold text-slate-300">Bank Soal Kuis Belum Tersedia</h3>
-        <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-          Soal-soal latihan CBT untuk mata kuliah ini sedang dipersiapkan sesuai kisi-kisi UTS.
-        </p>
-      </div>
+      <MikuStateCard
+        kind="empty"
+        title="Bank soal CBT belum tersedia"
+        description="Soal latihan untuk mata kuliah ini sedang dipersiapkan. Anda dapat mempelajari modul unduhan atau ringkasan bab terlebih dahulu."
+        actionLabel={onFinish ? 'Kembali ke Bahan Kuliah' : undefined}
+        onAction={onFinish}
+      />
     );
   }
 
-  const currentQ = questions[currentIndex];
+  const currentQ = activeQuestions[currentIndex] || activeQuestions[0];
 
+  /* Result Screen */
   if (isSubmitted && result) {
     return (
       <div className="space-y-6 max-w-4xl mx-auto">
-        <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-2xl relative overflow-hidden backdrop-blur-md">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-3xl -z-10" />
-
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-6 pb-6 border-b border-white/10">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-mono uppercase bg-white/5 dark:bg-white/5 light:bg-slate-100 text-slate-300 dark:text-slate-300 light:text-slate-700 border border-white/10 dark:border-white/10 light:border-slate-200 mb-2">
-                <Award size={14} />
-                <span>Hasil Evaluasi CBT</span>
-              </div>
-              <h2 className="font-serif text-3xl font-normal text-slate-100 dark:text-slate-100 light:text-slate-900 tracking-tight">{subjectName}</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Mode: {mode === 'exam' ? 'Simulasi Ujian Resmi (Batas Waktu)' : 'Latihan Mandiri'}
+        <MikuCard className="p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-miku-border">
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-miku-primary">Hasil Evaluasi CBT</div>
+              <h2 className="text-2xl font-extrabold text-miku-text tracking-tight">
+                {subjectName}
+              </h2>
+              <p className="text-xs text-miku-muted">
+                Mode: {mode === 'exam' ? 'Simulasi Ujian (Timer 60 Menit)' : 'Latihan Mandiri'}
               </p>
             </div>
 
-            <div className="flex items-center gap-4">
-              <div className="text-center px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10">
-                <div className="text-[11px] font-mono text-slate-400">Skor Akhir</div>
-                <div className={`text-3xl font-extrabold ${result.score >= 70 ? 'text-emerald-400' : 'text-amber-400'}`}>
+            <div className="flex items-center gap-3">
+              <div className="text-center px-5 py-3 rounded-2xl bg-miku-chip border border-miku-border">
+                <div className="text-xs text-miku-muted">Skor Akhir</div>
+                <div
+                  className={`text-3xl font-extrabold tabular-nums ${
+                    result.score >= 70 ? 'text-miku-mint' : 'text-miku-warning'
+                  }`}
+                >
                   {result.score}%
                 </div>
               </div>
-              <div className="text-center px-4 py-2 rounded-xl bg-white/[0.03] border border-white/10">
-                <div className="text-[11px] font-mono text-slate-400">Ketepatan</div>
-                <div className="text-xl font-bold text-slate-200">
+              <div className="text-center px-5 py-3 rounded-2xl bg-miku-chip border border-miku-border">
+                <div className="text-xs text-miku-muted">Ketepatan</div>
+                <div className="text-xl font-bold text-miku-text tabular-nums mt-1">
                   {result.correctCount} / {result.totalQuestions}
                 </div>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 my-6">
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-              <span className="text-xs text-slate-400">Status Kelulusan KKM UTS</span>
-              <div className="flex items-center gap-2 mt-1">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border">
+              <span className="text-xs text-miku-muted">Status Kelulusan KKM</span>
+              <div className="flex items-center gap-2 mt-1.5">
                 {result.isPassed ? (
                   <>
-                    <CheckCircle2 size={18} className="text-emerald-400" />
-                    <span className="font-semibold text-emerald-400 text-sm">MEMENUHI KKM (≥ 70)</span>
+                    <CheckCircle2 size={18} aria-hidden="true" className="text-miku-mint shrink-0" />
+                    <span className="font-bold text-miku-mint text-sm">Memenuhi KKM (&ge; 70)</span>
                   </>
                 ) : (
                   <>
-                    <AlertTriangle size={18} className="text-amber-400" />
-                    <span className="font-semibold text-amber-400 text-sm">PERLU PENGAYAAN (&lt; 70)</span>
+                    <AlertTriangle size={18} aria-hidden="true" className="text-miku-warning shrink-0" />
+                    <span className="font-bold text-miku-warning text-sm">Perlu Latihan (&lt; 70)</span>
                   </>
                 )}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-              <span className="text-xs text-slate-400">Durasi Pengerjaan</span>
-              <div className="font-mono text-slate-200 font-semibold text-sm mt-1">
-                {formatTimer(result.timeSpentSeconds)} Menit
+            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border">
+              <span className="text-xs text-miku-muted">Durasi Pengerjaan</span>
+              <div className="font-mono text-miku-text font-bold text-sm mt-1.5">
+                {formatTimer(result.timeSpentSeconds)}
               </div>
             </div>
 
-            <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10">
-              <span className="text-xs text-slate-400">Poin Akumulasi</span>
-              <div className="font-semibold text-slate-200 text-sm mt-1">
-                {result.earnedPoints} / {result.totalPoints} Poin
+            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border">
+              <span className="text-xs text-miku-muted">Akumulasi Poin</span>
+              <div className="font-bold text-miku-text text-sm mt-1.5 tabular-nums">
+                {result.earnedPoints} / {result.totalPoints} poin
               </div>
             </div>
           </div>
 
           {result.weakTopics && result.weakTopics.length > 0 && (
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 mb-6">
-              <div className="flex items-center gap-2 text-amber-400 font-semibold text-xs mb-2">
-                <Flame size={16} />
-                <span>Topik yang Perlu Ditingkatkan Sebelum Ujian UTS:</span>
+            <div className="p-4 rounded-2xl bg-miku-warning-bg border border-miku-warning/35 space-y-2">
+              <div className="flex items-center gap-2 text-miku-warning font-bold text-xs sm:text-sm">
+                <AlertTriangle size={16} aria-hidden="true" />
+                <span>Topik yang perlu diulang sebelum ujian:</span>
               </div>
               <div className="space-y-1.5">
                 {result.weakTopics.map(w => (
-                  <div key={w.topic} className="flex items-center justify-between text-xs text-slate-300">
+                  <div
+                    key={w.topic}
+                    className="flex flex-wrap items-center justify-between gap-2 text-xs text-miku-text"
+                  >
                     <span>{w.topic}</span>
-                    <span className="font-mono text-amber-400 font-medium">Akurasi: {w.accuracy}% ({w.correct}/{w.total})</span>
+                    <span className="font-mono text-miku-warning font-semibold">
+                      Akurasi {w.accuracy}% ({w.correct}/{w.total})
+                    </span>
                   </div>
                 ))}
               </div>
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-4 border-t border-white/10">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-miku-border">
             <button
+              type="button"
               onClick={handleReset}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-white/[0.05] hover:bg-white/[0.1] text-xs font-medium text-slate-200 transition-colors"
+              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-sm font-semibold text-miku-text transition-colors"
             >
-              <RotateCcw size={14} />
+              <RotateCcw size={15} aria-hidden="true" />
               <span>Ulangi Kuis</span>
             </button>
             {onFinish && (
               <button
+                type="button"
                 onClick={onFinish}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white transition-all shadow-lg shadow-emerald-900/30"
+                className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary text-sm font-bold hover:opacity-90 transition-opacity"
               >
-                <span>Selesai & Buka Modul Lain</span>
-                <ArrowRight size={14} />
+                <span>Kembali ke Bahan Kuliah</span>
               </button>
             )}
           </div>
-        </div>
+        </MikuCard>
 
-        <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
-          <div className="flex items-center justify-between border-b border-white/10 pb-4">
-            <h3 className="font-semibold text-slate-100 text-base">Pembahasan Lengkap Tiap Butir Soal</h3>
-            <span className="text-xs font-mono text-slate-500">{result.breakdown.length} Soal Dinilai</span>
+        {/* Full Breakdown */}
+        <MikuCard className="p-6 sm:p-8 space-y-5">
+          <div className="flex items-center justify-between border-b border-miku-border pb-4">
+            <h3 className="font-bold text-miku-text text-base">Pembahasan Tiap Soal</h3>
+            <span className="text-xs font-mono text-miku-muted">
+              {result.breakdown.length} soal dinilai
+            </span>
           </div>
 
-          <div className="space-y-6">
+          <div className="space-y-4">
             {result.breakdown.map((item, idx) => {
-              const origQ = questions.find(q => q.id === item.questionId);
+              const origQ = activeQuestions.find(q => q.id === item.questionId);
               return (
                 <div
                   key={item.questionId}
-                  className={`p-5 rounded-xl border transition-colors ${
-                    item.isCorrect ? 'bg-emerald-500/[0.03] border-emerald-500/20' : 'bg-rose-500/[0.03] border-rose-500/20'
+                  className={`p-5 rounded-2xl border space-y-3 ${
+                    item.isCorrect
+                      ? 'bg-miku-elevated border-miku-mint/40'
+                      : 'bg-miku-elevated border-miku-error/40'
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-4 mb-3">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-6 h-6 rounded-md flex items-center justify-center font-mono text-xs font-bold ${
-                        item.isCorrect ? 'bg-emerald-500/20 text-emerald-400' : 'bg-rose-500/20 text-rose-400'
-                      }`}>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span
+                        className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
+                          item.isCorrect
+                            ? 'bg-miku-mint-bg text-miku-mint'
+                            : 'bg-miku-error-bg text-miku-error'
+                        }`}
+                      >
                         {idx + 1}
                       </span>
-                      <span className="text-[11px] font-mono text-slate-400">{item.subtopic}</span>
+                      <span className="text-xs font-medium text-miku-muted truncate">
+                        {item.subtopic}
+                      </span>
                     </div>
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${
-                      item.isCorrect ? 'bg-emerald-500/10 text-emerald-400' : 'bg-rose-500/10 text-rose-400'
-                    }`}>
-                      {item.isCorrect ? 'Tepat (+10)' : 'Salah (0)'}
+                    <span
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${
+                        item.isCorrect
+                          ? 'bg-miku-mint-bg text-miku-mint'
+                          : 'bg-miku-error-bg text-miku-error'
+                      }`}
+                    >
+                      {item.isCorrect ? 'Benar (+10)' : 'Salah (0)'}
                     </span>
                   </div>
 
-                  <p className="text-sm font-medium text-slate-200 mb-3">{item.questionText}</p>
+                  <p className="text-sm font-semibold text-miku-text leading-relaxed">
+                    {item.questionText}
+                  </p>
 
                   {item.codeSnippet && (
-                    <div className="p-3 rounded-lg bg-[#070a10] border border-white/10 font-mono text-xs text-slate-300 overflow-x-auto mb-3">
-                      <pre><code>{item.codeSnippet}</code></pre>
-                    </div>
+                    <pre className="p-3.5 rounded-xl bg-miku-code border border-miku-border font-mono text-xs text-[#DDE4E1] overflow-x-auto">
+                      <code>{item.codeSnippet}</code>
+                    </pre>
                   )}
 
                   {origQ && (
-                    <div className="space-y-1.5 mb-3">
+                    <div className="space-y-1.5">
                       {origQ.options.map((opt, oIdx) => {
                         const isChosen = item.selectedOptionIndex === oIdx;
                         const isTheCorrectOne = item.correctIndex === oIdx;
 
-                        let style = 'bg-white/[0.02] border-white/5 text-slate-400';
+                        let style = 'bg-miku-card border-miku-border text-miku-muted';
                         if (isTheCorrectOne) {
-                          style = 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 font-medium';
+                          style = 'bg-miku-mint-bg border-miku-mint/50 text-miku-mint font-semibold';
                         } else if (isChosen && !item.isCorrect) {
-                          style = 'bg-rose-500/10 border-rose-500/40 text-rose-300';
+                          style = 'bg-miku-error-bg border-miku-error/50 text-miku-error font-semibold';
                         }
 
                         return (
-                          <div key={oIdx} className={`px-3 py-2 rounded-lg border text-xs flex items-center justify-between ${style}`}>
-                            <span>{String.fromCharCode(65 + oIdx)}. {opt}</span>
-                            {isTheCorrectOne && <CheckCircle2 size={14} className="text-emerald-400" />}
-                            {isChosen && !item.isCorrect && <XCircle size={14} className="text-rose-400" />}
+                          <div
+                            key={oIdx}
+                            className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 ${style}`}
+                          >
+                            <span>
+                              {String.fromCharCode(65 + oIdx)}. {opt}
+                            </span>
+                            {isTheCorrectOne && (
+                              <CheckCircle2 size={15} aria-hidden="true" className="shrink-0" />
+                            )}
+                            {isChosen && !item.isCorrect && (
+                              <XCircle size={15} aria-hidden="true" className="shrink-0" />
+                            )}
                           </div>
                         );
                       })}
                     </div>
                   )}
 
-                  <div className="p-3 rounded-lg bg-white/[0.02] border border-white/10 text-xs text-slate-300">
-                    <span className="font-semibold text-emerald-400">Pembahasan Konsep: </span>
+                  <div className="p-3.5 rounded-xl bg-miku-card border border-miku-border text-xs sm:text-sm text-miku-text leading-relaxed">
+                    <span className="font-bold text-miku-primary">Pembahasan: </span>
                     <span>{item.explanation}</span>
                   </div>
                 </div>
               );
             })}
           </div>
-        </div>
+        </MikuCard>
       </div>
     );
   }
 
+  /* Start Screen */
   if (!isStarted && !isSubmitted) {
     return (
-      <div className="max-w-3xl mx-auto py-6 space-y-6">
-        <div className="p-8 rounded-3xl bg-slate-950/40 border border-white/10 shadow-2xl relative overflow-hidden backdrop-blur-md">
-          <div className="absolute top-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl -z-10" />
-
-          <div className="flex items-center gap-2.5 text-emerald-400 text-xs font-mono mb-3">
-            <Sparkles size={15} />
-            <span>Simulasi Ujian Computer Based Test (CBT) UTS</span>
+      <div className="max-w-3xl mx-auto">
+        <MikuCard className="p-6 sm:p-8 space-y-6">
+          <div className="flex items-start gap-4">
+            <ScallopedBadge variant="primary" size="lg">
+              <HelpCircle size={22} />
+            </ScallopedBadge>
+            <div className="space-y-1">
+              <div className="text-xs font-semibold text-miku-primary">
+                Simulasi Ujian Computer Based Test (CBT)
+              </div>
+              <h2 className="text-2xl font-extrabold text-miku-text tracking-tight">
+                {subjectName}
+              </h2>
+              <p className="text-sm text-miku-muted leading-relaxed">
+                Uji pemahaman materi dengan bank soal kurikulum beserta pembahasan untuk setiap butir pertanyaan.
+              </p>
+            </div>
           </div>
 
-          <h2 className="text-2xl sm:text-3xl font-bold text-slate-100 tracking-tight">
-            {subjectName}
-          </h2>
-
-          <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-xl">
-            Uji pemahaman dan kesiapan Anda menghadapi Ujian Tengah Semester (UTS) dengan bank soal terstandar kurikulum.
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 my-6">
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-                <HelpCircle size={20} />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-center gap-3">
+              <HelpCircle size={20} aria-hidden="true" className="text-miku-primary shrink-0" />
               <div>
-                <div className="text-[11px] font-mono text-slate-400 uppercase">Jumlah Soal</div>
-                <div className="text-base font-bold text-slate-100">{questions.length} Butir</div>
+                <div className="text-xs text-miku-muted">Jumlah soal</div>
+                <div className="text-base font-bold text-miku-text">{questions.length} butir</div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-                <Clock size={20} />
-              </div>
+            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-center gap-3">
+              <Clock size={20} aria-hidden="true" className="text-miku-primary shrink-0" />
               <div>
-                <div className="text-[11px] font-mono text-slate-400 uppercase">Batas Waktu</div>
-                <div className="text-base font-bold text-slate-100">60 Menit (1 Jam)</div>
+                <div className="text-xs text-miku-muted">Batas waktu</div>
+                <div className="text-base font-bold text-miku-text">60 menit</div>
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-white/[0.03] border border-white/10 flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-                <Award size={20} />
-              </div>
+            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-center gap-3">
+              <Award size={20} aria-hidden="true" className="text-miku-primary shrink-0" />
               <div>
-                <div className="text-[11px] font-mono text-slate-400 uppercase">Standar KKM</div>
-                <div className="text-base font-bold text-slate-100">Nilai ≥ 70</div>
+                <div className="text-xs text-miku-muted">Standar KKM</div>
+                <div className="text-base font-bold text-miku-text">Nilai &ge; 70</div>
               </div>
             </div>
           </div>
 
-          <div className="space-y-3 mb-6">
-            <div className="text-xs font-semibold text-slate-300">Pilih Mode Pengerjaan:</div>
+          <div className="space-y-3">
+            <div className="text-sm font-bold text-miku-text">Pilih mode pengerjaan</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
+                aria-pressed={mode === 'exam'}
                 onClick={() => setMode('exam')}
-                className={`p-4 rounded-2xl border text-left transition-all ${
+                className={`p-4 rounded-2xl border text-left transition-colors ${
                   mode === 'exam'
-                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 ring-1 ring-emerald-500/40'
-                    : 'bg-white/[0.02] border-white/10 text-slate-400 hover:border-white/20'
+                    ? 'bg-miku-primary-container border-miku-primary text-miku-on-primary-container'
+                    : 'bg-miku-chip border-miku-border-strong text-miku-text hover:bg-miku-elevated'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-xs text-slate-200">Mode Simulasi Ujian</span>
-                  {mode === 'exam' && <CheckCircle2 size={16} className="text-emerald-400" />}
+                  <span className="font-bold text-sm">Mode Simulasi Ujian</span>
+                  {mode === 'exam' && <CheckCircle2 size={17} aria-hidden="true" />}
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Timer 60 menit berjalan mundur. Pembahasan dan skor dianalisis setelah seluruh soal selesai dikirim.
+                <p className="text-xs opacity-90 leading-relaxed">
+                  Timer 60 menit berjalan mundur. Skor dan pembahasan ditampilkan setelah kuis dikumpulkan.
                 </p>
               </button>
 
               <button
                 type="button"
+                aria-pressed={mode === 'practice'}
                 onClick={() => setMode('practice')}
-                className={`p-4 rounded-2xl border text-left transition-all ${
+                className={`p-4 rounded-2xl border text-left transition-colors ${
                   mode === 'practice'
-                    ? 'bg-emerald-500/10 border-emerald-500/40 text-emerald-300 ring-1 ring-emerald-500/40'
-                    : 'bg-white/[0.02] border-white/10 text-slate-400 hover:border-white/20'
+                    ? 'bg-miku-primary-container border-miku-primary text-miku-on-primary-container'
+                    : 'bg-miku-chip border-miku-border-strong text-miku-text hover:bg-miku-elevated'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-semibold text-xs text-slate-200">Mode Latihan Mandiri</span>
-                  {mode === 'practice' && <CheckCircle2 size={16} className="text-emerald-400" />}
+                  <span className="font-bold text-sm">Mode Latihan Mandiri</span>
+                  {mode === 'practice' && <CheckCircle2 size={17} aria-hidden="true" />}
                 </div>
-                <p className="text-[11px] text-slate-400 leading-relaxed">
-                  Bebas waktu. Penjelasan konsep dan kebenaran jawaban langsung muncul seketika saat opsi dipilih.
+                <p className="text-xs opacity-90 leading-relaxed">
+                  Tanpa batas waktu. Anda dapat memeriksa kebenaran dan pembahasan konsep langsung per soal.
                 </p>
               </button>
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-white/[0.02] border border-white/10 flex items-start gap-2.5 text-xs text-slate-400 mb-6">
-            <BookOpen size={16} className="text-emerald-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-start gap-2.5 text-xs text-miku-muted">
+            <BookOpen size={16} aria-hidden="true" className="text-miku-primary shrink-0 mt-0.5" />
             <span>
-              <strong>Fitur Bebas Tab:</strong> Anda dapat membuka tab <em>Ringkasan Materi</em> atau <em>Modul & Slide</em> kapan saja saat mengerjakan ujian untuk mencari referensi jawaban tanpa khawatir waktu atau progres kuis tereset.
+              <strong className="text-miku-text">Bebas pindah tab:</strong> progres jawaban tersimpan selama sesi berlangsung, sehingga Anda tetap bisa menengok ringkasan bab atau modul kuliah.
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => setIsStarted(true)}
-            className="w-full sm:w-auto px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs sm:text-sm transition-all shadow-xl shadow-emerald-900/40 flex items-center justify-center gap-2.5"
+            className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2"
           >
-            <Play size={16} fill="currentColor" />
-            <span>Mulai Kuis Sekarang</span>
+            <Play size={16} aria-hidden="true" fill="currentColor" />
+            <span>Mulai Kuis CBT</span>
           </button>
-        </div>
+        </MikuCard>
       </div>
     );
   }
@@ -495,207 +572,240 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const switchMode = (newMode: 'exam' | 'practice') => {
     if (newMode === mode) return;
     if (Object.keys(selectedAnswers).length > 0) {
-      if (!confirm('Mengganti mode akan mengulang kuis dari awal. Lanjutkan?')) return;
+      if (!window.confirm('Mengganti mode akan mengulang kuis dari awal. Lanjutkan?')) return;
     }
     setMode(newMode);
     handleReset();
   };
 
+  /* Active Quiz Workspace */
   return (
-    <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-slate-950/40 border border-white/10 shadow-xl backdrop-blur-md">
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => switchMode('exam')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              mode === 'exam' 
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Simulasi Ujian (Timer 1 Jam)
-          </button>
-          <button
-            onClick={() => switchMode('practice')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-              mode === 'practice' 
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
-                : 'text-slate-400 hover:text-slate-200'
-            }`}
-          >
-            Latihan Mandiri
-          </button>
-        </div>
+    <div className="max-w-4xl mx-auto space-y-5">
+      {/* Top Quiz Control Bar */}
+      <MikuCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <MikuSegmentedControl
+          ariaLabel="Mode pengerjaan kuis"
+          value={mode}
+          onChange={switchMode}
+          compact
+          options={[
+            { value: 'exam', label: 'Simulasi Ujian', shortLabel: 'Ujian' },
+            { value: 'practice', label: 'Latihan Mandiri', shortLabel: 'Latihan' }
+          ]}
+        />
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between sm:justify-end gap-2.5">
           {mode === 'exam' && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/[0.04] border border-white/10 font-mono text-xs">
-              <Timer size={14} className="text-emerald-400 animate-pulse" />
-              <span className={`font-semibold ${timeLeft < 180 ? 'text-rose-400' : 'text-slate-200'}`}>
+            <div className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-chip border border-miku-border font-mono text-sm">
+              <Timer size={15} aria-hidden="true" className="text-miku-primary" />
+              <span
+                className={`font-bold tabular-nums ${
+                  timeLeft < 180 ? 'text-miku-error' : 'text-miku-text'
+                }`}
+              >
                 {formatTimer(timeLeft)}
               </span>
             </div>
           )}
 
           <button
+            type="button"
+            aria-pressed={!!flaggedQuestions[currentQ.id]}
             onClick={() => handleToggleFlag(currentQ.id)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+            className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-2xl text-xs sm:text-sm font-semibold border transition-colors ${
               flaggedQuestions[currentQ.id]
-                ? 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-                : 'bg-white/[0.02] border-white/10 text-slate-400 hover:text-slate-200'
+                ? 'bg-miku-warning-bg border-miku-warning text-miku-warning'
+                : 'bg-miku-chip border-miku-border-strong text-miku-text hover:bg-miku-elevated'
             }`}
           >
-            <Bookmark size={14} />
-            <span>Tandai Soal</span>
+            <Bookmark size={15} aria-hidden="true" />
+            <span>{flaggedQuestions[currentQ.id] ? 'Ditandai' : 'Tandai Soal'}</span>
           </button>
         </div>
-      </div>
+      </MikuCard>
 
-      <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-6 sm:p-8 shadow-xl space-y-6 backdrop-blur-md">
-        <div className="flex items-center justify-between pb-4 border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono px-2 py-0.5 rounded bg-white/[0.06] text-slate-300">
-              Soal {currentIndex + 1} dari {questions.length}
+      {submitError && (
+        <div
+          role="alert"
+          className="p-4 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs sm:text-sm flex items-center gap-2.5"
+        >
+          <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
+          <span>{submitError}</span>
+        </div>
+      )}
+
+      {/* Question Card */}
+      <MikuCard className="p-6 sm:p-8 space-y-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-miku-border">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-miku-primary-container text-miku-on-primary-container">
+              Soal {currentIndex + 1} / {activeQuestions.length}
             </span>
-            <span className="text-xs text-slate-400">{currentQ.subtopic}</span>
+            <span className="text-xs text-miku-muted">{currentQ.subtopic}</span>
           </div>
-          <span className="text-xs font-mono text-emerald-400">+{currentQ.points} Poin</span>
+          <span className="text-xs font-mono font-semibold text-miku-primary">
+            +{currentQ.points} poin
+          </span>
         </div>
 
-        <div className="text-sm sm:text-base font-medium text-slate-900 dark:text-slate-100 leading-relaxed">
+        <div className="text-base sm:text-[17px] font-semibold text-miku-text leading-relaxed">
           {currentQ.question_text}
         </div>
 
         {currentQ.code_snippet && (
-          <div className="p-4 rounded-xl bg-slate-900 dark:bg-[#070a10] border border-slate-700 dark:border-white/10 font-mono text-xs text-slate-200 overflow-x-auto leading-relaxed">
-            <pre><code>{currentQ.code_snippet}</code></pre>
-          </div>
+          <pre className="p-4 rounded-2xl bg-miku-code border border-miku-border font-mono text-xs sm:text-[13px] text-[#DDE4E1] overflow-x-auto leading-relaxed">
+            <code>{currentQ.code_snippet}</code>
+          </pre>
         )}
 
-        <div className="space-y-3 pt-2">
+        <div className="space-y-2.5">
           {currentQ.options.map((opt, oIdx) => {
             const isChosen = selectedAnswers[currentQ.id] === oIdx;
             const isPracticeMode = mode === 'practice';
             const showRationale = isPracticeMode && showPracticeRationale[currentQ.id];
             const isCorrectAnswer = currentQ.correct_index === oIdx;
 
-            let tileClasses = 'bg-white dark:bg-[#12192b] border-slate-200 dark:border-white/10 hover:border-slate-300 dark:hover:border-white/20 text-slate-800 dark:text-slate-200 shadow-sm';
-            let badgeClasses = 'bg-slate-100 dark:bg-white/[0.05] border-slate-200 dark:border-white/10 text-slate-700 dark:text-slate-300 font-semibold';
+            let tileClasses =
+              'bg-miku-elevated border-miku-border-strong hover:border-miku-primary text-miku-text';
+            let letterClasses = 'bg-miku-chip text-miku-text';
 
             if (isChosen && !showRationale) {
-              tileClasses = 'bg-indigo-500/15 border-indigo-500/50 text-indigo-200 ring-1 ring-indigo-500/40';
-              badgeClasses = 'bg-indigo-500/30 border-indigo-500/50 text-indigo-200 font-bold';
+              tileClasses =
+                'bg-miku-primary-container border-miku-primary text-miku-on-primary-container font-semibold';
+              letterClasses = 'bg-miku-primary text-miku-on-primary font-bold';
             } else if (showRationale) {
               if (isCorrectAnswer) {
-                tileClasses = 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 font-medium';
-                badgeClasses = 'bg-emerald-500/30 border-emerald-500/50 text-emerald-200 font-bold';
+                tileClasses =
+                  'bg-miku-mint-bg border-miku-mint text-miku-mint font-semibold';
+                letterClasses = 'bg-miku-mint text-miku-on-primary font-bold';
               } else if (isChosen && !isCorrectAnswer) {
-                tileClasses = 'bg-rose-500/15 border-rose-500/50 text-rose-300';
-                badgeClasses = 'bg-rose-500/30 border-rose-500/50 text-rose-200 font-bold';
+                tileClasses =
+                  'bg-miku-error-bg border-miku-error text-miku-error font-semibold';
+                letterClasses = 'bg-miku-error text-miku-on-primary font-bold';
               }
             }
 
             return (
               <button
                 key={oIdx}
+                type="button"
+                aria-pressed={isChosen}
                 onClick={() => handleSelectOption(currentQ.id, oIdx)}
-                className={`w-full text-left p-4 rounded-xl border text-xs sm:text-sm transition-all flex items-center justify-between gap-3 ${tileClasses}`}
+                className={`w-full min-h-[52px] text-left p-4 rounded-2xl border text-sm transition-colors flex items-center justify-between gap-3 ${tileClasses}`}
               >
-                <div className="flex items-center gap-3">
-                  <span className={`w-6 h-6 rounded-md border flex items-center justify-center font-mono text-xs shrink-0 ${badgeClasses}`}>
+                <div className="flex items-start gap-3">
+                  <span
+                    className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs shrink-0 ${letterClasses}`}
+                  >
                     {String.fromCharCode(65 + oIdx)}
                   </span>
-                  <span>{opt}</span>
+                  <span className="pt-0.5 leading-relaxed">{opt}</span>
                 </div>
-                {showRationale && isCorrectAnswer && <CheckCircle2 size={16} className="text-emerald-400 shrink-0" />}
-                {showRationale && isChosen && !isCorrectAnswer && <XCircle size={16} className="text-rose-400 shrink-0" />}
+                {showRationale && isCorrectAnswer && (
+                  <CheckCircle2 size={18} aria-hidden="true" className="shrink-0" />
+                )}
+                {showRationale && isChosen && !isCorrectAnswer && (
+                  <XCircle size={18} aria-hidden="true" className="shrink-0" />
+                )}
               </button>
             );
           })}
         </div>
 
-        {mode === 'practice' && selectedAnswers[currentQ.id] !== undefined && !showPracticeRationale[currentQ.id] && (
-          <div className="pt-2 flex justify-end">
-            <button
-              type="button"
-              onClick={() => handleRevealRationale(currentQ.id)}
-              className="px-4 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-indigo-300 text-xs font-medium transition-colors flex items-center gap-1.5"
-            >
-              <Sparkles size={14} />
-              <span>Cek Jawaban & Pembahasan Soal Ini</span>
-            </button>
-          </div>
-        )}
+        {mode === 'practice' &&
+          selectedAnswers[currentQ.id] !== undefined &&
+          !showPracticeRationale[currentQ.id] && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => handleRevealRationale(currentQ.id)}
+                className="min-h-[44px] px-4 rounded-2xl bg-miku-primary-container hover:bg-miku-primary text-miku-on-primary-container hover:text-miku-on-primary text-xs sm:text-sm font-semibold transition-colors"
+              >
+                Cek Jawaban &amp; Pembahasan
+              </button>
+            </div>
+          )}
 
         {mode === 'practice' && showPracticeRationale[currentQ.id] && currentQ.explanation && (
-          <div className="p-4 rounded-xl bg-white/[0.02] border border-white/10 text-xs text-slate-300 animate-in fade-in duration-200">
-            <span className="font-semibold text-emerald-400">Pembahasan Jawaban: </span>
+          <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border text-sm text-miku-text leading-relaxed">
+            <span className="font-bold text-miku-primary">Pembahasan: </span>
             <span>{currentQ.explanation}</span>
           </div>
         )}
 
-        <div className="flex items-center justify-between pt-6 border-t border-white/10">
+        <div className="flex items-center justify-between gap-3 pt-5 border-t border-miku-border">
           <button
+            type="button"
             onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
             disabled={currentIndex === 0}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium text-slate-400 hover:text-slate-200 disabled:opacity-40 transition-colors"
+            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-semibold text-miku-text disabled:opacity-35 transition-colors"
           >
-            <ChevronLeft size={16} />
+            <ChevronLeft size={16} aria-hidden="true" />
             <span>Sebelumnya</span>
           </button>
 
-          <div className="flex items-center gap-2">
-            {currentIndex < questions.length - 1 ? (
-              <button
-                onClick={() => setCurrentIndex(prev => prev + 1)}
-                className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-white/[0.08] hover:bg-white/[0.14] text-xs font-medium text-slate-100 transition-colors"
-              >
-                <span>Selanjutnya</span>
-                <ChevronRight size={16} />
-              </button>
-            ) : (
-              <button
-                onClick={handleSubmitQuiz}
-                disabled={loading}
-                className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition-all shadow-lg shadow-emerald-900/30 disabled:opacity-50"
-              >
-                <span>{loading ? 'Menilai...' : 'Kumpulkan & Selesai'}</span>
-                <CheckCircle2 size={16} />
-              </button>
-            )}
-          </div>
+          {currentIndex < activeQuestions.length - 1 ? (
+            <button
+              type="button"
+              onClick={() => setCurrentIndex(prev => prev + 1)}
+              className="min-h-[44px] inline-flex items-center gap-1.5 px-5 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity"
+            >
+              <span>Selanjutnya</span>
+              <ChevronRight size={16} aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleSubmitQuiz}
+              disabled={loading}
+              className="min-h-[44px] inline-flex items-center gap-2 px-6 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 disabled:opacity-50 transition-opacity"
+            >
+              <CheckCircle2 size={16} aria-hidden="true" />
+              <span>{loading ? 'Menilai...' : 'Kumpulkan Jawaban'}</span>
+            </button>
+          )}
         </div>
-      </div>
+      </MikuCard>
 
-      <div className="bg-slate-950/40 border border-white/10 rounded-2xl p-4 shadow-xl backdrop-blur-md">
-        <div className="text-xs font-mono text-slate-400 mb-3 px-1">Navigasi Nomor Soal</div>
+      {/* Question Navigator */}
+      <MikuCard className="p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-miku-muted">
+          <span className="font-semibold text-miku-text">Navigasi Nomor Soal</span>
+          <span className="font-mono">
+            Terjawab {Object.keys(selectedAnswers).length} / {activeQuestions.length}
+          </span>
+        </div>
         <div className="flex flex-wrap gap-2">
-          {questions.map((q, idx) => {
+          {activeQuestions.map((q, idx) => {
             const answered = selectedAnswers[q.id] !== undefined;
             const flagged = flaggedQuestions[q.id];
             const isCurrent = currentIndex === idx;
 
-            let btnClass = 'bg-white/[0.03] text-slate-400 border-white/10';
+            let btnClass = 'bg-miku-chip text-miku-muted border-miku-border-strong hover:text-miku-text';
             if (isCurrent) {
-              btnClass = 'bg-white text-slate-950 font-bold border-white ring-2 ring-emerald-500/50';
+              btnClass = 'bg-miku-primary text-miku-on-primary border-miku-primary font-bold';
             } else if (flagged) {
-              btnClass = 'bg-amber-500/20 text-amber-400 border-amber-500/30 font-medium';
+              btnClass = 'bg-miku-warning-bg text-miku-warning border-miku-warning font-semibold';
             } else if (answered) {
-              btnClass = 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40 font-medium';
+              btnClass =
+                'bg-miku-primary-container text-miku-on-primary-container border-miku-primary/50 font-semibold';
             }
 
             return (
               <button
                 key={q.id}
+                type="button"
+                aria-label={`Soal nomor ${idx + 1}`}
+                aria-current={isCurrent ? 'step' : undefined}
                 onClick={() => setCurrentIndex(idx)}
-                className={`w-9 h-9 rounded-lg border text-xs font-mono transition-all flex items-center justify-center ${btnClass}`}
+                className={`w-11 h-11 rounded-2xl border text-xs font-mono transition-colors inline-flex items-center justify-center ${btnClass}`}
               >
                 {idx + 1}
               </button>
             );
           })}
         </div>
-      </div>
+      </MikuCard>
     </div>
   );
 };
