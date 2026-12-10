@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  GraduationCap,
   Search,
   User as UserIcon,
   LogOut,
@@ -99,9 +98,14 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="inline-flex items-center gap-2.5 min-h-[44px] pr-1 group shrink-0"
               aria-label="StudyHub TI Beranda"
             >
-              <ScallopedBadge variant="primary" size="sm">
-                <GraduationCap size={17} />
-              </ScallopedBadge>
+              <img
+                src="/miku-favicon.png"
+                alt=""
+                aria-hidden="true"
+                width={36}
+                height={36}
+                className="w-9 h-9 rounded-full border-2 border-miku-primary object-cover shrink-0"
+              />
               <div className="flex items-center gap-1.5">
                 <span className="text-base font-bold tracking-tight">
                   <span className="text-miku-primary">Study</span>
@@ -150,7 +154,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {openMenu === 'subjects' && (
                   <div
                     role="menu"
-                    className="absolute left-0 mt-2 w-80 max-h-[70vh] overflow-y-auto rounded-[24px] bg-miku-card border border-miku-border-strong shadow-xl p-2 z-50"
+                    className="absolute left-0 mt-2 w-80 max-h-[70vh] overflow-y-auto rounded-[24px] bg-miku-solid border border-miku-border-strong shadow-xl p-2 z-50"
                   >
                     <div className="px-3 py-2 text-xs font-semibold text-miku-primary">
                       Mata Kuliah Aktif ({activeSubjects.length})
@@ -223,7 +227,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                 {openMenu === 'tools' && (
                   <div
                     role="menu"
-                    className="absolute left-0 mt-2 w-72 rounded-[24px] bg-miku-card border border-miku-border-strong shadow-xl p-2 z-50 space-y-1"
+                    className="absolute left-0 mt-2 w-72 rounded-[24px] bg-miku-solid border border-miku-border-strong shadow-xl p-2 z-50 space-y-1"
                   >
                     <Link
                       role="menuitem"
@@ -438,7 +442,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Mobile MikuRay Bottom Navigation Bar (faithful to MusicLocalWrapped MikuAppRoot) */}
       <nav
         aria-label="Navigasi seluler"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-miku-card border-t border-miku-border pb-[env(safe-area-inset-bottom)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-miku-solid border-t border-miku-border pb-[env(safe-area-inset-bottom)]"
       >
         <div className="grid grid-cols-4 h-[68px] max-w-lg mx-auto px-2">
           <Link

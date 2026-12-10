@@ -826,7 +826,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="w-full max-w-md bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden p-6 space-y-4"
+            className="w-full max-w-md bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden p-6 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-miku-border pb-3">
               <h3 id="user-modal-title" className="font-bold text-miku-text text-base">

@@ -101,7 +101,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-lg bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">

@@ -72,7 +72,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({ isOpen, onClose, onSuccess
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
     >
       <div
-        className="w-full max-w-md bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden"
+        className="w-full max-w-md bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3 px-6 pt-6 pb-4">

@@ -6,8 +6,10 @@
 .dark {
   color-scheme: dark;
   --miku-bg: #0E1513;
-  --miku-card: #161D1C;
-  --miku-card-elevated: #1A2120;
+  --miku-card: rgba(22, 29, 28, 0.90);
+  --miku-card-solid: #161D1C;
+  --miku-card-elevated: rgba(26, 33, 32, 0.95);
+  --miku-backdrop-scrim: rgba(14, 21, 19, 0.78);
   --miku-chip: #252B2A;
   --miku-code-bg: #0B1110;
   --miku-secondary-container: #334B47;
@@ -36,18 +38,20 @@
 .light {
   color-scheme: light;
   --miku-bg: #F2F7F6;
-  --miku-card: #FFFFFF;
-  --miku-card-elevated: #EAF2F0;
+  --miku-card: rgba(255, 255, 255, 0.91);
+  --miku-card-solid: #FFFFFF;
+  --miku-card-elevated: rgba(234, 242, 240, 0.96);
+  --miku-backdrop-scrim: rgba(242, 247, 246, 0.86);
   --miku-chip: #E4EFEC;
   --miku-code-bg: #101A18;
   --miku-secondary-container: #CFE0DC;
-  --miku-primary: #006B60;
-  --miku-brand: #007F74;
+  --miku-primary: #005A50;
+  --miku-brand: #007A6E;
   --miku-on-primary: #FFFFFF;
   --miku-primary-container: #BFECE4;
   --miku-on-primary-container: #003731;
   --miku-on-surface: #121E1C;
-  --miku-on-surface-variant: #3D514D;
+  --miku-on-surface-variant: #354945;
   --miku-outline: #5D736E;
   --miku-border-subtle: #D1E1DD;
   --miku-border-interactive: #5D736E;

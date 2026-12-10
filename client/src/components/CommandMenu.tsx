@@ -125,7 +125,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
       className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-black/70"
     >
       <div
-        className="w-full max-w-xl bg-miku-card border border-miku-border-strong rounded-[24px] shadow-xl overflow-hidden flex flex-col"
+        className="w-full max-w-xl bg-miku-solid border border-miku-border-strong rounded-[24px] shadow-xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center px-4 py-3 border-b border-miku-border gap-3">

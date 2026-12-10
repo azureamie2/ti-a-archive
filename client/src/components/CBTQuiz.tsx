@@ -259,7 +259,14 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <img
+                src={result.score >= 70 ? '/images/miku/chibi-cheer.webp' : '/images/miku/chibi-retry.webp'}
+                alt={result.score >= 70 ? 'Ilustrasi Miku merayakan kelulusan kuis' : 'Ilustrasi Miku menyemangati latihan ulang'}
+                width={112}
+                height={63}
+                className="w-24 sm:w-28 h-auto rounded-2xl border border-miku-border object-cover shrink-0"
+              />
               <div className="text-center px-5 py-3 rounded-2xl bg-miku-chip border border-miku-border">
                 <div className="text-xs text-miku-muted">Skor Akhir</div>
                 <div

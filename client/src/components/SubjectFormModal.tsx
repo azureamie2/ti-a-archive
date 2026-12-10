@@ -144,7 +144,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-xl bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">

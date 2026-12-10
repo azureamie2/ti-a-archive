@@ -125,7 +125,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
     >
       <div
-        className="relative w-full max-w-2xl bg-miku-card border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">

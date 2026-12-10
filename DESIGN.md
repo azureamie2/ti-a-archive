@@ -73,6 +73,18 @@ Two fully working themes toggled from the navigation bar (`dark` default faithfu
 - **Trailing Chevron (`MikuChevronBadge`):** `28px` circular chip container holding a subtle chevron on navigable list rows.
 - **Overlays Only:** Dropdown menus and modal dialogs use matte elevated surfaces with a restrained elevation shadow and a simple dimmed scrim (no glassmorphism stack).
 
+## Artwork, Route Backdrops & Favicon (Owner-Approved)
+
+- **Browser Tab Icon & Brand Mark:** MikuRay round launcher icon (`/miku-favicon.png` 64x64 and `/miku-icon.png` 192x192, 10.9 KB) used in `<link rel="icon">` and navbar brand link.
+- **Home Greeting Banner (`MikuBannerCard`):** MikuRay `banner-sheet.webp` (124 KB, `fetchpriority="high"`) framed in a `28px` outer card with `12px` inset and `19px` inner radius, `Cookie9Avatar` (`avatar-profile.webp`), and a `#0E1513/85` high-contrast greeting dock.
+- **Per-Route Page Backdrops (`MikuPageBackdrop`):** Pre-optimized WebP wallpapers (`21-171 KB`, zero canvas/blur loops) swapped automatically per route behind a WCAG-verified flat scrim (`rgba(14, 21, 19, 0.78)` dark / `rgba(242, 247, 246, 0.86)` light):
+  - `/` (Beranda): MikuRay `bg-home.webp`
+  - `/subject/alpro`, `/subject/arsikom`, `/tools/php`: `bg-retro-desk.webp`
+  - `/subject/basdat`, `/subject/ketkom`, `/subject/matdas`, `/tools/sql`: `bg-starlight.webp`
+  - `/subject/psi`, `/subject/bindo`: `bg-cosmos.webp`
+  - `/admin`: `bg-chibi-ok.webp`
+- **Contextual Quiz Reactions:** CBT result card displays `chibi-cheer.webp` (`>= 70%`) or `chibi-retry.webp` (`< 70%`).
+
 ## Performance & Motion Guardrails
 
 - **Zero heavy runtime effects:** No `ascii.rest` canvas loops, no pointer-tracked WebGL/CSS glow shaders, no stacked `backdrop-filter` blur layers, no click-spark canvas overlays.

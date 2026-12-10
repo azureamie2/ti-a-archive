@@ -4,6 +4,7 @@ import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { MikuStateCard } from './components/MikuUI';
+import { MikuPageBackdrop } from './components/MikuPageBackdrop';
 import { HomePage } from './pages/HomePage';
 import { fetchSubjects, getStoredUser } from './lib/api';
 import { useTheme } from './lib/theme';
@@ -70,7 +71,9 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-miku-bg text-miku-text flex flex-col font-sans">
+      <div className="relative min-h-screen bg-miku-bg text-miku-text flex flex-col font-sans">
+        <MikuPageBackdrop />
+
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-miku-primary focus:text-miku-on-primary focus:text-sm focus:font-semibold"
@@ -90,7 +93,7 @@ export default function App() {
 
         <main
           id="main-content"
-          className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:pb-16"
+          className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:pb-16"
         >
           <Suspense fallback={<RouteFallback />}>
             <Routes>
@@ -135,7 +138,7 @@ export default function App() {
           </Suspense>
         </main>
 
-        <footer className="border-t border-miku-border bg-miku-card py-6 pb-24 md:pb-6 text-xs text-miku-muted">
+        <footer className="relative z-10 border-t border-miku-border bg-miku-solid py-6 pb-24 md:pb-6 text-xs text-miku-muted">
           <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="space-y-1">
               <div className="flex items-center gap-2 text-sm font-bold">

@@ -13,6 +13,7 @@ export default {
         miku: {
           bg: 'var(--miku-bg)',
           card: 'var(--miku-card)',
+          solid: 'var(--miku-card-solid)',
           elevated: 'var(--miku-card-elevated)',
           chip: 'var(--miku-chip)',
           code: 'var(--miku-code-bg)',

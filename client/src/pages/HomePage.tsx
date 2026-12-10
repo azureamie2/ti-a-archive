@@ -19,6 +19,7 @@ import { getSubjectMeta } from '../components/SubjectBadge';
 import { SubjectFormModal } from '../components/SubjectFormModal';
 import {
   MikuCard,
+  MikuBannerCard,
   ScallopedBadge,
   MikuSectionHeader,
   MikuChevronBadge,
@@ -313,7 +314,14 @@ export const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div className="space-y-10 sm:space-y-12">
+    <div className="space-y-8 sm:space-y-10">
+      {/* 0. MikuRay Framed Greeting Banner (adapted from MusicLocalWrapped) */}
+      <MikuBannerCard
+        greetingName={user?.name || 'Mahasiswa TI'}
+        subtitle="Fokus belajar hari ini! 39!"
+        rightBadge="D3 Teknik Informatika"
+      />
+
       {/* 1. Asymmetric Study Hub Overview */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
         {/* Main Focal Card */}
@@ -688,7 +696,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="max-w-md w-full bg-miku-card border border-miku-border-strong rounded-[28px] p-6 shadow-xl space-y-4"
+            className="max-w-md w-full bg-miku-solid border border-miku-border-strong rounded-[28px] p-6 shadow-xl space-y-4"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
