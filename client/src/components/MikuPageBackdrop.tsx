@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { useLocation } from 'react-router-dom';
-import { PICKER_WALLPAPERS, type WallpaperPreference } from '../lib/wallpaper';
 
 interface BackdropConfig {
   src: string;
@@ -32,17 +31,7 @@ function hashSlug(slug: string): number {
   return h;
 }
 
-export function resolveBackdropForPath(
-  pathname: string,
-  preference: WallpaperPreference = 'default'
-): BackdropConfig {
-  if (preference !== 'default') {
-    const picked = PICKER_WALLPAPERS.find(item => item.id === preference);
-    if (picked) {
-      return { src: picked.src, positionClass: picked.positionClass };
-    }
-  }
-
+export function resolveBackdropForPath(pathname: string): BackdropConfig {
   if (pathname === '/' || pathname === '') {
     return { src: '/images/miku/bg-home.webp', positionClass: 'object-[50%_18%]' };
   }
@@ -68,73 +57,23 @@ export function resolveBackdropForPath(
   return { src: '/images/miku/bg-cosmos.webp', positionClass: 'object-center' };
 }
 
-interface MikuPageBackdropProps {
-  wallpaper?: WallpaperPreference;
-}
-
-export const MikuPageBackdrop: React.FC<MikuPageBackdropProps> = ({ wallpaper = 'default' }) => {
+export const MikuPageBackdrop: React.FC = () => {
   const { pathname } = useLocation();
-  const target = resolveBackdropForPath(pathname, wallpaper);
-
-  const [active, setActive] = useState<BackdropConfig>(target);
-  const [previous, setPrevious] = useState<BackdropConfig | null>(null);
-
-  useEffect(() => {
-    if (target.src === active.src && target.positionClass === active.positionClass) return;
-
-    let cancelled = false;
-    const preloader = new Image();
-
-    const commitSwap = () => {
-      if (cancelled) return;
-      setPrevious(active);
-      setActive(target);
-    };
-
-    preloader.onload = commitSwap;
-    preloader.onerror = commitSwap;
-    preloader.src = target.src;
-
-    if (preloader.complete) {
-      commitSwap();
-    }
-
-    return () => {
-      cancelled = true;
-    };
-  }, [target.src, target.positionClass, active]);
-
-  useEffect(() => {
-    if (!previous) return;
-    const timer = window.setTimeout(() => setPrevious(null), 550);
-    return () => window.clearTimeout(timer);
-  }, [previous]);
+  const backdrop = resolveBackdropForPath(pathname);
 
   return (
     <div
       aria-hidden="true"
       className="fixed inset-0 z-0 pointer-events-none select-none overflow-hidden bg-miku-bg"
     >
-      {previous && (
-        <img
-          src={previous.src}
-          alt=""
-          width={1600}
-          height={900}
-          decoding="async"
-          className={`absolute inset-0 w-full h-full object-cover ${previous.positionClass}`}
-        />
-      )}
       <img
-        key={active.src}
-        src={active.src}
+        key={backdrop.src}
+        src={backdrop.src}
         alt=""
         width={1600}
         height={900}
         decoding="async"
-        className={`absolute inset-0 w-full h-full object-cover ${active.positionClass} ${
-          previous ? 'miku-wallpaper-enter' : ''
-        }`}
+        className={`w-full h-full object-cover ${backdrop.positionClass} miku-wallpaper-drift`}
       />
       <div
         className="absolute inset-0 transition-colors duration-200"

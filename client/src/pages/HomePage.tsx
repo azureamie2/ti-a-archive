@@ -7,15 +7,33 @@ import {
   X,
   Plus,
   Pencil,
-  Trash2,
-  Check,
-  RotateCcw
+  Trash2
 } from 'lucide-react';
 import type { Subject, User, ExamSection } from '../types';
 import { SubjectFormModal } from '../components/SubjectFormModal';
 import { Cookie9Avatar, MikuStateCard } from '../components/MikuUI';
 import { deleteSubject } from '../lib/api';
-import { PICKER_WALLPAPERS, type WallpaperPreference } from '../lib/wallpaper';
+
+const GALLERY_CARDS = [
+  {
+    src: '/images/miku/bg-starlight.webp',
+    alt: 'Ilustrasi Hatsune Miku bernuansa langit bintang untuk praktikum Basis Data',
+    caption: 'Ruang praktikum Basis Data dan terminal MariaDB',
+    positionClass: 'object-[35%_center]'
+  },
+  {
+    src: '/images/miku/bg-cosmos.webp',
+    alt: 'Ilustrasi Hatsune Miku bernuansa kosmos untuk papan peringkat belajar',
+    caption: 'Papan peringkat dan progres empat semester',
+    positionClass: 'object-center'
+  },
+  {
+    src: '/images/miku/banner-theme.webp',
+    alt: 'Ilustrasi Hatsune Miku untuk tema gelap dan terang StudyHub TI',
+    caption: 'Tema gelap dan terang nyaman untuk sesi belajar panjang',
+    positionClass: 'object-top'
+  }
+];
 
 const MIKU_BANNER_MESSAGES = [
   "Don't forget to drink water!",
@@ -139,9 +157,6 @@ interface HomePageProps {
   onRetry?: () => void;
   user?: User | null;
   onSubjectsChange?: () => void;
-  wallpaper: WallpaperPreference;
-  onSelectWallpaper: (choice: WallpaperPreference) => void;
-  onResetWallpaper: () => void;
 }
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -150,10 +165,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   error = null,
   onRetry,
   user,
-  onSubjectsChange,
-  wallpaper,
-  onSelectWallpaper,
-  onResetWallpaper
+  onSubjectsChange
 }) => {
   const navigate = useNavigate();
   const [bannerMsgIndex, setBannerMsgIndex] = useState<number>(() =>
@@ -869,70 +881,29 @@ export const HomePage: React.FC<HomePageProps> = ({
           </div>
         </div>
 
-        <div className="space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-sm text-miku-muted">
-              Pilih ilustrasi di bawah untuk mengganti latar halaman. Klik lagi untuk kembali ke latar bawaan.
-            </p>
-            {wallpaper !== 'default' && (
-              <button
-                type="button"
-                onClick={onResetWallpaper}
-                className="miku-press min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-miku-solid hover:bg-miku-elevated text-sm font-semibold text-miku-primary"
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                <span>Kembalikan latar bawaan</span>
-              </button>
-            )}
-          </div>
-
-          <div
-            role="group"
-            aria-label="Pemilih latar halaman"
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2.5"
-          >
-            {PICKER_WALLPAPERS.map((item, idx) => {
-              const isSelected = wallpaper === item.id;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  aria-pressed={isSelected}
-                  onClick={() => onSelectWallpaper(item.id)}
-                  data-reveal=""
-                  style={{ '--stagger': idx } as React.CSSProperties}
-                  className={`miku-press group text-left rounded-lg overflow-hidden bg-miku-solid flex flex-col transition-all ${
-                    isSelected
-                      ? 'ring-2 ring-miku-primary bg-miku-elevated'
-                      : 'hover:bg-miku-elevated ring-1 ring-transparent hover:ring-miku-border-strong'
-                  }`}
-                >
-                  <div className="relative w-full aspect-[16/10] overflow-hidden bg-[#0E1513]">
-                    <img
-                      src={item.src}
-                      alt={item.alt}
-                      width={1600}
-                      height={900}
-                      loading="lazy"
-                      className={`w-full h-full object-cover ${item.previewPositionClass} transition-transform duration-300 group-hover:scale-[1.03]`}
-                    />
-                    {isSelected && (
-                      <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-miku-primary text-miku-on-primary text-xs font-semibold">
-                        <Check size={13} aria-hidden="true" />
-                        <span>Latar aktif</span>
-                      </span>
-                    )}
-                  </div>
-                  <span className="px-4 py-3 text-base text-miku-muted group-hover:text-miku-text transition-colors flex-1 flex flex-col justify-between gap-2">
-                    <span>{item.caption}</span>
-                    <span className="text-[13px] font-medium text-miku-primary">
-                      {isSelected ? 'Klik lagi untuk latar bawaan' : 'Pakai sebagai latar'}
-                    </span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {GALLERY_CARDS.map((item, idx) => (
+            <figure
+              key={item.src}
+              data-reveal=""
+              style={{ '--stagger': idx } as React.CSSProperties}
+              className="rounded-lg overflow-hidden bg-miku-solid flex flex-col"
+            >
+              <div className="relative w-full aspect-[16/10] overflow-hidden bg-[#0E1513]">
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  width={1600}
+                  height={900}
+                  loading="lazy"
+                  className={`w-full h-full object-cover ${item.positionClass}`}
+                />
+              </div>
+              <figcaption className="px-4 py-3 text-base text-miku-muted leading-snug">
+                {item.caption}
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 

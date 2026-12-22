@@ -11,7 +11,7 @@ Live site: [https://arul.cc.cd](https://arul.cc.cd)
 - **SQL Training & Live-Exam Sandbox:** Terminal MariaDB pribadi per akun dengan 10 database praktikum (`db_toko`, `akademik`, `restoran`, `hotel`, dan lainnya), 6 modul materi sintaks, dan 30 soal latihan ujian live dengan pemeriksaan otomatis.
 - **PHP 8.5 Code Runner:** 17 topik praktikum PHP dari dasar hingga studi kasus form penjualan dengan pratinjau HTML dan stdout langsung.
 - **Papan Peringkat:** Akumulasi poin dari penyelesaian bab, skor terbaik kuis CBT, latihan SQL, dan topik PHP.
-- **Tema & Latar Belakang:** Mode gelap dan terang serta pemilih latar belakang di halaman utama.
+- **Tema:** Mode gelap dan terang yang konsisten di seluruh halaman.
 
 ## Tech Stack
 
@@ -28,7 +28,7 @@ web-study/
 │   └── src/
 │       ├── components/      # CBTQuiz, ReaderView, SQLSandbox, PHPSandbox, Navbar, modal
 │       ├── data/            # Data kurikulum semester dan modul sintaks SQL
-│       ├── lib/             # Klien API, utilitas tema, wallpaper, dan parser Markdown
+│       ├── lib/             # Klien API, utilitas tema, dan parser Markdown
 │       └── pages/           # HomePage, SubjectPage, ToolPage, LeaderboardPage, AdminPage
 ├── server/                  # Backend Express + SQLite
 │   ├── db/                  # Skema SQLite, seeder, mesin SQL sandbox, bank soal, dan bab .md

@@ -9,7 +9,6 @@ import { MikuPageBackdrop } from './components/MikuPageBackdrop';
 import { HomePage } from './pages/HomePage';
 import { fetchSubjects, getStoredUser, fetchCurrentUser, setStoredUser } from './lib/api';
 import { useTheme } from './lib/theme';
-import { useWallpaper } from './lib/wallpaper';
 import type { Subject, User } from './types';
 
 const GITHUB_REPO_URL = 'https://github.com/zuraruldev/web-study';
@@ -191,7 +190,6 @@ const SiteFooter: React.FC<{ user: User | null; onOpenAuth: () => void }> = ({ u
 
 export default function App() {
   const { theme, toggleTheme } = useTheme();
-  const { wallpaper, selectWallpaper, resetWallpaper } = useWallpaper();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [subjectsLoading, setSubjectsLoading] = useState(true);
   const [subjectsError, setSubjectsError] = useState<string | null>(null);
@@ -248,7 +246,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <div className="relative min-h-[100svh] bg-miku-bg text-miku-text flex flex-col font-sans">
-        <MikuPageBackdrop wallpaper={wallpaper} />
+        <MikuPageBackdrop />
 
         <a
           href="#main-content"
@@ -283,9 +281,6 @@ export default function App() {
                     onRetry={loadSubjects}
                     user={user}
                     onSubjectsChange={loadSubjects}
-                    wallpaper={wallpaper}
-                    onSelectWallpaper={selectWallpaper}
-                    onResetWallpaper={resetWallpaper}
                   />
                 }
               />

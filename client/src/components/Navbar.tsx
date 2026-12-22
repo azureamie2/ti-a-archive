@@ -85,7 +85,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   return (
     <>
-      <header className="sticky top-0 z-40 bg-miku-bg border-b border-miku-border/60">
+      <header className="sticky top-0 z-40 bg-miku-bg">
         <div
           ref={navRef}
           className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3"

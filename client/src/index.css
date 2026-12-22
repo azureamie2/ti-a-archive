@@ -37,7 +37,6 @@
   --t-press: 140ms;
   --t-hover: 180ms;
   --t-ui: 240ms;
-  --t-wallpaper: 500ms;
   --t-reveal: 750ms;
   --t-open: 1100ms;
 }
@@ -169,14 +168,15 @@
   }
 }
 
-@keyframes wallpaper-crossfade-in {
-  from {
-    opacity: 0;
-    transform: scale(1.03);
+@keyframes wallpaper-drift {
+  0% {
+    transform: scale(1.02) translate3d(0, 0, 0);
   }
-  to {
-    opacity: 1;
-    transform: scale(1);
+  50% {
+    transform: scale(1.06) translate3d(-0.8%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1.02) translate3d(0, 0, 0);
   }
 }
 
@@ -189,8 +189,9 @@
     animation: shutter-img-settle var(--t-open) var(--ease-expo) both;
   }
 
-  .miku-wallpaper-enter {
-    animation: wallpaper-crossfade-in var(--t-wallpaper) var(--ease-out) both;
+  .miku-wallpaper-drift {
+    animation: wallpaper-drift 28s var(--ease-soft) infinite;
+    will-change: transform;
   }
 
   .miku-hero-rise {
