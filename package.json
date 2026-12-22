@@ -1,7 +1,7 @@
 {
   "name": "web-study",
   "version": "1.0.0",
-  "description": "StudyHub — Modern University Exam & Study Portal",
+  "description": "StudyHub - Modern University Exam & Study Portal",
   "main": "server/server.js",
   "scripts": {
     "start": "node server/server.js",
@@ -9,7 +9,7 @@
     "dev": "concurrently \"node server/server.js\" \"cd client && npm run dev\"",
     "sync": "node scripts/sync-materials.js",
     "seed": "node server/db/seeders.js",
-    "test": "echo \"All components and types verified\" && exit 0"
+    "test": "node --test tests/*.test.js"
   },
   "keywords": [
     "studyhub",

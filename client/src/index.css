@@ -30,9 +30,16 @@
   --miku-error: #FFB4AB;
   --miku-error-bg: #351818;
   --miku-sky: #ADCAE6;
-  --miku-header-grad-from: #82D5C8;
-  --miku-header-grad-to: #ADCAE6;
-  --miku-header-icon: #003731;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --t-press: 140ms;
+  --t-hover: 180ms;
+  --t-ui: 240ms;
+  --t-wallpaper: 500ms;
+  --t-reveal: 750ms;
+  --t-open: 1100ms;
 }
 
 .light {
@@ -62,9 +69,6 @@
   --miku-error: #A9323B;
   --miku-error-bg: #FDEAEA;
   --miku-sky: #2D5A7B;
-  --miku-header-grad-from: #BFECE4;
-  --miku-header-grad-to: #D4E7F8;
-  --miku-header-icon: #003731;
 }
 
 @layer base {
@@ -79,12 +83,13 @@
     margin: 0;
     background-color: var(--miku-bg);
     color: var(--miku-on-surface);
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    min-height: 100vh;
+    font-family: 'General Sans', system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100svh;
     overflow-x: clip;
   }
 
-  /* Interactive pointer affordance set once in the base layer (R-39) */
   a[href],
   button:not(:disabled),
   summary,
@@ -106,7 +111,6 @@
     cursor: not-allowed;
   }
 
-  /* Visible high-contrast keyboard focus indicator across both themes (R-32) */
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--miku-primary);
     outline-offset: 2px;
@@ -118,7 +122,6 @@
   }
 }
 
-/* Restrained scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
@@ -137,7 +140,91 @@
   background: var(--miku-outline);
 }
 
-/* Respect user reduced-motion preference globally (R-39) */
+@keyframes shutter-clip-open {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0% 0);
+  }
+}
+
+@keyframes shutter-img-settle {
+  from {
+    transform: scale(1.12);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes hero-enter-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 20px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes wallpaper-crossfade-in {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .miku-shutter-frame {
+    animation: shutter-clip-open var(--t-open) var(--ease-expo) both;
+  }
+
+  .miku-shutter-img {
+    animation: shutter-img-settle var(--t-open) var(--ease-expo) both;
+  }
+
+  .miku-wallpaper-enter {
+    animation: wallpaper-crossfade-in var(--t-wallpaper) var(--ease-out) both;
+  }
+
+  .miku-hero-rise {
+    animation: hero-enter-rise var(--t-reveal) var(--ease-expo) both;
+    animation-delay: calc(var(--stagger, 0) * 75ms);
+  }
+
+  html.js [data-reveal] {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    transition:
+      opacity var(--t-reveal) var(--ease-expo) calc(var(--stagger, 0) * 75ms),
+      transform var(--t-reveal) var(--ease-expo) calc(var(--stagger, 0) * 75ms);
+  }
+
+  html.js [data-reveal='in'] {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+
+  .miku-press {
+    transition:
+      transform var(--t-press) var(--ease-out),
+      background-color var(--t-hover) ease,
+      color var(--t-hover) ease,
+      border-color var(--t-hover) ease,
+      opacity var(--t-hover) ease;
+  }
+
+  .miku-press:active {
+    transform: scale(0.98);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

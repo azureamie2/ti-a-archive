@@ -101,12 +101,12 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-lg bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col"
+        className="relative w-full max-w-lg bg-miku-solid rounded-lg shadow-xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-full bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center">
+            <span className="w-9 h-9 rounded-md bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center">
               <Upload size={16} aria-hidden="true" />
             </span>
             <div>
@@ -122,7 +122,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela unggah materi"
-            className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors"
+            className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -152,7 +152,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
               if (e.dataTransfer.files?.[0]) handleSelectFile(e.dataTransfer.files[0]);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`w-full border-2 border-dashed rounded-2xl p-6 text-center transition-colors ${
+            className={`w-full border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
               isDragging
                 ? 'border-miku-primary bg-miku-primary-container/30'
                 : 'border-miku-border-strong bg-miku-chip hover:border-miku-primary'
@@ -169,8 +169,8 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
                   <p className="text-sm font-semibold text-miku-primary break-all">
                     {selectedFile.name}
                   </p>
-                  <p className="text-xs text-miku-muted font-mono mt-0.5">
-                    {formatClientBytes(selectedFile.size)} • Klik untuk ganti berkas
+                  <p className="text-[13px] text-miku-muted tabular-nums mt-0.5">
+                    {formatClientBytes(selectedFile.size)} · Klik untuk ganti berkas
                   </p>
                 </div>
               ) : (
@@ -178,7 +178,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
                   <p className="text-sm font-semibold text-miku-text">
                     Geser berkas ke sini atau klik untuk memilih
                   </p>
-                  <p className="text-xs text-miku-muted mt-1">
+                  <p className="text-[13px] text-miku-muted mt-1">
                     PDF, PPT, PPTX, DOC, DOCX, XLS, ZIP, PKT, gambar (maks. 50MB)
                   </p>
                 </div>
@@ -189,7 +189,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs"
+              className="flex items-center gap-2.5 p-3.5 rounded-lg bg-miku-error-bg text-miku-error text-[13px]"
             >
               <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
               <span>{errorMessage}</span>
@@ -199,7 +199,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
           {successMessage && (
             <div
               role="status"
-              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-mint-bg border border-miku-mint/40 text-miku-mint text-xs"
+              className="flex items-center gap-2.5 p-3.5 rounded-lg bg-miku-mint-bg text-miku-mint text-[13px]"
             >
               <CheckCircle2 size={16} aria-hidden="true" className="shrink-0" />
               <span>{successMessage}</span>
@@ -207,7 +207,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
           )}
 
           <div>
-            <label htmlFor="mat-title" className="block text-xs font-semibold text-miku-text mb-1.5">
+            <label htmlFor="mat-title" className="block text-[13px] font-semibold text-miku-text mb-1.5">
               Judul materi (opsional)
             </label>
             <input
@@ -216,7 +216,7 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
               value={title}
               onChange={e => setTitle(e.target.value)}
               placeholder="Otomatis dari nama berkas jika dikosongkan"
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
             />
           </div>
 
@@ -225,14 +225,14 @@ export const UploadMaterialModal: React.FC<UploadMaterialModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] px-4 rounded-2xl border border-miku-border-strong text-miku-text text-sm font-semibold hover:bg-miku-chip transition-colors"
+              className="miku-press min-h-[44px] px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-miku-text text-sm font-semibold"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !selectedFile}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-5 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

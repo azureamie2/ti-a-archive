@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Database, Code2, X } from 'lucide-react';
+import { Search, Database, Code2, Trophy, X } from 'lucide-react';
 import type { Subject } from '../types';
 import { getSubjectMeta } from './SubjectBadge';
 import { MikuChevronBadge } from './MikuUI';
@@ -62,11 +62,19 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
         },
         {
           id: 'tool-sql',
-          label: 'SQL Sandbox & Skema Restoran',
-          subtitle: 'Jalankan query SELECT, JOIN, dan agregasi SQLite',
+          label: 'SQL Training & Live-Exam Sandbox',
+          subtitle: 'JOIN, VIEW, SUBQUERY, 30 soal ujian db_toko, dan 10 database',
           path: '/tools/sql',
           group: 'tools' as const,
           icon: <Database size={16} aria-hidden="true" />
+        },
+        {
+          id: 'tool-leaderboard',
+          label: 'Leaderboard & Poin Belajar',
+          subtitle: 'Peringkat mahasiswa dari materi Semester 1-4, CBT, PHP & SQL',
+          path: '/leaderboard',
+          group: 'tools' as const,
+          icon: <Trophy size={16} aria-hidden="true" />
         }
       ] satisfies CommandItem[]
     ).filter(t => !q || t.label.toLowerCase().includes(q) || t.subtitle.toLowerCase().includes(q));
@@ -125,7 +133,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
       className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-20 px-4 bg-black/70"
     >
       <div
-        className="w-full max-w-xl bg-miku-solid border border-miku-border-strong rounded-[24px] shadow-xl overflow-hidden flex flex-col"
+        className="w-full max-w-xl bg-miku-solid rounded-lg shadow-xl overflow-hidden flex flex-col"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center px-4 py-3 border-b border-miku-border gap-3">
@@ -149,7 +157,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
             type="button"
             onClick={handleClose}
             aria-label="Tutup pencarian"
-            className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center shrink-0 transition-colors"
+            className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center shrink-0"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -161,7 +169,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
               <p className="text-sm font-semibold text-miku-text">
                 Tidak ada hasil untuk &ldquo;{query}&rdquo;
               </p>
-              <p className="text-xs text-miku-muted">
+              <p className="text-[13px] text-miku-muted">
                 Coba kata kunci lain seperti Basis Data, Algoritma, PHP, atau SQL.
               </p>
             </div>
@@ -169,7 +177,7 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
             <>
               {subjectMatches.length > 0 && (
                 <div>
-                  <div className="text-xs font-semibold text-miku-primary px-3 py-1.5">
+                  <div className="text-[13px] font-semibold text-miku-primary px-3 py-1.5">
                     Mata Kuliah Aktif
                   </div>
                   <div className="space-y-1">
@@ -182,21 +190,21 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
                           type="button"
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() => handleSelect(item.path)}
-                          className={`group w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors ${
+                          className={`group w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                             isSelected
-                              ? 'bg-miku-elevated border border-miku-primary'
-                              : 'border border-transparent hover:bg-miku-elevated'
+                              ? 'bg-miku-elevated ring-1 ring-miku-primary/50'
+                              : 'hover:bg-miku-elevated'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-9 h-9 rounded-full bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center shrink-0">
+                            <span className="w-9 h-9 rounded-md bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center shrink-0">
                               {item.icon}
                             </span>
                             <div className="min-w-0">
                               <div className="text-sm font-semibold text-miku-text truncate">
                                 {item.label}
                               </div>
-                              <div className="text-xs text-miku-muted line-clamp-1">
+                              <div className="text-[13px] text-miku-muted line-clamp-1">
                                 {item.subtitle}
                               </div>
                             </div>
@@ -211,8 +219,8 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
 
               {toolMatches.length > 0 && (
                 <div>
-                  <div className="text-xs font-semibold text-miku-primary px-3 py-1.5">
-                    Sandbox Praktikum
+                  <div className="text-[13px] font-semibold text-miku-primary px-3 py-1.5">
+                    Sandbox &amp; Peringkat
                   </div>
                   <div className="space-y-1">
                     {toolMatches.map(item => {
@@ -224,21 +232,21 @@ export const CommandMenu: React.FC<CommandMenuProps> = ({ isOpen, onClose, subje
                           type="button"
                           onMouseEnter={() => setActiveIndex(flatIdx)}
                           onClick={() => handleSelect(item.path)}
-                          className={`group w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl text-left transition-colors ${
+                          className={`group w-full min-h-[48px] flex items-center justify-between gap-3 px-3 py-2.5 rounded-lg text-left transition-colors ${
                             isSelected
-                              ? 'bg-miku-elevated border border-miku-primary'
-                              : 'border border-transparent hover:bg-miku-elevated'
+                              ? 'bg-miku-elevated ring-1 ring-miku-primary/50'
+                              : 'hover:bg-miku-elevated'
                           }`}
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <span className="w-9 h-9 rounded-full bg-miku-chip text-miku-primary inline-flex items-center justify-center shrink-0">
+                            <span className="w-9 h-9 rounded-md bg-miku-chip text-miku-primary inline-flex items-center justify-center shrink-0">
                               {item.icon}
                             </span>
                             <div className="min-w-0">
                               <div className="text-sm font-semibold text-miku-text truncate">
                                 {item.label}
                               </div>
-                              <div className="text-xs text-miku-muted line-clamp-1">
+                              <div className="text-[13px] text-miku-muted line-clamp-1">
                                 {item.subtitle}
                               </div>
                             </div>

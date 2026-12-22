@@ -93,6 +93,51 @@ db.exec(`
     uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (subject_slug) REFERENCES subjects (slug) ON DELETE CASCADE
   );
+
+  CREATE TABLE IF NOT EXISTS user_sql_workspaces (
+    user_id TEXT PRIMARY KEY,
+    active_db TEXT,
+    solved_ids_json TEXT NOT NULL DEFAULT '[]',
+    drafts_json TEXT NOT NULL DEFAULT '{}',
+    terminal_history_json TEXT NOT NULL DEFAULT '[]',
+    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE IF NOT EXISTS user_sql_mutations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    db_name TEXT NOT NULL,
+    statement TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_sql_mutations_lookup
+    ON user_sql_mutations (user_id, db_name, id);
+
+  CREATE TABLE IF NOT EXISTS user_points_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id TEXT NOT NULL,
+    source_type TEXT NOT NULL,
+    source_key TEXT NOT NULL,
+    semester INTEGER NOT NULL DEFAULT 0,
+    subject_slug TEXT DEFAULT '',
+    points INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (user_id, source_type, source_key),
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+  );
+
+  CREATE INDEX IF NOT EXISTS idx_user_points_user_sem
+    ON user_points_log (user_id, semester);
+
+  CREATE TABLE IF NOT EXISTS auth_registration_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ip_hash TEXT NOT NULL,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+  );
 `);
 
 // Safe column migrations for subjects
@@ -136,6 +181,17 @@ try {
   `);
 } catch (err) {
   console.warn('Migration check warning for explanations:', err.message);
+}
+
+// Safe column migration for user_sql_workspaces + cleanup of removed material_open points
+try {
+  const wsCols = db.prepare('PRAGMA table_info(user_sql_workspaces)').all();
+  if (!wsCols.some(c => c.name === 'terminal_history_json')) {
+    db.exec("ALTER TABLE user_sql_workspaces ADD COLUMN terminal_history_json TEXT NOT NULL DEFAULT '[]'");
+  }
+  db.prepare("DELETE FROM user_points_log WHERE source_type = 'material_open'").run();
+} catch (err) {
+  console.warn('Migration check warning for workspaces/points:', err.message);
 }
 
 module.exports = db;

@@ -1,0 +1,20 @@
+[Unit]
+Description=StudyHub TI Learning & Exam Portal
+After=network.target
+
+[Service]
+Type=simple
+User=root
+WorkingDirectory=/var/www/web-study
+ExecStart=/usr/bin/node server/server.js
+Restart=always
+RestartSec=5
+Environment=NODE_ENV=production
+Environment=PORT=3000
+Environment=ADMIN_EMAIL=admin@example.com
+Environment=ADMIN_PASSWORD=replace-with-strong-password
+Environment=JWT_SECRET=replace-with-random-secret
+Environment=ADMIN_SECRET_KEY=replace-with-random-admin-key
+
+[Install]
+WantedBy=multi-user.target

@@ -183,7 +183,7 @@ export const SubjectBadge: React.FC<SubjectBadgeProps> = ({
 
   return (
     <span
-      className={`inline-flex items-center rounded-full border ${meta.bg} ${meta.border} ${meta.color} ${sizeClasses[size]} ${className}`}
+      className={`inline-flex items-center rounded-md ${meta.bg} ${meta.color} ${sizeClasses[size]} ${className}`}
     >
       {showIcon && <Icon size={iconSizes[size]} aria-hidden="true" />}
       <span>{name || meta.label}</span>

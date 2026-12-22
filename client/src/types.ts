@@ -86,6 +86,8 @@ export interface QuizEvaluationResult {
   timeSpentSeconds: number;
   weakTopics: WeakTopic[];
   breakdown: QuestionBreakdown[];
+  leaderboardPointsAdded?: number;
+  leaderboardTotalPoints?: number;
 }
 
 export interface User {
@@ -93,6 +95,7 @@ export interface User {
   nim_or_email: string;
   name: string;
   role: string;
+  totalPoints?: number;
 }
 
 export type ExamPeriod = ExamSection;

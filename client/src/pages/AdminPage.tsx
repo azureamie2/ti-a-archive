@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import type { Subject, User } from '../types';
 import { getAuthToken } from '../lib/api';
-import { MikuCard, ScallopedBadge, MikuSegmentedControl } from '../components/MikuUI';
+import { MikuSegmentedControl } from '../components/MikuUI';
 
 interface AdminPageProps {
   subjects: Subject[];
@@ -330,26 +330,26 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   if (!isAuthenticated) {
     return (
       <div className="max-w-md mx-auto py-8">
-        <MikuCard className="p-6 sm:p-8 space-y-5">
+        <div className="rounded-lg bg-miku-solid p-6 sm:p-8 space-y-5">
           <div className="flex items-center gap-3">
-            <ScallopedBadge variant="warning" size="md">
-              <ShieldAlert size={19} />
-            </ScallopedBadge>
+            <span className="w-10 h-10 rounded-lg bg-miku-warning-bg text-miku-warning inline-flex items-center justify-center shrink-0">
+              <ShieldAlert size={19} aria-hidden="true" />
+            </span>
             <div>
               <h1 className="text-lg font-bold text-miku-text">Autentikasi Administrator</h1>
-              <p className="text-xs text-miku-muted">Pengelolaan bank soal dan pengguna</p>
+              <p className="text-[13px] text-miku-muted">Pengelolaan bank soal dan pengguna</p>
             </div>
           </div>
 
           {user && user.role !== 'admin' ? (
-            <div className="p-3.5 rounded-2xl bg-miku-warning-bg border border-miku-warning/35 text-xs text-miku-text space-y-1">
-              <p className="font-bold text-miku-warning">Akses terbatas akun mahasiswa</p>
-              <p className="text-miku-muted leading-relaxed">
+            <div className="p-3.5 rounded-lg bg-miku-warning-bg text-sm text-miku-text space-y-1">
+              <p className="font-semibold text-miku-warning">Akses terbatas akun mahasiswa</p>
+              <p className="text-[13px] text-miku-muted leading-relaxed">
                 Anda sedang masuk sebagai <strong className="text-miku-text">{user.name}</strong> ({user.nim_or_email}). Masuk dengan akun Administrator atau masukkan Admin Secret Key di bawah.
               </p>
             </div>
           ) : (
-            <p className="text-xs sm:text-sm text-miku-muted leading-relaxed">
+            <p className="text-sm text-miku-muted leading-relaxed">
               Masuk dengan akun Administrator atau masukkan Admin Secret Key untuk membuka panel pengelolaan StudyHub.
             </p>
           )}
@@ -357,7 +357,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
           {authError && (
             <div
               role="alert"
-              className="p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-xs text-miku-error flex items-center gap-2"
+              className="p-3.5 rounded-lg bg-miku-error-bg text-sm text-miku-error flex items-center gap-2"
             >
               <AlertCircle size={15} aria-hidden="true" className="shrink-0" />
               <span>{authError}</span>
@@ -368,7 +368,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
             <button
               type="button"
               onClick={onOpenAuth}
-              className="w-full min-h-[44px] py-2.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated text-miku-text border border-miku-border-strong text-sm font-semibold transition-colors"
+              className="miku-press w-full min-h-[44px] py-2.5 rounded-lg bg-miku-chip hover:bg-miku-elevated text-miku-text text-sm font-semibold"
             >
               Masuk dengan Akun Admin
             </button>
@@ -388,7 +388,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
             className="space-y-3"
           >
             <div>
-              <label htmlFor="admin-secret-input" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="admin-secret-input" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Admin Secret Key
               </label>
               <input
@@ -397,19 +397,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 value={adminKey}
                 onChange={e => setAdminKey(e.target.value)}
                 placeholder="Masukkan kunci admin"
-                className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-4 py-2.5 text-sm text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+                className="w-full min-h-[44px] bg-miku-chip rounded-lg px-4 py-2.5 text-sm text-miku-text placeholder:text-miku-muted"
               />
             </div>
 
             <button
               type="submit"
               disabled={loading || !adminKey.trim()}
-              className="w-full min-h-[46px] py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="miku-press w-full min-h-[46px] py-2.5 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
             >
               {loading ? 'Memverifikasi...' : 'Buka Panel Admin'}
             </button>
           </form>
-        </MikuCard>
+        </div>
       </div>
     );
   }
@@ -421,19 +421,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   );
 
   return (
-    <div className="space-y-6">
-      {/* Top Banner */}
-      <MikuCard className="p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <ScallopedBadge variant="primary" size="md">
-            <ShieldAlert size={19} />
-          </ScallopedBadge>
-          <div>
-            <div className="text-xs font-semibold text-miku-primary">Sesi Administrator Aktif</div>
-            <h1 className="text-xl font-extrabold text-miku-text">
-              Panel Pengelolaan StudyHub TI
-            </h1>
-          </div>
+    <div className="space-y-5">
+      <div className="rounded-lg bg-miku-solid p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="text-[13px] font-semibold text-miku-primary">Sesi Administrator Aktif</div>
+          <h1 className="text-2xl font-bold tracking-[-0.02em] text-miku-text">
+            Panel Pengelolaan StudyHub TI
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -441,7 +435,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
             type="button"
             onClick={handleSyncMaterials}
             disabled={loading}
-            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated text-xs sm:text-sm font-semibold text-miku-text border border-miku-border-strong transition-colors"
+            className="miku-press min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-miku-chip hover:bg-miku-elevated text-sm font-semibold text-miku-text"
           >
             <RotateCcw size={14} aria-hidden="true" className={loading ? 'animate-spin' : ''} />
             <span>Sinkronkan Berkas</span>
@@ -449,7 +443,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
 
           <a
             href={`/api/admin/backup?admin_key=${adminKey}`}
-            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-chip hover:bg-miku-elevated text-xs sm:text-sm font-semibold text-miku-text border border-miku-border-strong transition-colors"
+            className="miku-press min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-miku-chip hover:bg-miku-elevated text-sm font-semibold text-miku-text"
           >
             <Download size={14} aria-hidden="true" />
             <span>Ekspor Backup JSON</span>
@@ -458,21 +452,21 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
           <button
             type="button"
             onClick={handleAdminLogout}
-            className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-error-bg text-miku-error border border-miku-error/40 text-xs sm:text-sm font-semibold hover:opacity-90 transition-opacity"
+            className="miku-press min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-miku-error-bg text-miku-error text-sm font-semibold hover:opacity-90"
           >
             <LogOut size={14} aria-hidden="true" />
             <span>Keluar Admin</span>
           </button>
         </div>
-      </MikuCard>
+      </div>
 
       {message && (
         <div
           role={message.type === 'error' ? 'alert' : 'status'}
-          className={`p-4 rounded-2xl text-xs sm:text-sm flex items-center gap-2.5 border ${
+          className={`p-4 rounded-lg text-sm flex items-center gap-2.5 ${
             message.type === 'success'
-              ? 'bg-miku-mint-bg border-miku-mint/40 text-miku-mint'
-              : 'bg-miku-error-bg border-miku-error/40 text-miku-error'
+              ? 'bg-miku-mint-bg text-miku-mint'
+              : 'bg-miku-error-bg text-miku-error'
           }`}
         >
           {message.type === 'success' ? (
@@ -484,7 +478,6 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         </div>
       )}
 
-      {/* Main Tabs */}
       <MikuSegmentedControl
         ariaLabel="Pilih bagian panel admin"
         value={activeTab}
@@ -495,10 +488,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         ]}
       />
 
-      {/* Tab 1: Questions Management */}
       {activeTab === 'questions' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <MikuCard className="lg:col-span-6 p-6 space-y-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          <div className="lg:col-span-6 rounded-lg bg-miku-solid p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-miku-border pb-3">
               <h2 className="text-base font-bold text-miku-text flex items-center gap-2">
                 <Plus size={16} aria-hidden="true" className="text-miku-primary" />
@@ -508,24 +500,24 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 <button
                   type="button"
                   onClick={resetQuestionForm}
-                  className="min-h-[36px] px-3 rounded-xl text-xs font-semibold text-miku-muted hover:text-miku-text hover:bg-miku-chip"
+                  className="miku-press min-h-[44px] px-3.5 rounded-lg text-sm font-semibold text-miku-muted hover:text-miku-text hover:bg-miku-chip"
                 >
                   Batal Edit
                 </button>
               )}
             </div>
 
-            <form onSubmit={handleSaveQuestion} className="space-y-4 text-xs sm:text-sm">
+            <form onSubmit={handleSaveQuestion} className="space-y-4 text-sm">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="admin-q-subject" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  <label htmlFor="admin-q-subject" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                     Mata kuliah
                   </label>
                   <select
                     id="admin-q-subject"
                     value={selectedSubject}
                     onChange={e => setSelectedSubject(e.target.value)}
-                    className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3 py-2 text-miku-text"
+                    className="w-full min-h-[44px] bg-miku-chip rounded-lg px-3 py-2 text-miku-text"
                   >
                     {subjects.map(s => (
                       <option key={s.slug} value={s.slug}>
@@ -536,7 +528,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 </div>
 
                 <div>
-                  <label htmlFor="admin-q-subtopic" className="block text-xs font-semibold text-miku-text mb-1.5">
+                  <label htmlFor="admin-q-subtopic" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                     Subtopik / Bab modul
                   </label>
                   <input
@@ -546,13 +538,13 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                     value={subtopic}
                     onChange={e => setSubtopic(e.target.value)}
                     placeholder="Modul II: Array Homogen"
-                    className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3 py-2 text-miku-text placeholder:text-miku-muted"
+                    className="w-full min-h-[44px] bg-miku-chip rounded-lg px-3 py-2 text-miku-text placeholder:text-miku-muted"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="admin-q-text" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-q-text" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   Teks pertanyaan
                 </label>
                 <textarea
@@ -562,12 +554,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   value={questionText}
                   onChange={e => setQuestionText(e.target.value)}
                   placeholder="Tuliskan butir soal di sini..."
-                  className="w-full bg-miku-chip border border-miku-border-strong rounded-2xl p-3 text-miku-text placeholder:text-miku-muted resize-none"
+                  className="w-full bg-miku-chip rounded-lg p-3 text-miku-text placeholder:text-miku-muted resize-none"
                 />
               </div>
 
               <div>
-                <label htmlFor="admin-q-code" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-q-code" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   Cuplikan kode (opsional)
                 </label>
                 <textarea
@@ -576,12 +568,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   value={codeSnippet}
                   onChange={e => setCodeSnippet(e.target.value)}
                   placeholder="<?php echo 'Hello World'; ?>"
-                  className="w-full bg-miku-code border border-miku-border-strong rounded-2xl p-3 font-mono text-xs text-[#DDE4E1] placeholder:text-[#899390] resize-none"
+                  className="w-full bg-[#16171C] rounded-lg p-3 font-mono text-[13px] text-[#E2E4E9] placeholder:text-[#8E93A2] resize-none"
                 />
               </div>
 
               <fieldset className="space-y-2.5">
-                <legend className="block text-xs font-semibold text-miku-text mb-1">
+                <legend className="block text-[13px] font-semibold text-miku-text mb-1">
                   Pilihan jawaban (pilih tombol radio untuk kunci benar)
                 </legend>
                 {options.map((opt, idx) => (
@@ -592,7 +584,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                       aria-label={`Tandai opsi ${String.fromCharCode(65 + idx)} sebagai benar`}
                       checked={correctIndex === idx}
                       onChange={() => setCorrectIndex(idx)}
-                      className="w-4 h-4 accent-[var(--miku-primary)] shrink-0"
+                      className="w-5 h-5 accent-[var(--miku-primary)] shrink-0"
                     />
                     <span className="font-mono text-xs font-bold text-miku-primary w-4">
                       {String.fromCharCode(65 + idx)}.
@@ -608,14 +600,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                         setOptions(updated);
                       }}
                       placeholder={`Opsi ${String.fromCharCode(65 + idx)}`}
-                      className="flex-1 min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3 py-2 text-miku-text"
+                      className="flex-1 min-h-[44px] bg-miku-chip rounded-lg px-3 py-2 text-miku-text"
                     />
                   </div>
                 ))}
               </fieldset>
 
               <div>
-                <label htmlFor="admin-q-explanation" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-q-explanation" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   Pembahasan konsep
                 </label>
                 <textarea
@@ -624,23 +616,23 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   value={explanation}
                   onChange={e => setExplanation(e.target.value)}
                   placeholder="Jelaskan alasan jawaban yang benar..."
-                  className="w-full bg-miku-chip border border-miku-border-strong rounded-2xl p-3 text-miku-text placeholder:text-miku-muted resize-none"
+                  className="w-full bg-miku-chip rounded-lg p-3 text-miku-text placeholder:text-miku-muted resize-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full min-h-[46px] py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+                className="miku-press w-full min-h-[46px] py-2.5 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
               >
                 {loading ? 'Menyimpan...' : editingId ? 'Perbarui Soal' : 'Tambahkan ke Bank Soal'}
               </button>
             </form>
-          </MikuCard>
+          </div>
 
-          <MikuCard className="lg:col-span-6 p-6 space-y-4">
+          <div className="lg:col-span-6 rounded-lg bg-miku-solid p-5 sm:p-6 space-y-4">
             <div className="flex items-center justify-between border-b border-miku-border pb-3">
-              <h2 className="text-base font-bold text-miku-text">
+              <h2 className="text-base font-bold text-miku-text tabular-nums">
                 Daftar Soal ({questions.length})
               </h2>
               <span className="text-xs font-mono font-semibold text-miku-primary">
@@ -657,14 +649,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 {questions.map((q, idx) => (
                   <div
                     key={q.id}
-                    className="p-4 rounded-2xl bg-miku-elevated border border-miku-border space-y-2"
+                    className="p-4 rounded-lg bg-miku-elevated space-y-2"
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2 min-w-0">
-                        <span className="w-6 h-6 rounded-full bg-miku-chip flex items-center justify-center font-mono text-xs font-bold text-miku-muted shrink-0">
+                        <span className="w-6 h-6 rounded-md bg-miku-chip flex items-center justify-center tabular-nums text-xs font-bold text-miku-muted shrink-0">
                           {idx + 1}
                         </span>
-                        <span className="text-xs font-semibold text-miku-primary truncate">
+                        <span className="text-[13px] font-semibold text-miku-primary truncate">
                           {q.subtopic}
                         </span>
                       </div>
@@ -674,25 +666,25 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                           type="button"
                           onClick={() => handleEditQuestion(q)}
                           aria-label={`Edit soal ${idx + 1}`}
-                          className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
+                          className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
                         >
-                          <Edit3 size={14} aria-hidden="true" />
+                          <Edit3 size={15} aria-hidden="true" />
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteQuestion(q.id)}
                           aria-label={`Hapus soal ${idx + 1}`}
-                          className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-error hover:bg-miku-error-bg inline-flex items-center justify-center"
+                          className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-error hover:bg-miku-error-bg inline-flex items-center justify-center"
                         >
-                          <Trash2 size={14} aria-hidden="true" />
+                          <Trash2 size={15} aria-hidden="true" />
                         </button>
                       </div>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-miku-text font-medium line-clamp-2">
+                    <p className="text-sm text-miku-text font-medium line-clamp-2">
                       {q.question_text}
                     </p>
-                    <div className="text-xs text-miku-muted">
+                    <div className="text-[13px] text-miku-muted">
                       Kunci:{' '}
                       <span className="font-mono font-bold text-miku-primary">
                         {String.fromCharCode(65 + q.correct_index)}
@@ -703,17 +695,16 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 ))}
               </div>
             )}
-          </MikuCard>
+          </div>
         </div>
       )}
 
-      {/* Tab 2: Users Management */}
       {activeTab === 'users' && (
-        <MikuCard className="p-5 sm:p-6 space-y-5">
+        <div className="rounded-lg bg-miku-solid p-5 sm:p-6 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-miku-border">
             <div>
               <h2 className="text-base font-bold text-miku-text">Manajemen Pengguna</h2>
-              <p className="text-xs text-miku-muted mt-0.5">
+              <p className="text-[13px] text-miku-muted mt-0.5">
                 Kelola hak akses peran, reset kata sandi, dan lihat aktivitas kuis peserta.
               </p>
             </div>
@@ -730,14 +721,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   placeholder="Cari nama atau NIM..."
                   value={userSearch}
                   onChange={e => setUserSearch(e.target.value)}
-                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl pl-10 pr-3 py-2 text-xs sm:text-sm text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+                  className="w-full min-h-[44px] bg-miku-chip rounded-lg pl-10 pr-3 py-2 text-sm text-miku-text placeholder:text-miku-muted"
                 />
               </div>
 
               <button
                 type="button"
                 onClick={handleOpenAddUser}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-xs sm:text-sm hover:opacity-90 shrink-0 transition-opacity"
+                className="miku-press min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 shrink-0"
               >
                 <Plus size={15} aria-hidden="true" />
                 <span>Tambah Pengguna</span>
@@ -745,20 +736,20 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-miku-border">
-            <table className="w-full text-left text-xs sm:text-sm border-collapse">
-              <thead className="bg-miku-chip text-miku-text border-b border-miku-border">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm border-collapse">
+              <thead className="text-[13px] text-miku-muted border-b border-miku-border">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Nama</th>
-                  <th className="px-4 py-3 font-semibold">NIM / Email</th>
-                  <th className="px-4 py-3 font-semibold">Peran</th>
-                  <th className="px-4 py-3 font-semibold">Kuis</th>
-                  <th className="px-4 py-3 font-semibold">Rerata</th>
-                  <th className="px-4 py-3 font-semibold">Terdaftar</th>
-                  <th className="px-4 py-3 font-semibold text-right">Aksi</th>
+                  <th className="py-2.5 pr-4 font-medium">Nama</th>
+                  <th className="py-2.5 px-4 font-medium">NIM / Email</th>
+                  <th className="py-2.5 px-4 font-medium">Peran</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Kuis</th>
+                  <th className="py-2.5 px-4 font-medium text-right">Rerata</th>
+                  <th className="py-2.5 px-4 font-medium">Terdaftar</th>
+                  <th className="py-2.5 pl-4 font-medium text-right">Aksi</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-miku-border bg-miku-card">
+              <tbody className="divide-y divide-miku-border">
                 {filteredUsers.length === 0 ? (
                   <tr>
                     <td colSpan={7} className="px-4 py-8 text-center text-miku-muted">
@@ -767,12 +758,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   </tr>
                 ) : (
                   filteredUsers.map(u => (
-                    <tr key={u.id} className="hover:bg-miku-elevated transition-colors">
-                      <td className="px-4 py-3 font-semibold text-miku-text">{u.name}</td>
-                      <td className="px-4 py-3 font-mono text-miku-primary">{u.nim_or_email}</td>
-                      <td className="px-4 py-3">
+                    <tr key={u.id} className="hover:bg-miku-elevated/60 transition-colors">
+                      <td className="py-3 pr-4 font-semibold text-miku-text">{u.name}</td>
+                      <td className="py-3 px-4 font-mono text-[13px] text-miku-primary">
+                        {u.nim_or_email}
+                      </td>
+                      <td className="py-3 px-4">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+                          className={`px-2.5 py-0.5 rounded-md text-xs font-semibold ${
                             u.role === 'admin'
                               ? 'bg-miku-warning-bg text-miku-warning'
                               : 'bg-miku-primary-container text-miku-on-primary-container'
@@ -781,28 +774,32 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                           {u.role}
                         </span>
                       </td>
-                      <td className="px-4 py-3 font-mono text-miku-muted">{u.quiz_count} kali</td>
-                      <td className="px-4 py-3 font-mono font-bold text-miku-text">{u.avg_score}%</td>
-                      <td className="px-4 py-3 font-mono text-miku-muted text-xs">
+                      <td className="py-3 px-4 text-right tabular-nums text-miku-muted">
+                        {u.quiz_count} kali
+                      </td>
+                      <td className="py-3 px-4 text-right tabular-nums font-semibold text-miku-text">
+                        {u.avg_score}%
+                      </td>
+                      <td className="py-3 px-4 tabular-nums text-miku-muted text-[13px]">
                         {new Date(u.created_at).toLocaleDateString()}
                       </td>
-                      <td className="px-4 py-3 text-right">
+                      <td className="py-3 pl-4 text-right">
                         <div className="inline-flex items-center gap-1">
                           <button
                             type="button"
                             onClick={() => handleOpenEditUser(u)}
                             aria-label={`Edit akun ${u.name}`}
-                            className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
+                            className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
                           >
-                            <Edit3 size={14} aria-hidden="true" />
+                            <Edit3 size={15} aria-hidden="true" />
                           </button>
                           <button
                             type="button"
                             onClick={() => handleDeleteUser(u.id, u.name)}
                             aria-label={`Hapus akun ${u.name}`}
-                            className="w-9 h-9 rounded-full text-miku-muted hover:text-miku-error hover:bg-miku-error-bg inline-flex items-center justify-center"
+                            className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-error hover:bg-miku-error-bg inline-flex items-center justify-center"
                           >
-                            <Trash2 size={14} aria-hidden="true" />
+                            <Trash2 size={15} aria-hidden="true" />
                           </button>
                         </div>
                       </td>
@@ -812,10 +809,9 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
               </tbody>
             </table>
           </div>
-        </MikuCard>
+        </div>
       )}
 
-      {/* User Add/Edit Modal */}
       {isUserModalOpen && (
         <div
           role="dialog"
@@ -826,7 +822,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         >
           <div
             onClick={e => e.stopPropagation()}
-            className="w-full max-w-md bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden p-6 space-y-4"
+            className="w-full max-w-md bg-miku-solid rounded-lg shadow-xl overflow-hidden p-6 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-miku-border pb-3">
               <h3 id="user-modal-title" className="font-bold text-miku-text text-base">
@@ -836,7 +832,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 type="button"
                 onClick={() => setIsUserModalOpen(false)}
                 aria-label="Tutup form pengguna"
-                className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
+                className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
               >
                 <X size={18} aria-hidden="true" />
               </button>
@@ -844,7 +840,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
 
             <form onSubmit={handleSaveUser} className="space-y-3.5 text-sm">
               <div>
-                <label htmlFor="admin-u-name" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-u-name" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   Nama lengkap
                 </label>
                 <input
@@ -854,12 +850,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   value={userName}
                   onChange={e => setUserName(e.target.value)}
                   placeholder="Nama lengkap mahasiswa"
-                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+                  className="w-full min-h-[44px] bg-miku-chip rounded-lg px-3.5 py-2 text-miku-text placeholder:text-miku-muted"
                 />
               </div>
 
               <div>
-                <label htmlFor="admin-u-id" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-u-id" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   NIM atau email kampus
                 </label>
                 <input
@@ -869,19 +865,19 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   value={userNimOrEmail}
                   onChange={e => setUserNimOrEmail(e.target.value)}
                   placeholder="NIM atau email@student.ac.id"
-                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+                  className="w-full min-h-[44px] bg-miku-chip rounded-lg px-3.5 py-2 text-miku-text placeholder:text-miku-muted"
                 />
               </div>
 
               <div>
-                <label htmlFor="admin-u-role" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-u-role" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   Peran
                 </label>
                 <select
                   id="admin-u-role"
                   value={userRole}
                   onChange={e => setUserRole(e.target.value as 'student' | 'admin')}
-                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text"
+                  className="w-full min-h-[44px] bg-miku-chip rounded-lg px-3.5 py-2 text-miku-text"
                 >
                   <option value="student">Mahasiswa (student)</option>
                   <option value="admin">Administrator (admin)</option>
@@ -889,7 +885,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
               </div>
 
               <div>
-                <label htmlFor="admin-u-pass" className="block text-xs font-semibold text-miku-text mb-1.5">
+                <label htmlFor="admin-u-pass" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                   {editingUserId ? 'Kata sandi baru (opsional)' : 'Kata sandi'}
                 </label>
                 <input
@@ -899,7 +895,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                   value={userPassword}
                   onChange={e => setUserPassword(e.target.value)}
                   placeholder="Masukkan kata sandi"
-                  className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl px-3.5 py-2 text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+                  className="w-full min-h-[44px] bg-miku-chip rounded-lg px-3.5 py-2 text-miku-text placeholder:text-miku-muted"
                 />
               </div>
 
@@ -907,14 +903,14 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
                 <button
                   type="button"
                   onClick={() => setIsUserModalOpen(false)}
-                  className="min-h-[44px] px-4 rounded-2xl border border-miku-border-strong text-miku-text text-sm font-semibold hover:bg-miku-chip"
+                  className="miku-press min-h-[44px] px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-miku-text text-sm font-semibold"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="min-h-[44px] px-5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 disabled:opacity-50"
+                  className="miku-press min-h-[44px] px-5 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
                 >
                   {loading ? 'Menyimpan...' : 'Simpan Data'}
                 </button>

@@ -17,9 +17,10 @@ import {
   fetchExplanations,
   fetchQuiz,
   getStoredUser,
-  deleteLearningMaterial
+  deleteLearningMaterial,
+  fetchUserProgress,
+  markChapterComplete
 } from '../lib/api';
-import { getSubjectMeta } from '../components/SubjectBadge';
 import { ReaderView } from '../components/ReaderView';
 import { CBTQuiz } from '../components/CBTQuiz';
 import { SQLSandbox } from '../components/SQLSandbox';
@@ -28,7 +29,6 @@ import { UploadChapterModal } from '../components/UploadChapterModal';
 import { UploadMaterialModal } from '../components/UploadMaterialModal';
 import {
   MikuCard,
-  ScallopedBadge,
   MikuSegmentedControl,
   MikuStateCard,
   getGroupRadiusClass,
@@ -41,13 +41,17 @@ interface SubjectPageProps {
   subjectsLoading?: boolean;
   user?: User | null;
   onSubjectsChange?: () => void;
+  onOpenAuth?: () => void;
+  onPointsEarned?: (newTotalPoints: number) => void;
 }
 
 export const SubjectPage: React.FC<SubjectPageProps> = ({
   subjects,
   subjectsLoading = false,
   user,
-  onSubjectsChange
+  onSubjectsChange,
+  onOpenAuth,
+  onPointsEarned
 }) => {
   const { slug } = useParams<{ slug: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -63,6 +67,8 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
   const [isMaterialUploadOpen, setIsMaterialUploadOpen] = useState(false);
   const [deletingMaterialId, setDeletingMaterialId] = useState<string | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<{ slug: string; id: string } | null>(null);
+  const [completedChapterIds, setCompletedChapterIds] = useState<string[]>([]);
+  const [pointsNotice, setPointsNotice] = useState<string | null>(null);
 
   const subject = subjects.find(s => s.slug === slug);
   const isBasdat = slug === 'basdat';
@@ -96,8 +102,40 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
   useEffect(() => {
     if (!slug) return;
     setSearchFilter('');
+    setPointsNotice(null);
     loadSubjectData(slug);
   }, [slug, loadSubjectData]);
+
+  useEffect(() => {
+    if (effectiveUser) {
+      fetchUserProgress()
+        .then(summary => {
+          if (summary) setCompletedChapterIds(summary.completedChapters || []);
+        })
+        .catch(() => {});
+    } else {
+      setCompletedChapterIds([]);
+    }
+  }, [effectiveUser?.id]);
+
+  const handleMarkChapterComplete = async (chapterId: string) => {
+    if (!effectiveUser) {
+      onOpenAuth?.();
+      return;
+    }
+    try {
+      const res = await markChapterComplete(chapterId);
+      setCompletedChapterIds(prev => (prev.includes(chapterId) ? prev : [...prev, chapterId]));
+      if (res.pointsAdded > 0) {
+        setPointsNotice(
+          `+${res.pointsAdded} poin Leaderboard ditambahkan. Total poin: ${res.totalPoints}.`
+        );
+        onPointsEarned?.(res.totalPoints);
+      }
+    } catch {
+      // ignore transient error
+    }
+  };
 
   const handleTabChange = (tabName: string) => {
     setSearchParams({ tab: tabName });
@@ -177,6 +215,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
   if (!subject) {
     return (
       <div className="py-10 max-w-xl mx-auto space-y-4">
+        <h1 className="sr-only">Mata kuliah tidak ditemukan</h1>
         <MikuStateCard
           kind="empty"
           title="Mata kuliah tidak ditemukan"
@@ -185,7 +224,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
         <div className="text-center">
           <Link
             to="/"
-            className="min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-miku-primary text-miku-on-primary text-sm font-bold hover:opacity-90"
+            className="miku-press min-h-[44px] inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90"
           >
             <ChevronLeft size={16} aria-hidden="true" />
             <span>Kembali ke Beranda</span>
@@ -195,12 +234,6 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
     );
   }
 
-  const meta = getSubjectMeta(subject.slug, {
-    icon: subject.icon,
-    accent: subject.accent,
-    name: subject.name
-  });
-  const Icon = meta.icon;
   const sectionLabel = subject.section === 'post-uts' ? 'Post-UTS' : 'Pre-UTS';
 
   const filteredMaterials = materials.filter(
@@ -211,56 +244,53 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
   );
 
   return (
-    <div className="space-y-6">
-      {/* Back navigation */}
-      <div>
-        <Link
-          to="/"
-          className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-full bg-miku-card hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-medium text-miku-text transition-colors"
-        >
-          <ChevronLeft size={16} aria-hidden="true" className="text-miku-primary" />
-          <span>Kembali ke Beranda</span>
-        </Link>
-      </div>
+    <div className="space-y-5">
+      <div className="rounded-lg bg-miku-solid p-5 sm:p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link
+            to="/"
+            className="miku-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-miku-chip hover:bg-miku-elevated text-sm font-medium text-miku-text"
+          >
+            <ChevronLeft size={16} aria-hidden="true" className="text-miku-primary" />
+            <span>Beranda</span>
+          </Link>
 
-      {/* Subject Overview Card */}
-      <MikuCard className="p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-4 min-w-0">
-          <ScallopedBadge variant="primary" size="lg">
-            <Icon size={22} />
-          </ScallopedBadge>
-          <div className="space-y-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-miku-primary font-semibold">
-              <span>Semester {subject.semester || 1} • {sectionLabel}</span>
-              {subject.code && (
-                <span className="font-mono px-2 py-0.5 rounded-full bg-miku-primary-container text-miku-on-primary-container">
-                  {subject.code}
-                </span>
-              )}
-            </div>
-            <h1 className="text-[clamp(1.5rem,2.6vw,2.1rem)] font-extrabold tracking-tight text-miku-text leading-tight">
-              {subject.name}
-            </h1>
-            <p className="text-sm text-miku-muted max-w-2xl leading-relaxed">
-              {subject.description}
-            </p>
+          <div className="flex flex-wrap items-center gap-2 text-[13px] tabular-nums text-miku-muted">
+            <span>
+              Semester {subject.semester || 1} · {sectionLabel}
+            </span>
+            {subject.code && (
+              <span className="px-2.5 py-0.5 rounded-md bg-miku-chip text-miku-text font-mono font-semibold">
+                {subject.code}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0 text-xs font-mono">
-          <span className="px-3 py-1.5 rounded-full bg-miku-chip text-miku-text">
-            {materials.length} berkas
-          </span>
-          <span className="px-3 py-1.5 rounded-full bg-miku-chip text-miku-text">
-            {chapters.length} bab
-          </span>
-          <span className="px-3 py-1.5 rounded-full bg-miku-primary-container text-miku-on-primary-container font-semibold">
-            {questions.length} soal CBT
-          </span>
-        </div>
-      </MikuCard>
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div className="space-y-1.5 min-w-0">
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-[-0.02em] text-miku-text leading-tight">
+              {subject.name}
+            </h1>
+            <p className="text-sm sm:text-[15px] text-miku-muted max-w-2xl leading-relaxed">
+              {subject.description}
+            </p>
+          </div>
 
-      {/* Concentric Tab Switcher */}
+          <div className="flex flex-wrap items-center gap-2 shrink-0 text-[13px] tabular-nums">
+            <span className="px-3 py-1.5 rounded-md bg-miku-chip text-miku-text font-medium">
+              {materials.length} berkas
+            </span>
+            <span className="px-3 py-1.5 rounded-md bg-miku-chip text-miku-text font-medium">
+              {chapters.length} bab
+            </span>
+            <span className="px-3 py-1.5 rounded-md bg-miku-primary-container text-miku-on-primary-container font-semibold">
+              {questions.length} soal CBT
+            </span>
+          </div>
+        </div>
+      </div>
+
       <div className="overflow-x-auto pb-1">
         <MikuSegmentedControl
           ariaLabel="Pilih bagian pembelajaran mata kuliah"
@@ -271,7 +301,15 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
         />
       </div>
 
-      {/* Content Loading / Error Wrapper */}
+      {pointsNotice && (
+        <div
+          role="status"
+          className="px-4 py-3 rounded-lg bg-miku-primary-container text-miku-on-primary-container text-sm font-semibold"
+        >
+          {pointsNotice}
+        </div>
+      )}
+
       {contentLoading ? (
         <MikuStateCard
           kind="loading"
@@ -288,18 +326,17 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
         />
       ) : (
         <>
-          {/* Tab 1: Materials Download */}
           {currentTab === 'materials' && (
             <div className="space-y-4">
               {isAdmin && (
-                <MikuCard className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs sm:text-sm font-medium text-miku-text">
+                <MikuCard className="px-4 py-3.5 bg-miku-solid flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-sm font-medium text-miku-text">
                     Mode Admin: unggah atau hapus berkas modul mata kuliah ini.
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsMaterialUploadOpen(true)}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity shrink-0"
+                    className="miku-press min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90 shrink-0"
                   >
                     <Upload size={15} aria-hidden="true" />
                     <span>Unggah Bahan Kuliah</span>
@@ -307,8 +344,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                 </MikuCard>
               )}
 
-              {/* Filter bar */}
-              <MikuCard className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <MikuCard className="p-3.5 bg-miku-solid flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="relative w-full sm:w-96">
                   <Search
                     size={16}
@@ -324,10 +360,10 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                     placeholder="Cari nama berkas, modul, atau format (PDF, PPT)..."
                     value={searchFilter}
                     onChange={e => setSearchFilter(e.target.value)}
-                    className="w-full min-h-[44px] bg-miku-chip border border-miku-border-strong rounded-2xl pl-10 pr-3.5 py-2 text-sm text-miku-text placeholder:text-miku-muted focus:border-miku-primary"
+                    className="w-full min-h-[44px] bg-miku-chip rounded-lg pl-10 pr-3.5 py-2 text-sm text-miku-text placeholder:text-miku-muted"
                   />
                 </div>
-                <span className="text-xs font-mono text-miku-muted px-2">
+                <span className="text-[13px] tabular-nums text-miku-muted px-2">
                   Menampilkan {filteredMaterials.length} dari {materials.length} berkas
                 </span>
               </MikuCard>
@@ -358,30 +394,30 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                     );
 
                     const formatBadgeClass = isPdf
-                      ? 'bg-miku-error-bg text-miku-error border-miku-error/30'
+                      ? 'bg-miku-error-bg text-miku-error'
                       : isPpt
-                        ? 'bg-miku-warning-bg text-miku-warning border-miku-warning/30'
-                        : 'bg-miku-primary-container text-miku-on-primary-container border-miku-border';
+                        ? 'bg-miku-warning-bg text-miku-warning'
+                        : 'bg-miku-primary-container text-miku-on-primary-container';
 
                     return (
                       <div
                         key={mat.id}
-                        className={`bg-miku-card hover:bg-miku-elevated border border-miku-border ${radiusClass} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors`}
+                        className={`bg-miku-solid hover:bg-miku-elevated ${radiusClass} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors overflow-hidden`}
                       >
-                        <div className="flex items-center gap-3.5 min-w-0">
+                        <div className="flex items-start sm:items-center gap-3.5 min-w-0 flex-1 overflow-hidden">
                           <span
-                            className={`w-11 h-11 rounded-2xl border flex items-center justify-center font-mono text-xs font-bold shrink-0 ${formatBadgeClass}`}
+                            className={`w-11 h-11 rounded-lg flex items-center justify-center font-mono text-xs font-bold shrink-0 ${formatBadgeClass}`}
                           >
                             {mat.file_format}
                           </span>
-                          <div className="min-w-0">
-                            <div className="text-sm font-semibold text-miku-text truncate">
+                          <div className="min-w-0 flex-1 pr-2">
+                            <div className="text-[15px] font-semibold text-miku-text break-words leading-snug">
                               {mat.title}
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-xs font-mono text-miku-muted mt-0.5">
-                              <span>{mat.file_size}</span>
-                              <span aria-hidden="true">•</span>
-                              <span className="truncate">{mat.filename}</span>
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] tabular-nums text-miku-muted mt-1">
+                              <span className="shrink-0">{mat.file_size}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="break-all sm:truncate">{mat.filename}</span>
                             </div>
                           </div>
                         </div>
@@ -390,7 +426,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                           <a
                             href={`/api/materials/download/${mat.id}`}
                             download
-                            className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-primary-container hover:bg-miku-primary text-miku-on-primary-container hover:text-miku-on-primary text-xs sm:text-sm font-semibold transition-colors"
+                            className="miku-press min-h-[44px] inline-flex items-center gap-2 px-4 rounded-lg bg-miku-primary-container hover:bg-miku-primary text-miku-on-primary-container hover:text-miku-on-primary text-sm font-semibold"
                           >
                             <Download size={15} aria-hidden="true" />
                             <span>Unduh</span>
@@ -403,7 +439,7 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                               onClick={() => handleDeleteMaterial(mat)}
                               aria-label={`Hapus materi ${mat.title}`}
                               title="Hapus materi"
-                              className="w-11 h-11 rounded-2xl bg-miku-chip hover:bg-miku-error-bg text-miku-muted hover:text-miku-error border border-miku-border-strong inline-flex items-center justify-center transition-colors disabled:opacity-40"
+                              className="miku-press w-11 h-11 rounded-lg bg-miku-chip hover:bg-miku-error-bg text-miku-muted hover:text-miku-error inline-flex items-center justify-center disabled:opacity-40"
                             >
                               <Trash2 size={15} aria-hidden="true" />
                             </button>
@@ -417,18 +453,17 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
             </div>
           )}
 
-          {/* Tab 2: Explanations Reader */}
           {currentTab === 'explanations' && (
             <div className="space-y-4">
               {isAdmin && (
-                <MikuCard className="px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="text-xs sm:text-sm font-medium text-miku-text">
+                <MikuCard className="px-4 py-3.5 bg-miku-solid flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="text-sm font-medium text-miku-text">
                     Mode Admin: unggah atau perbarui berkas ringkasan bab (.md).
                   </div>
                   <button
                     type="button"
                     onClick={() => setIsUploadModalOpen(true)}
-                    className="min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity shrink-0"
+                    className="miku-press min-h-[44px] inline-flex items-center justify-center gap-2 px-4 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90 shrink-0"
                   >
                     <Upload size={15} aria-hidden="true" />
                     <span>Unggah Bab (.md)</span>
@@ -446,22 +481,34 @@ export const SubjectPage: React.FC<SubjectPageProps> = ({
                   setSelectedChapter({ slug: subject.slug, id: chapterId })
                 }
                 onStartQuizTopic={() => handleTabChange('quiz')}
+                completedChapterIds={completedChapterIds}
+                onMarkChapterComplete={handleMarkChapterComplete}
+                isLoggedIn={Boolean(effectiveUser)}
+                onOpenAuth={onOpenAuth}
               />
             </div>
           )}
 
-          {/* Tab 3: CBT Quiz (kept mounted so active quiz session persists across tab switches) */}
           <div className={currentTab === 'quiz' ? 'block' : 'hidden'}>
             <CBTQuiz
               subjectSlug={subject.slug}
               subjectName={subject.name}
               questions={questions}
               onFinish={() => handleTabChange('materials')}
+              onPointsEarned={onPointsEarned}
             />
           </div>
 
-          {currentTab === 'sandbox' && isAlpro && <PHPSandbox />}
-          {currentTab === 'sql' && isBasdat && <SQLSandbox />}
+          {currentTab === 'sandbox' && isAlpro && (
+            <PHPSandbox user={effectiveUser} onPointsEarned={onPointsEarned} />
+          )}
+          {currentTab === 'sql' && isBasdat && (
+            <SQLSandbox
+              user={effectiveUser}
+              onOpenAuth={onOpenAuth}
+              onPointsEarned={onPointsEarned}
+            />
+          )}
         </>
       )}
 

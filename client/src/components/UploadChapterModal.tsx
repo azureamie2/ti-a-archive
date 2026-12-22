@@ -125,12 +125,12 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70"
     >
       <div
-        className="relative w-full max-w-2xl bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-2xl bg-miku-solid rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">
           <div className="flex items-center gap-3">
-            <span className="w-9 h-9 rounded-full bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center">
+            <span className="w-9 h-9 rounded-md bg-miku-primary-container text-miku-on-primary-container inline-flex items-center justify-center">
               <Upload size={16} aria-hidden="true" />
             </span>
             <div>
@@ -146,7 +146,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Tutup jendela unggah bab"
-            className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors"
+            className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -176,7 +176,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
               if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
             }}
             onClick={() => fileInputRef.current?.click()}
-            className={`w-full border-2 border-dashed rounded-2xl p-5 text-center transition-colors ${
+            className={`w-full border-2 border-dashed rounded-lg p-5 text-center transition-colors ${
               isDragging
                 ? 'border-miku-primary bg-miku-primary-container/30'
                 : 'border-miku-border-strong bg-miku-chip hover:border-miku-primary'
@@ -191,7 +191,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
               {fileName ? (
                 <div>
                   <p className="text-sm font-semibold text-miku-primary">{fileName}</p>
-                  <p className="text-xs text-miku-muted mt-0.5">
+                  <p className="text-[13px] text-miku-muted mt-0.5">
                     Klik atau geser berkas lain untuk mengganti
                   </p>
                 </div>
@@ -200,7 +200,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
                   <p className="text-sm font-semibold text-miku-text">
                     Geser berkas .md ke sini atau klik untuk memilih
                   </p>
-                  <p className="text-xs text-miku-muted mt-0.5">
+                  <p className="text-[13px] text-miku-muted mt-0.5">
                     Mendukung Markdown murni atau ber-frontmatter YAML
                   </p>
                 </div>
@@ -209,7 +209,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
           </button>
 
           {isOverwrite && (
-            <div className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-warning-bg border border-miku-warning/40 text-miku-warning text-xs">
+            <div className="flex items-center gap-2.5 p-3.5 rounded-lg bg-miku-warning-bg text-miku-warning text-[13px]">
               <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
               <span>
                 <strong>Mode timpa:</strong> Bab {chapterOrder} sudah ada. Mengunggah akan menggantikan isi bab pada nomor urut ini.
@@ -220,7 +220,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs"
+              className="flex items-center gap-2.5 p-3.5 rounded-lg bg-miku-error-bg text-miku-error text-[13px]"
             >
               <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
               <span>{errorMessage}</span>
@@ -230,7 +230,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
           {successMessage && (
             <div
               role="status"
-              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-mint-bg border border-miku-mint/40 text-miku-mint text-xs"
+              className="flex items-center gap-2.5 p-3.5 rounded-lg bg-miku-mint-bg text-miku-mint text-[13px]"
             >
               <CheckCircle2 size={16} aria-hidden="true" className="shrink-0" />
               <span>{successMessage}</span>
@@ -239,14 +239,14 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label htmlFor="chap-semester" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="chap-semester" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Semester
               </label>
               <select
                 id="chap-semester"
                 value={semester}
                 onChange={e => setSemester(Number(e.target.value))}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
               >
                 <option value={1}>Semester 1</option>
                 <option value={2}>Semester 2</option>
@@ -256,7 +256,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="chap-section" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="chap-section" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Bagian ujian
               </label>
               <select
@@ -266,7 +266,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
                   const next = parseExamSection(e.target.value);
                   if (next) setSection(next);
                 }}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
               >
                 <option value="pre-uts">Pre-UTS (Pertemuan 1 - 7)</option>
                 <option value="post-uts">Post-UTS (Pertemuan 8 - 14 / UAS)</option>
@@ -274,7 +274,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="chap-order" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="chap-order" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Nomor urut bab
               </label>
               <input
@@ -283,13 +283,13 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
                 min={1}
                 value={chapterOrder}
                 onChange={e => setChapterOrder(parseInt(e.target.value, 10) || 1)}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm font-mono focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm tabular-nums"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="chap-title" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="chap-title" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Judul bab
               </label>
               <input
@@ -298,14 +298,14 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
                 value={topicTitle}
                 onChange={e => setTopicTitle(e.target.value)}
                 placeholder="Modul 1: Konsep Dasar..."
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
                 required
               />
             </div>
           </div>
 
           <div>
-            <label htmlFor="chap-content" className="block text-xs font-semibold text-miku-text mb-1.5">
+            <label htmlFor="chap-content" className="block text-[13px] font-semibold text-miku-text mb-1.5">
               Isi Markdown
             </label>
             <textarea
@@ -314,7 +314,7 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
               onChange={e => setContent(e.target.value)}
               rows={8}
               placeholder="# Modul 1&#10;&#10;Tulis atau unggah berkas .md..."
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-miku-code border border-miku-border-strong text-[#DDE4E1] text-xs font-mono leading-relaxed focus:border-miku-primary resize-y"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#16171C] text-[#E2E4E9] text-[13px] font-mono leading-relaxed resize-y"
               required
             />
           </div>
@@ -324,14 +324,14 @@ export const UploadChapterModal: React.FC<UploadChapterModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] px-4 rounded-2xl border border-miku-border-strong text-miku-text text-sm font-semibold hover:bg-miku-chip transition-colors"
+              className="miku-press min-h-[44px] px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-miku-text text-sm font-semibold"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-5 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

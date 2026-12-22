@@ -7,5 +7,12 @@ client/dist
 *.db
 *.db-shm
 *.db-wal
+server/data/
 .superpowers/
+.taste-skill/
+.agents/
+DESIGN.md
+skills-lock.json
+*.zip
+
 

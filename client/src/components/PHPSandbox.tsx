@@ -4,16 +4,17 @@ import {
   RotateCcw,
   Terminal,
   Globe,
-  Code2,
   AlertCircle,
   Clock,
   BookOpen,
   ChevronLeft,
   ChevronRight,
   Lightbulb,
-  CheckCircle2
+  CheckCircle2,
+  Award
 } from 'lucide-react';
-import { executePhpCode } from '../lib/api';
+import { executePhpCode, fetchUserProgress } from '../lib/api';
+import type { User } from '../types';
 
 type PhpTopic = {
   id: string;
@@ -736,7 +737,12 @@ tampilData();
 
 const GROUP_NAMES = Array.from(new Set(PHP_TOPICS.map(topic => topic.group)));
 
-export const PHPSandbox: React.FC = () => {
+interface PHPSandboxProps {
+  user?: User | null;
+  onPointsEarned?: (newTotalPoints: number) => void;
+}
+
+export const PHPSandbox: React.FC<PHPSandboxProps> = ({ user = null, onPointsEarned }) => {
   const [selectedId, setSelectedId] = useState<string>(PHP_TOPICS[0].id);
   const [code, setCode] = useState<string>(PHP_TOPICS[0].code);
   const [output, setOutput] = useState<string>('');
@@ -744,6 +750,8 @@ export const PHPSandbox: React.FC = () => {
   const [executing, setExecuting] = useState<boolean>(false);
   const [executionTime, setExecutionTime] = useState<number | null>(null);
   const [outputView, setOutputView] = useState<'html' | 'raw'>('html');
+  const [completedTopics, setCompletedTopics] = useState<string[]>([]);
+  const [pointsMessage, setPointsMessage] = useState<string | null>(null);
   const requestRef = useRef(0);
 
   const topicIndex = PHP_TOPICS.findIndex(topic => topic.id === selectedId);
@@ -752,8 +760,20 @@ export const PHPSandbox: React.FC = () => {
   const nextTopic = topicIndex < PHP_TOPICS.length - 1 ? PHP_TOPICS[topicIndex + 1] : null;
 
   useEffect(() => {
-    handleRunCode(PHP_TOPICS[0].code);
+    handleRunCode(PHP_TOPICS[0].code, false);
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      fetchUserProgress()
+        .then(summary => {
+          if (summary) setCompletedTopics(summary.completedPhpTopics || []);
+        })
+        .catch(() => {});
+    } else {
+      setCompletedTopics([]);
+    }
+  }, [user?.id]);
 
   const handleSelectTopic = (topicId: string) => {
     const found = PHP_TOPICS.find(item => item.id === topicId);
@@ -761,27 +781,38 @@ export const PHPSandbox: React.FC = () => {
     setSelectedId(found.id);
     setCode(found.code);
     setOutputView('html');
-    handleRunCode(found.code);
+    setPointsMessage(null);
+    handleRunCode(found.code, false);
   };
 
-  const handleRunCode = async (codeToRun = code) => {
+  const handleRunCode = async (codeToRun = code, countForPoints = true) => {
     if (!codeToRun.trim()) return;
 
     const requestId = ++requestRef.current;
     setExecuting(true);
     setError(null);
+    if (countForPoints) setPointsMessage(null);
 
     try {
-      const res = await executePhpCode(codeToRun);
+      const res = await executePhpCode(
+        codeToRun,
+        countForPoints ? { topicId: topic.id, topicTitle: topic.title } : undefined
+      );
       if (requestId !== requestRef.current) return;
       setOutput(res.output || '');
       setExecutionTime(res.executionTimeMs);
       if (res.error) {
         setError(res.error);
+      } else if (countForPoints && res.pointsAwarded && res.pointsAwarded > 0) {
+        setCompletedTopics(prev => (prev.includes(topic.id) ? prev : [...prev, topic.id]));
+        setPointsMessage(
+          `+${res.pointsAwarded} poin Leaderboard. Topik "${topic.title}" tercatat selesai.`
+        );
+        if (res.totalPoints !== undefined) onPointsEarned?.(res.totalPoints);
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       if (requestId !== requestRef.current) return;
-      setError(err.message || 'Gagal mengeksekusi kode PHP.');
+      setError(err instanceof Error ? err.message : 'Gagal mengeksekusi kode PHP.');
     } finally {
       if (requestId === requestRef.current) {
         setExecuting(false);
@@ -792,12 +823,12 @@ export const PHPSandbox: React.FC = () => {
   const handleResetCode = () => {
     if (!topic) return;
     setCode(topic.code);
-    handleRunCode(topic.code);
+    handleRunCode(topic.code, false);
   };
 
   const getIframeDoc = (rawHtml: string) => {
     if (!rawHtml) {
-      return `<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;color:#64748b;padding:24px;font-size:13px;margin:0;background:#ffffff;"><i>Tekan "Jalankan Kode" untuk melihat hasil eksekusi...</i></body></html>`;
+      return `<!DOCTYPE html><html><body style="font-family:system-ui,sans-serif;color:#64748b;padding:24px;font-size:13px;margin:0;background:#ffffff;"><i>Tekan "Jalankan" untuk melihat hasil eksekusi...</i></body></html>`;
     }
     if (rawHtml.toLowerCase().includes('<!doctype') || rawHtml.toLowerCase().includes('<html')) {
       return rawHtml;
@@ -831,86 +862,70 @@ export const PHPSandbox: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-[24px] border border-miku-border bg-miku-card p-5 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-miku-primary">
-              <Code2 size={14} aria-hidden="true" />
-              <span>Kurikulum Praktikum PHP</span>
-            </div>
-            <h2 className="text-lg sm:text-xl font-bold text-miku-text">
-              Belajar PHP dari Dasar hingga Studi Kasus Form Penjualan
-            </h2>
-            <p className="text-xs sm:text-sm text-miku-muted max-w-2xl leading-relaxed">
-              Ikuti topik secara berurutan, baca penjelasan, lalu ubah dan jalankan kode langsung di server latihan.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono shrink-0">
-            <span className="px-3 py-1 rounded-full bg-miku-chip text-miku-text">
-              {PHP_TOPICS.length} topik
-            </span>
-            <span className="px-3 py-1 rounded-full bg-miku-primary-container text-miku-on-primary-container font-semibold">
-              PHP 8.5
-            </span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-6 items-start">
+    <div className="space-y-5">
+      <div className="grid grid-cols-1 lg:grid-cols-[270px_minmax(0,1fr)] gap-5 items-start">
         <aside className="lg:sticky lg:top-20 space-y-3">
           <div className="lg:hidden">
-            <label htmlFor="php-topic" className="block text-xs font-semibold text-miku-text mb-1.5">
-              Pilih topik PHP
+            <label htmlFor="php-topic" className="block text-[13px] font-semibold text-miku-text mb-1.5">
+              Pilih topik PHP ({PHP_TOPICS.length} topik)
             </label>
             <select
               id="php-topic"
               value={selectedId}
               onChange={event => handleSelectTopic(event.target.value)}
-              className="w-full min-h-[44px] bg-miku-card border border-miku-border-strong rounded-2xl px-3.5 py-2.5 text-sm text-miku-text focus:border-miku-primary"
+              className="w-full min-h-[44px] bg-miku-solid rounded-lg px-3.5 py-2.5 text-sm text-miku-text"
             >
               {PHP_TOPICS.map((item, index) => (
                 <option key={item.id} value={item.id}>
+                  {completedTopics.includes(item.id) ? '[Selesai] ' : ''}
                   {index + 1}. {item.title}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="hidden lg:block bg-miku-card border border-miku-border rounded-[24px] p-3.5 max-h-[calc(100vh-8rem)] overflow-y-auto">
-            <div className="flex items-center gap-2 px-2 pb-2.5 mb-2.5 border-b border-miku-border">
-              <BookOpen size={15} aria-hidden="true" className="text-miku-primary" />
-              <span className="text-xs font-bold text-miku-primary">
-                Daftar Materi PHP
-              </span>
+          <div className="hidden lg:block bg-miku-solid rounded-lg p-3.5 max-h-[calc(100vh-8rem)] overflow-y-auto">
+            <div className="flex items-center justify-between gap-2 px-2 pb-2.5 mb-2.5 border-b border-miku-border">
+              <div className="flex items-center gap-2">
+                <BookOpen size={15} aria-hidden="true" className="text-miku-primary" />
+                <span className="text-[13px] font-semibold text-miku-text">Daftar Materi PHP</span>
+              </div>
+              <span className="text-xs font-mono text-miku-primary font-semibold">PHP 8.5</span>
             </div>
 
             {GROUP_NAMES.map(groupName => (
               <div key={groupName} className="mb-3.5 last:mb-0">
-                <div className="px-2 py-1 text-xs font-semibold text-miku-muted">
-                  {groupName}
-                </div>
+                <div className="px-2 py-1 text-xs font-semibold text-miku-muted">{groupName}</div>
                 <div className="space-y-0.5">
                   {PHP_TOPICS.map((item, index) => {
                     if (item.group !== groupName) return null;
                     const isActive = item.id === selectedId;
+                    const isDone = completedTopics.includes(item.id);
                     return (
                       <button
                         key={item.id}
                         type="button"
                         aria-current={isActive ? 'true' : undefined}
                         onClick={() => handleSelectTopic(item.id)}
-                        className={`w-full min-h-[40px] flex items-start gap-2.5 px-2.5 py-2 rounded-xl text-left text-xs leading-snug transition-colors ${
+                        className={`miku-press w-full min-h-[44px] flex items-center justify-between gap-2 px-2.5 py-2 rounded-md text-left text-[13px] leading-snug transition-colors ${
                           isActive
                             ? 'bg-miku-primary-container text-miku-on-primary-container font-semibold'
                             : 'text-miku-muted hover:bg-miku-elevated hover:text-miku-text'
                         }`}
                       >
-                        <span className="font-mono text-[11px] mt-0.5 shrink-0 opacity-80">
-                          {String(index + 1).padStart(2, '0')}
-                        </span>
-                        <span>{item.title}</span>
+                        <div className="flex items-start gap-2.5 min-w-0">
+                          <span className="tabular-nums text-xs mt-0.5 shrink-0 opacity-80">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span>{item.title}</span>
+                        </div>
+                        {isDone && (
+                          <CheckCircle2
+                            size={14}
+                            aria-hidden="true"
+                            className="text-miku-mint shrink-0"
+                          />
+                        )}
                       </button>
                     );
                   })}
@@ -919,14 +934,16 @@ export const PHPSandbox: React.FC = () => {
             ))}
           </div>
 
-          <div className="hidden lg:block px-2">
-            <div className="flex items-center justify-between text-xs font-mono text-miku-muted">
+          <div className="hidden lg:block px-2 space-y-1.5">
+            <div className="flex items-center justify-between text-[13px] tabular-nums text-miku-muted">
               <span>Progres materi</span>
-              <span>{topicIndex + 1} / {PHP_TOPICS.length}</span>
+              <span>
+                {topicIndex + 1} / {PHP_TOPICS.length}
+              </span>
             </div>
-            <div className="mt-1.5 h-2 rounded-full bg-miku-chip overflow-hidden">
+            <div className="h-2 rounded-full bg-miku-chip overflow-hidden">
               <div
-                className="h-full rounded-full bg-miku-primary transition-all"
+                className="h-full rounded-full bg-miku-primary transition-[width] duration-200"
                 style={{ width: `${((topicIndex + 1) / PHP_TOPICS.length) * 100}%` }}
               />
             </div>
@@ -934,38 +951,44 @@ export const PHPSandbox: React.FC = () => {
         </aside>
 
         <div className="space-y-5 min-w-0">
-          <div className="bg-miku-card border border-miku-border rounded-[24px] p-5 sm:p-6">
-            <div className="flex flex-wrap items-center gap-2 text-xs mb-3">
-              <span className="px-2.5 py-1 rounded-full bg-miku-primary-container text-miku-on-primary-container font-semibold">
+          <div className="bg-miku-solid rounded-lg p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2 text-[13px] mb-3">
+              <span className="px-2.5 py-1 rounded-md bg-miku-primary-container text-miku-on-primary-container font-semibold">
                 {topic.group}
               </span>
-              <span className="font-mono text-miku-muted">
+              <span className="tabular-nums text-miku-muted">
                 Topik {topicIndex + 1} dari {PHP_TOPICS.length}
               </span>
             </div>
 
-            <h3 className="text-lg sm:text-xl font-bold text-miku-text">{topic.title}</h3>
+            <h2 className="text-lg sm:text-xl font-bold text-miku-text">{topic.title}</h2>
             <p className="text-sm text-miku-muted mt-1">{topic.summary}</p>
 
             <div className="mt-4 space-y-2.5">
               {topic.intro.map((paragraph, index) => (
-                <p key={index} className="text-sm text-miku-text leading-[1.7]">
+                <p key={index} className="text-sm sm:text-[15px] text-miku-text leading-[1.7]">
                   {paragraph}
                 </p>
               ))}
             </div>
 
-            <div className="mt-5 rounded-2xl border border-miku-border bg-miku-chip p-4">
+            <div className="mt-5 rounded-lg bg-miku-chip p-4">
               <div className="flex items-center gap-2 mb-2.5">
                 <CheckCircle2 size={15} aria-hidden="true" className="text-miku-primary" />
-                <span className="text-xs font-bold text-miku-text">
+                <span className="text-[13px] font-semibold text-miku-text">
                   Poin yang dipelajari
                 </span>
               </div>
               <ul className="space-y-1.5">
                 {topic.points.map((point, index) => (
-                  <li key={index} className="flex items-start gap-2.5 text-xs sm:text-sm text-miku-muted leading-relaxed">
-                    <span className="mt-2 w-1.5 h-1.5 rounded-full bg-miku-primary shrink-0" aria-hidden="true" />
+                  <li
+                    key={index}
+                    className="flex items-start gap-2.5 text-sm text-miku-muted leading-relaxed"
+                  >
+                    <span
+                      className="mt-2 w-1.5 h-1.5 rounded-full bg-miku-primary shrink-0"
+                      aria-hidden="true"
+                    />
                     <span>{point}</span>
                   </li>
                 ))}
@@ -973,16 +996,30 @@ export const PHPSandbox: React.FC = () => {
             </div>
 
             {topic.note && (
-              <div className="mt-3.5 flex items-start gap-2.5 rounded-2xl border border-miku-warning/35 bg-miku-warning-bg p-3.5">
-                <Lightbulb size={15} aria-hidden="true" className="text-miku-warning shrink-0 mt-0.5" />
-                <p className="text-xs sm:text-sm text-miku-text leading-relaxed">{topic.note}</p>
+              <div className="mt-3.5 flex items-start gap-2.5 rounded-lg bg-miku-warning-bg p-3.5">
+                <Lightbulb
+                  size={15}
+                  aria-hidden="true"
+                  className="text-miku-warning shrink-0 mt-0.5"
+                />
+                <p className="text-sm text-miku-text leading-relaxed">{topic.note}</p>
               </div>
             )}
           </div>
 
+          {pointsMessage && (
+            <div
+              role="status"
+              className="p-3.5 rounded-lg bg-miku-primary-container text-miku-on-primary-container text-sm font-semibold flex items-center gap-2"
+            >
+              <Award size={16} aria-hidden="true" className="shrink-0" />
+              <span>{pointsMessage}</span>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-5 items-start">
-            <div className="bg-miku-card border border-miku-border rounded-[24px] overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-miku-border bg-miku-elevated gap-2">
+            <div className="bg-miku-solid rounded-lg overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-miku-border bg-miku-elevated gap-2">
                 <div className="flex items-center gap-2 text-xs font-mono text-miku-muted min-w-0">
                   <Terminal size={14} aria-hidden="true" className="text-miku-primary shrink-0" />
                   <label htmlFor="php-code-editor" className="truncate">
@@ -995,7 +1032,7 @@ export const PHPSandbox: React.FC = () => {
                     onClick={handleResetCode}
                     aria-label="Kembalikan contoh kode awal"
                     title="Kembalikan contoh kode"
-                    className="w-11 h-11 rounded-2xl text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors"
+                    className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
                   >
                     <RotateCcw size={15} aria-hidden="true" />
                   </button>
@@ -1003,7 +1040,7 @@ export const PHPSandbox: React.FC = () => {
                     type="button"
                     onClick={() => handleRunCode()}
                     disabled={executing}
-                    className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-xs sm:text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+                    className="miku-press min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
                   >
                     <Play size={13} aria-hidden="true" fill="currentColor" />
                     <span>{executing ? 'Menjalankan...' : 'Jalankan'}</span>
@@ -1011,7 +1048,7 @@ export const PHPSandbox: React.FC = () => {
                 </div>
               </div>
 
-              <div className="p-3.5 bg-miku-code">
+              <div className="p-3.5 bg-[#16171C]">
                 <textarea
                   id="php-code-editor"
                   value={code}
@@ -1023,7 +1060,7 @@ export const PHPSandbox: React.FC = () => {
                     }
                   }}
                   rows={Math.min(Math.max(code.split('\n').length + 1, 14), 30)}
-                  className="w-full bg-transparent font-mono text-xs text-[#DDE4E1] focus:outline-none resize-none leading-relaxed p-1"
+                  className="w-full bg-transparent font-mono text-[13px] text-[#E2E4E9] focus:outline-none resize-none leading-relaxed p-1"
                   placeholder="<?php echo 'Hello World'; ?>"
                   spellCheck={false}
                 />
@@ -1032,7 +1069,7 @@ export const PHPSandbox: React.FC = () => {
               <div className="px-4 py-2.5 bg-miku-elevated border-t border-miku-border flex items-center justify-between text-xs font-mono text-miku-muted">
                 <span>Ctrl + Enter untuk menjalankan</span>
                 {executionTime !== null && (
-                  <span className="flex items-center gap-1 text-miku-primary font-semibold">
+                  <span className="flex items-center gap-1 text-miku-primary font-semibold tabular-nums">
                     <Clock size={12} aria-hidden="true" />
                     <span>{executionTime} ms</span>
                   </span>
@@ -1040,19 +1077,19 @@ export const PHPSandbox: React.FC = () => {
               </div>
             </div>
 
-            <div className="bg-miku-card border border-miku-border rounded-[24px] overflow-hidden flex flex-col">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-miku-border bg-miku-elevated gap-2">
+            <div className="bg-miku-solid rounded-lg overflow-hidden flex flex-col">
+              <div className="flex items-center justify-between px-4 py-2.5 border-b border-miku-border bg-miku-elevated gap-2">
                 <div className="flex items-center gap-2 text-xs font-mono text-miku-muted min-w-0">
                   <Globe size={14} aria-hidden="true" className="text-miku-primary shrink-0" />
                   <span className="truncate">Hasil Eksekusi</span>
                 </div>
 
-                <div className="inline-flex items-center gap-1 bg-miku-chip p-1 rounded-2xl border border-miku-border text-xs shrink-0">
+                <div className="inline-flex items-center gap-1 bg-miku-chip p-1 rounded-lg text-xs shrink-0">
                   <button
                     type="button"
                     aria-pressed={outputView === 'html'}
                     onClick={() => setOutputView('html')}
-                    className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`miku-press min-h-[44px] px-3 rounded-md text-xs font-semibold transition-colors ${
                       outputView === 'html'
                         ? 'bg-miku-primary text-miku-on-primary'
                         : 'text-miku-muted hover:text-miku-text'
@@ -1064,7 +1101,7 @@ export const PHPSandbox: React.FC = () => {
                     type="button"
                     aria-pressed={outputView === 'raw'}
                     onClick={() => setOutputView('raw')}
-                    className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold transition-colors ${
+                    className={`miku-press min-h-[44px] px-3 rounded-md text-xs font-semibold transition-colors ${
                       outputView === 'raw'
                         ? 'bg-miku-primary text-miku-on-primary'
                         : 'text-miku-muted hover:text-miku-text'
@@ -1079,7 +1116,7 @@ export const PHPSandbox: React.FC = () => {
                 {error && (
                   <div
                     role="alert"
-                    className="p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs flex items-start gap-2.5 mb-3"
+                    className="p-3.5 rounded-lg bg-miku-error-bg text-miku-error text-xs flex items-start gap-2.5 mb-3"
                   >
                     <AlertCircle size={15} aria-hidden="true" className="shrink-0 mt-0.5" />
                     <div className="font-mono whitespace-pre-wrap break-words">{error}</div>
@@ -1092,11 +1129,11 @@ export const PHPSandbox: React.FC = () => {
                     srcDoc={getIframeDoc(output)}
                     width={600}
                     height={340}
-                    className="w-full h-[340px] bg-white rounded-2xl border border-miku-border"
+                    className="w-full h-[340px] bg-white rounded-lg"
                     sandbox="allow-same-origin allow-forms allow-scripts"
                   />
                 ) : (
-                  <pre className="p-4 rounded-2xl bg-miku-code border border-miku-border font-mono text-xs text-[#DDE4E1] min-h-[300px] max-h-[340px] overflow-auto whitespace-pre-wrap leading-relaxed">
+                  <pre className="p-4 rounded-lg bg-[#16171C] font-mono text-[13px] text-[#E2E4E9] min-h-[300px] max-h-[340px] overflow-auto whitespace-pre-wrap leading-relaxed">
                     {output || '// Tidak ada keluaran'}
                   </pre>
                 )}
@@ -1109,7 +1146,7 @@ export const PHPSandbox: React.FC = () => {
               type="button"
               onClick={() => prevTopic && handleSelectTopic(prevTopic.id)}
               disabled={!prevTopic}
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-card hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-semibold text-miku-text transition-colors disabled:opacity-35 min-w-0"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-4 rounded-lg bg-miku-solid hover:bg-miku-elevated text-sm font-semibold text-miku-text disabled:opacity-35 min-w-0"
             >
               <ChevronLeft size={15} aria-hidden="true" className="shrink-0" />
               <span className="truncate">{prevTopic ? prevTopic.title : 'Topik sebelumnya'}</span>
@@ -1119,7 +1156,7 @@ export const PHPSandbox: React.FC = () => {
               type="button"
               onClick={() => nextTopic && handleSelectTopic(nextTopic.id)}
               disabled={!nextTopic}
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity disabled:opacity-35 min-w-0"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-4 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90 disabled:opacity-35 min-w-0"
             >
               <span className="truncate">{nextTopic ? nextTopic.title : 'Selesai'}</span>
               <ChevronRight size={15} aria-hidden="true" className="shrink-0" />

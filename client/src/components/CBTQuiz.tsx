@@ -14,24 +14,29 @@ import {
   Play,
   Clock,
   BookOpen,
-  AlertCircle
+  AlertCircle,
+  Lightbulb,
+  Scissors,
+  Trophy
 } from 'lucide-react';
 import type { Question, AnswerItem, QuizEvaluationResult } from '../types';
-import { evaluateQuiz, fetchQuiz } from '../lib/api';
-import { MikuCard, ScallopedBadge, MikuSegmentedControl, MikuStateCard } from './MikuUI';
+import { evaluateQuiz, fetchQuiz, fetchQuizHint, type CbtHint } from '../lib/api';
+import { MikuSegmentedControl, MikuStateCard } from './MikuUI';
 
 interface CBTQuizProps {
   subjectSlug: string;
   subjectName: string;
   questions: Question[];
   onFinish?: () => void;
+  onPointsEarned?: (newTotalPoints: number) => void;
 }
 
 export const CBTQuiz: React.FC<CBTQuizProps> = ({
   subjectSlug,
   subjectName,
   questions,
-  onFinish
+  onFinish,
+  onPointsEarned
 }) => {
   const STORAGE_KEY = `studyhub_cbt_${subjectSlug}`;
   const TOTAL_TIME = 60 * 60;
@@ -48,8 +53,10 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<QuizEvaluationResult | null>(null);
   const [showPracticeRationale, setShowPracticeRationale] = useState<Record<string, boolean>>({});
+  const [hintsByQuestion, setHintsByQuestion] = useState<Record<string, CbtHint>>({});
+  const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
+  const [loadingHintId, setLoadingHintId] = useState<string | null>(null);
 
-  // Fetch practice-mode questions (with correct_index & explanation) when practice mode is selected
   useEffect(() => {
     if (mode !== 'practice') return;
     if (practiceQuestions && practiceQuestions.length > 0) return;
@@ -58,9 +65,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
       .then(qs => {
         if (!cancelled) setPracticeQuestions(qs);
       })
-      .catch(() => {
-        // fall back to passed questions
-      });
+      .catch(() => {});
     return () => {
       cancelled = true;
     };
@@ -170,6 +175,27 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
     setFlaggedQuestions(prev => ({ ...prev, [questionId]: !prev[questionId] }));
   };
 
+  const handleRequestHint = async (questionId: string) => {
+    const currentLevel = hintLevels[questionId] || 0;
+    if (currentLevel >= 2) return;
+
+    if (hintsByQuestion[questionId]) {
+      setHintLevels(prev => ({ ...prev, [questionId]: Math.min(2, currentLevel + 1) }));
+      return;
+    }
+
+    setLoadingHintId(questionId);
+    try {
+      const hintData = await fetchQuizHint(questionId);
+      setHintsByQuestion(prev => ({ ...prev, [questionId]: hintData }));
+      setHintLevels(prev => ({ ...prev, [questionId]: 1 }));
+    } catch {
+      // ignore hint error
+    } finally {
+      setLoadingHintId(null);
+    }
+  };
+
   const handleSubmitQuiz = async () => {
     if (isSubmitted || loading) return;
     setLoading(true);
@@ -191,6 +217,14 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
       );
       setResult(evaluation);
       setIsSubmitted(true);
+
+      if (
+        evaluation.leaderboardPointsAdded &&
+        evaluation.leaderboardPointsAdded > 0 &&
+        evaluation.leaderboardTotalPoints !== undefined
+      ) {
+        onPointsEarned?.(evaluation.leaderboardTotalPoints);
+      }
 
       const prefersReduced =
         typeof window !== 'undefined' &&
@@ -224,6 +258,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
     setSelectedAnswers({});
     setFlaggedQuestions({});
     setShowPracticeRationale({});
+    setHintLevels({});
     setCurrentIndex(0);
     setTimeLeft(TOTAL_TIME);
     setIsStarted(false);
@@ -243,18 +278,17 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
 
   const currentQ = activeQuestions[currentIndex] || activeQuestions[0];
 
-  /* Result Screen */
   if (isSubmitted && result) {
     return (
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <MikuCard className="p-6 sm:p-8 space-y-6">
+      <div className="space-y-5 max-w-4xl mx-auto">
+        <div className="rounded-lg bg-miku-solid p-5 sm:p-7 space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-miku-border">
             <div className="space-y-1">
-              <div className="text-xs font-semibold text-miku-primary">Hasil Evaluasi CBT</div>
-              <h2 className="text-2xl font-extrabold text-miku-text tracking-tight">
+              <div className="text-[13px] font-semibold text-miku-primary">Hasil Evaluasi CBT</div>
+              <h2 className="text-2xl font-bold text-miku-text tracking-[-0.02em]">
                 {subjectName}
               </h2>
-              <p className="text-xs text-miku-muted">
+              <p className="text-[13px] text-miku-muted">
                 Mode: {mode === 'exam' ? 'Simulasi Ujian (Timer 60 Menit)' : 'Latihan Mandiri'}
               </p>
             </div>
@@ -265,19 +299,19 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                 alt={result.score >= 70 ? 'Ilustrasi Miku merayakan kelulusan kuis' : 'Ilustrasi Miku menyemangati latihan ulang'}
                 width={112}
                 height={63}
-                className="w-24 sm:w-28 h-auto rounded-2xl border border-miku-border object-cover shrink-0"
+                className="w-24 sm:w-28 h-auto rounded-lg object-cover shrink-0"
               />
-              <div className="text-center px-5 py-3 rounded-2xl bg-miku-chip border border-miku-border">
+              <div className="text-center px-5 py-3 rounded-lg bg-miku-chip">
                 <div className="text-xs text-miku-muted">Skor Akhir</div>
                 <div
-                  className={`text-3xl font-extrabold tabular-nums ${
+                  className={`text-3xl font-bold tabular-nums ${
                     result.score >= 70 ? 'text-miku-mint' : 'text-miku-warning'
                   }`}
                 >
                   {result.score}%
                 </div>
               </div>
-              <div className="text-center px-5 py-3 rounded-2xl bg-miku-chip border border-miku-border">
+              <div className="text-center px-5 py-3 rounded-lg bg-miku-chip">
                 <div className="text-xs text-miku-muted">Ketepatan</div>
                 <div className="text-xl font-bold text-miku-text tabular-nums mt-1">
                   {result.correctCount} / {result.totalQuestions}
@@ -286,42 +320,55 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div className="p-4 rounded-lg bg-miku-chip">
               <span className="text-xs text-miku-muted">Status Kelulusan KKM</span>
               <div className="flex items-center gap-2 mt-1.5">
                 {result.isPassed ? (
                   <>
                     <CheckCircle2 size={18} aria-hidden="true" className="text-miku-mint shrink-0" />
-                    <span className="font-bold text-miku-mint text-sm">Memenuhi KKM (&ge; 70)</span>
+                    <span className="font-semibold text-miku-mint text-sm">Memenuhi KKM (&ge; 70)</span>
                   </>
                 ) : (
                   <>
                     <AlertTriangle size={18} aria-hidden="true" className="text-miku-warning shrink-0" />
-                    <span className="font-bold text-miku-warning text-sm">Perlu Latihan (&lt; 70)</span>
+                    <span className="font-semibold text-miku-warning text-sm">Perlu Latihan (&lt; 70)</span>
                   </>
                 )}
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border">
+            <div className="p-4 rounded-lg bg-miku-chip">
               <span className="text-xs text-miku-muted">Durasi Pengerjaan</span>
-              <div className="font-mono text-miku-text font-bold text-sm mt-1.5">
+              <div className="font-mono text-miku-text font-semibold text-sm mt-1.5 tabular-nums">
                 {formatTimer(result.timeSpentSeconds)}
               </div>
             </div>
 
-            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border">
+            <div className="p-4 rounded-lg bg-miku-chip">
               <span className="text-xs text-miku-muted">Akumulasi Poin</span>
-              <div className="font-bold text-miku-text text-sm mt-1.5 tabular-nums">
+              <div className="font-semibold text-miku-text text-sm mt-1.5 tabular-nums">
                 {result.earnedPoints} / {result.totalPoints} poin
               </div>
             </div>
           </div>
 
+          {result.leaderboardPointsAdded !== undefined && result.leaderboardPointsAdded > 0 && (
+            <div
+              role="status"
+              className="p-3.5 rounded-lg bg-miku-primary-container text-miku-on-primary-container text-sm font-semibold flex items-center gap-2.5"
+            >
+              <Trophy size={16} aria-hidden="true" className="shrink-0" />
+              <span>
+                +{result.leaderboardPointsAdded} poin Leaderboard ditambahkan ke akunmu. Total poin sekarang:{' '}
+                <strong className="tabular-nums">{result.leaderboardTotalPoints}</strong>.
+              </span>
+            </div>
+          )}
+
           {result.weakTopics && result.weakTopics.length > 0 && (
-            <div className="p-4 rounded-2xl bg-miku-warning-bg border border-miku-warning/35 space-y-2">
-              <div className="flex items-center gap-2 text-miku-warning font-bold text-xs sm:text-sm">
+            <div className="p-4 rounded-lg bg-miku-warning-bg space-y-2">
+              <div className="flex items-center gap-2 text-miku-warning font-semibold text-sm">
                 <AlertTriangle size={16} aria-hidden="true" />
                 <span>Topik yang perlu diulang sebelum ujian:</span>
               </div>
@@ -329,10 +376,10 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                 {result.weakTopics.map(w => (
                   <div
                     key={w.topic}
-                    className="flex flex-wrap items-center justify-between gap-2 text-xs text-miku-text"
+                    className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-miku-text"
                   >
                     <span>{w.topic}</span>
-                    <span className="font-mono text-miku-warning font-semibold">
+                    <span className="tabular-nums text-miku-warning font-semibold">
                       Akurasi {w.accuracy}% ({w.correct}/{w.total})
                     </span>
                   </div>
@@ -345,7 +392,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="min-h-[44px] inline-flex items-center gap-2 px-4 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-sm font-semibold text-miku-text transition-colors"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-sm font-semibold text-miku-text"
             >
               <RotateCcw size={15} aria-hidden="true" />
               <span>Ulangi Kuis</span>
@@ -354,19 +401,18 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
               <button
                 type="button"
                 onClick={onFinish}
-                className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary text-sm font-bold hover:opacity-90 transition-opacity"
+                className="miku-press min-h-[44px] inline-flex items-center gap-2 px-5 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90"
               >
                 <span>Kembali ke Bahan Kuliah</span>
               </button>
             )}
           </div>
-        </MikuCard>
+        </div>
 
-        {/* Full Breakdown */}
-        <MikuCard className="p-6 sm:p-8 space-y-5">
+        <div className="rounded-lg bg-miku-solid p-5 sm:p-7 space-y-5">
           <div className="flex items-center justify-between border-b border-miku-border pb-4">
             <h3 className="font-bold text-miku-text text-base">Pembahasan Tiap Soal</h3>
-            <span className="text-xs font-mono text-miku-muted">
+            <span className="text-[13px] tabular-nums text-miku-muted">
               {result.breakdown.length} soal dinilai
             </span>
           </div>
@@ -377,16 +423,12 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
               return (
                 <div
                   key={item.questionId}
-                  className={`p-5 rounded-2xl border space-y-3 ${
-                    item.isCorrect
-                      ? 'bg-miku-elevated border-miku-mint/40'
-                      : 'bg-miku-elevated border-miku-error/40'
-                  }`}
+                  className="p-5 rounded-lg bg-miku-elevated space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs font-bold shrink-0 ${
+                        className={`w-7 h-7 rounded-md flex items-center justify-center tabular-nums text-xs font-bold shrink-0 ${
                           item.isCorrect
                             ? 'bg-miku-mint-bg text-miku-mint'
                             : 'bg-miku-error-bg text-miku-error'
@@ -394,12 +436,12 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                       >
                         {idx + 1}
                       </span>
-                      <span className="text-xs font-medium text-miku-muted truncate">
+                      <span className="text-[13px] font-medium text-miku-muted truncate">
                         {item.subtopic}
                       </span>
                     </div>
                     <span
-                      className={`text-xs font-semibold px-2.5 py-1 rounded-full shrink-0 ${
+                      className={`text-xs font-semibold px-2.5 py-1 rounded-md shrink-0 tabular-nums ${
                         item.isCorrect
                           ? 'bg-miku-mint-bg text-miku-mint'
                           : 'bg-miku-error-bg text-miku-error'
@@ -409,12 +451,12 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                     </span>
                   </div>
 
-                  <p className="text-sm font-semibold text-miku-text leading-relaxed">
+                  <p className="text-[15px] font-semibold text-miku-text leading-relaxed">
                     {item.questionText}
                   </p>
 
                   {item.codeSnippet && (
-                    <pre className="p-3.5 rounded-xl bg-miku-code border border-miku-border font-mono text-xs text-[#DDE4E1] overflow-x-auto">
+                    <pre className="p-3.5 rounded-lg bg-[#16171C] font-mono text-[13px] text-[#E2E4E9] overflow-x-auto">
                       <code>{item.codeSnippet}</code>
                     </pre>
                   )}
@@ -425,17 +467,17 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                         const isChosen = item.selectedOptionIndex === oIdx;
                         const isTheCorrectOne = item.correctIndex === oIdx;
 
-                        let style = 'bg-miku-card border-miku-border text-miku-muted';
+                        let style = 'bg-miku-solid text-miku-muted';
                         if (isTheCorrectOne) {
-                          style = 'bg-miku-mint-bg border-miku-mint/50 text-miku-mint font-semibold';
+                          style = 'bg-miku-mint-bg text-miku-mint font-semibold';
                         } else if (isChosen && !item.isCorrect) {
-                          style = 'bg-miku-error-bg border-miku-error/50 text-miku-error font-semibold';
+                          style = 'bg-miku-error-bg text-miku-error font-semibold';
                         }
 
                         return (
                           <div
                             key={oIdx}
-                            className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm flex items-center justify-between gap-2 ${style}`}
+                            className={`px-3.5 py-2.5 rounded-md text-sm flex items-center justify-between gap-2 ${style}`}
                           >
                             <span>
                               {String.fromCharCode(65 + oIdx)}. {opt}
@@ -452,85 +494,71 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                     </div>
                   )}
 
-                  <div className="p-3.5 rounded-xl bg-miku-card border border-miku-border text-xs sm:text-sm text-miku-text leading-relaxed">
-                    <span className="font-bold text-miku-primary">Pembahasan: </span>
+                  <div className="p-3.5 rounded-md bg-miku-solid text-sm text-miku-text leading-relaxed">
+                    <span className="font-semibold text-miku-primary">Pembahasan: </span>
                     <span>{item.explanation}</span>
                   </div>
                 </div>
               );
             })}
           </div>
-        </MikuCard>
+        </div>
       </div>
     );
   }
 
-  /* Start Screen */
   if (!isStarted && !isSubmitted) {
     return (
       <div className="max-w-3xl mx-auto">
-        <MikuCard className="p-6 sm:p-8 space-y-6">
-          <div className="flex items-start gap-4">
-            <ScallopedBadge variant="primary" size="lg">
-              <HelpCircle size={22} />
-            </ScallopedBadge>
-            <div className="space-y-1">
-              <div className="text-xs font-semibold text-miku-primary">
-                Simulasi Ujian Computer Based Test (CBT)
-              </div>
-              <h2 className="text-2xl font-extrabold text-miku-text tracking-tight">
-                {subjectName}
-              </h2>
-              <p className="text-sm text-miku-muted leading-relaxed">
-                Uji pemahaman materi dengan bank soal kurikulum beserta pembahasan untuk setiap butir pertanyaan.
-              </p>
+        <div className="rounded-lg bg-miku-solid p-5 sm:p-7 space-y-6">
+          <div className="space-y-1.5">
+            <div className="text-[13px] font-semibold text-miku-primary">
+              Simulasi Ujian Computer Based Test (CBT)
             </div>
+            <h2 className="text-2xl font-bold text-miku-text tracking-[-0.02em]">
+              {subjectName}
+            </h2>
+            <p className="text-sm sm:text-[15px] text-miku-muted leading-relaxed">
+              Uji pemahaman materi dengan bank soal kurikulum beserta pembahasan untuk setiap butir pertanyaan.
+            </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-center gap-3">
-              <HelpCircle size={20} aria-hidden="true" className="text-miku-primary shrink-0" />
-              <div>
-                <div className="text-xs text-miku-muted">Jumlah soal</div>
-                <div className="text-base font-bold text-miku-text">{questions.length} butir</div>
-              </div>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3 border-y border-miku-border text-sm">
+            <div className="flex items-center gap-2 text-miku-text">
+              <HelpCircle size={16} aria-hidden="true" className="text-miku-primary shrink-0" />
+              <span className="text-miku-muted">Jumlah soal:</span>
+              <strong className="tabular-nums">{questions.length} butir</strong>
             </div>
-
-            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-center gap-3">
-              <Clock size={20} aria-hidden="true" className="text-miku-primary shrink-0" />
-              <div>
-                <div className="text-xs text-miku-muted">Batas waktu</div>
-                <div className="text-base font-bold text-miku-text">60 menit</div>
-              </div>
+            <div className="flex items-center gap-2 text-miku-text">
+              <Clock size={16} aria-hidden="true" className="text-miku-primary shrink-0" />
+              <span className="text-miku-muted">Batas waktu:</span>
+              <strong>60 menit</strong>
             </div>
-
-            <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-center gap-3">
-              <Award size={20} aria-hidden="true" className="text-miku-primary shrink-0" />
-              <div>
-                <div className="text-xs text-miku-muted">Standar KKM</div>
-                <div className="text-base font-bold text-miku-text">Nilai &ge; 70</div>
-              </div>
+            <div className="flex items-center gap-2 text-miku-text">
+              <Award size={16} aria-hidden="true" className="text-miku-primary shrink-0" />
+              <span className="text-miku-muted">Standar KKM:</span>
+              <strong>Nilai &ge; 70</strong>
             </div>
           </div>
 
           <div className="space-y-3">
-            <div className="text-sm font-bold text-miku-text">Pilih mode pengerjaan</div>
+            <div className="text-sm font-semibold text-miku-text">Pilih mode pengerjaan</div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 aria-pressed={mode === 'exam'}
                 onClick={() => setMode('exam')}
-                className={`p-4 rounded-2xl border text-left transition-colors ${
+                className={`miku-press p-4 rounded-lg text-left transition-colors ${
                   mode === 'exam'
-                    ? 'bg-miku-primary-container border-miku-primary text-miku-on-primary-container'
-                    : 'bg-miku-chip border-miku-border-strong text-miku-text hover:bg-miku-elevated'
+                    ? 'bg-miku-primary-container text-miku-on-primary-container ring-1 ring-miku-primary/50'
+                    : 'bg-miku-chip text-miku-text hover:bg-miku-elevated'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-sm">Mode Simulasi Ujian</span>
+                  <span className="font-semibold text-sm">Mode Simulasi Ujian</span>
                   {mode === 'exam' && <CheckCircle2 size={17} aria-hidden="true" />}
                 </div>
-                <p className="text-xs opacity-90 leading-relaxed">
+                <p className="text-[13px] opacity-90 leading-relaxed">
                   Timer 60 menit berjalan mundur. Skor dan pembahasan ditampilkan setelah kuis dikumpulkan.
                 </p>
               </button>
@@ -539,24 +567,24 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                 type="button"
                 aria-pressed={mode === 'practice'}
                 onClick={() => setMode('practice')}
-                className={`p-4 rounded-2xl border text-left transition-colors ${
+                className={`miku-press p-4 rounded-lg text-left transition-colors ${
                   mode === 'practice'
-                    ? 'bg-miku-primary-container border-miku-primary text-miku-on-primary-container'
-                    : 'bg-miku-chip border-miku-border-strong text-miku-text hover:bg-miku-elevated'
+                    ? 'bg-miku-primary-container text-miku-on-primary-container ring-1 ring-miku-primary/50'
+                    : 'bg-miku-chip text-miku-text hover:bg-miku-elevated'
                 }`}
               >
                 <div className="flex items-center justify-between mb-1">
-                  <span className="font-bold text-sm">Mode Latihan Mandiri</span>
+                  <span className="font-semibold text-sm">Mode Latihan Mandiri</span>
                   {mode === 'practice' && <CheckCircle2 size={17} aria-hidden="true" />}
                 </div>
-                <p className="text-xs opacity-90 leading-relaxed">
+                <p className="text-[13px] opacity-90 leading-relaxed">
                   Tanpa batas waktu. Anda dapat memeriksa kebenaran dan pembahasan konsep langsung per soal.
                 </p>
               </button>
             </div>
           </div>
 
-          <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border flex items-start gap-2.5 text-xs text-miku-muted">
+          <div className="p-4 rounded-lg bg-miku-chip flex items-start gap-2.5 text-[13px] text-miku-muted">
             <BookOpen size={16} aria-hidden="true" className="text-miku-primary shrink-0 mt-0.5" />
             <span>
               <strong className="text-miku-text">Bebas pindah tab:</strong> progres jawaban tersimpan selama sesi berlangsung, sehingga Anda tetap bisa menengok ringkasan bab atau modul kuliah.
@@ -566,12 +594,12 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
           <button
             type="button"
             onClick={() => setIsStarted(true)}
-            className="w-full sm:w-auto min-h-[48px] px-7 py-3 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity inline-flex items-center justify-center gap-2"
+            className="miku-press w-full sm:w-auto min-h-[46px] px-7 py-3 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 inline-flex items-center justify-center gap-2"
           >
             <Play size={16} aria-hidden="true" fill="currentColor" />
             <span>Mulai Kuis CBT</span>
           </button>
-        </MikuCard>
+        </div>
       </div>
     );
   }
@@ -585,11 +613,12 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
     handleReset();
   };
 
-  /* Active Quiz Workspace */
+  const currentHintLevel = hintLevels[currentQ.id] || 0;
+  const currentHint = hintsByQuestion[currentQ.id];
+
   return (
     <div className="max-w-4xl mx-auto space-y-5">
-      {/* Top Quiz Control Bar */}
-      <MikuCard className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="rounded-lg bg-miku-solid p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <MikuSegmentedControl
           ariaLabel="Mode pengerjaan kuis"
           value={mode}
@@ -601,9 +630,9 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
           ]}
         />
 
-        <div className="flex items-center justify-between sm:justify-end gap-2.5">
+        <div className="flex items-center justify-between sm:justify-end gap-2">
           {mode === 'exam' && (
-            <div className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-2xl bg-miku-chip border border-miku-border font-mono text-sm">
+            <div className="min-h-[44px] inline-flex items-center gap-2 px-3.5 rounded-lg bg-miku-chip font-mono text-sm">
               <Timer size={15} aria-hidden="true" className="text-miku-primary" />
               <span
                 className={`font-bold tabular-nums ${
@@ -619,48 +648,89 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             type="button"
             aria-pressed={!!flaggedQuestions[currentQ.id]}
             onClick={() => handleToggleFlag(currentQ.id)}
-            className={`min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-2xl text-xs sm:text-sm font-semibold border transition-colors ${
+            className={`miku-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
               flaggedQuestions[currentQ.id]
-                ? 'bg-miku-warning-bg border-miku-warning text-miku-warning'
-                : 'bg-miku-chip border-miku-border-strong text-miku-text hover:bg-miku-elevated'
+                ? 'bg-miku-warning-bg text-miku-warning'
+                : 'bg-miku-chip text-miku-text hover:bg-miku-elevated'
             }`}
           >
             <Bookmark size={15} aria-hidden="true" />
             <span>{flaggedQuestions[currentQ.id] ? 'Ditandai' : 'Tandai Soal'}</span>
           </button>
         </div>
-      </MikuCard>
+      </div>
 
       {submitError && (
         <div
           role="alert"
-          className="p-4 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs sm:text-sm flex items-center gap-2.5"
+          className="p-4 rounded-lg bg-miku-error-bg text-miku-error text-sm flex items-center gap-2.5"
         >
           <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
           <span>{submitError}</span>
         </div>
       )}
 
-      {/* Question Card */}
-      <MikuCard className="p-6 sm:p-8 space-y-6">
+      <div className="rounded-lg bg-miku-solid p-5 sm:p-7 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-miku-border">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-mono font-bold px-3 py-1 rounded-full bg-miku-primary-container text-miku-on-primary-container">
+            <span className="text-[13px] tabular-nums font-semibold px-2.5 py-1 rounded-md bg-miku-primary-container text-miku-on-primary-container">
               Soal {currentIndex + 1} / {activeQuestions.length}
             </span>
-            <span className="text-xs text-miku-muted">{currentQ.subtopic}</span>
+            <span className="text-[13px] text-miku-muted">{currentQ.subtopic}</span>
           </div>
-          <span className="text-xs font-mono font-semibold text-miku-primary">
-            +{currentQ.points} poin
-          </span>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={loadingHintId === currentQ.id || currentHintLevel >= 2}
+              onClick={() => handleRequestHint(currentQ.id)}
+              className="miku-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-lg bg-miku-warning-bg text-miku-warning text-[13px] font-semibold hover:opacity-90 disabled:opacity-50"
+            >
+              {currentHintLevel === 0 ? (
+                <>
+                  <Lightbulb size={14} aria-hidden="true" />
+                  <span>{loadingHintId === currentQ.id ? 'Memuat...' : 'Petunjuk (1/2)'}</span>
+                </>
+              ) : currentHintLevel === 1 ? (
+                <>
+                  <Scissors size={14} aria-hidden="true" />
+                  <span>Eliminasi 1 Opsi (2/2)</span>
+                </>
+              ) : (
+                <>
+                  <Lightbulb size={14} aria-hidden="true" />
+                  <span>Petunjuk Aktif (2/2)</span>
+                </>
+              )}
+            </button>
+
+            <span className="text-[13px] tabular-nums font-semibold text-miku-primary">
+              +{currentQ.points} poin
+            </span>
+          </div>
         </div>
+
+        {currentHintLevel >= 1 && currentHint && (
+          <div className="p-4 rounded-lg bg-miku-warning-bg text-sm space-y-1.5">
+            <div className="font-semibold text-miku-warning flex items-center gap-1.5">
+              <Lightbulb size={15} aria-hidden="true" />
+              <span>Petunjuk Konsep (Tanpa Spoiler)</span>
+            </div>
+            <p className="text-miku-text leading-relaxed">{currentHint.conceptHint}</p>
+            {currentHintLevel >= 2 && currentHint.eliminatedOptionIndex >= 0 && (
+              <p className="text-[13px] font-semibold text-miku-warning pt-1">
+                Petunjuk 2/2: Opsi {String.fromCharCode(65 + currentHint.eliminatedOptionIndex)} sudah dicoret karena bukan jawaban yang tepat.
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="text-base sm:text-[17px] font-semibold text-miku-text leading-relaxed">
           {currentQ.question_text}
         </div>
 
         {currentQ.code_snippet && (
-          <pre className="p-4 rounded-2xl bg-miku-code border border-miku-border font-mono text-xs sm:text-[13px] text-[#DDE4E1] overflow-x-auto leading-relaxed">
+          <pre className="p-4 rounded-lg bg-[#16171C] font-mono text-[13px] text-[#E2E4E9] overflow-x-auto leading-relaxed">
             <code>{currentQ.code_snippet}</code>
           </pre>
         )}
@@ -668,26 +738,29 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
         <div className="space-y-2.5">
           {currentQ.options.map((opt, oIdx) => {
             const isChosen = selectedAnswers[currentQ.id] === oIdx;
-            const isPracticeMode = mode === 'practice';
-            const showRationale = isPracticeMode && showPracticeRationale[currentQ.id];
+            const showRationale = mode === 'practice' && showPracticeRationale[currentQ.id];
             const isCorrectAnswer = currentQ.correct_index === oIdx;
+            const isEliminated =
+              currentHintLevel >= 2 &&
+              currentHint?.eliminatedOptionIndex === oIdx &&
+              !showRationale;
 
-            let tileClasses =
-              'bg-miku-elevated border-miku-border-strong hover:border-miku-primary text-miku-text';
+            let tileClasses = 'bg-miku-elevated hover:bg-miku-chip text-miku-text';
             let letterClasses = 'bg-miku-chip text-miku-text';
 
-            if (isChosen && !showRationale) {
+            if (isEliminated) {
+              tileClasses = 'bg-miku-chip text-miku-muted opacity-55 line-through';
+              letterClasses = 'bg-miku-solid text-miku-muted';
+            } else if (isChosen && !showRationale) {
               tileClasses =
-                'bg-miku-primary-container border-miku-primary text-miku-on-primary-container font-semibold';
+                'bg-miku-primary-container text-miku-on-primary-container font-semibold ring-1 ring-miku-primary/50';
               letterClasses = 'bg-miku-primary text-miku-on-primary font-bold';
             } else if (showRationale) {
               if (isCorrectAnswer) {
-                tileClasses =
-                  'bg-miku-mint-bg border-miku-mint text-miku-mint font-semibold';
+                tileClasses = 'bg-miku-mint-bg text-miku-mint font-semibold';
                 letterClasses = 'bg-miku-mint text-miku-on-primary font-bold';
               } else if (isChosen && !isCorrectAnswer) {
-                tileClasses =
-                  'bg-miku-error-bg border-miku-error text-miku-error font-semibold';
+                tileClasses = 'bg-miku-error-bg text-miku-error font-semibold';
                 letterClasses = 'bg-miku-error text-miku-on-primary font-bold';
               }
             }
@@ -698,11 +771,11 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                 type="button"
                 aria-pressed={isChosen}
                 onClick={() => handleSelectOption(currentQ.id, oIdx)}
-                className={`w-full min-h-[52px] text-left p-4 rounded-2xl border text-sm transition-colors flex items-center justify-between gap-3 ${tileClasses}`}
+                className={`miku-press w-full min-h-[52px] text-left p-4 rounded-lg text-[15px] transition-colors flex items-center justify-between gap-3 ${tileClasses}`}
               >
                 <div className="flex items-start gap-3">
                   <span
-                    className={`w-7 h-7 rounded-full flex items-center justify-center font-mono text-xs shrink-0 ${letterClasses}`}
+                    className={`w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs shrink-0 ${letterClasses}`}
                   >
                     {String.fromCharCode(65 + oIdx)}
                   </span>
@@ -726,7 +799,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
               <button
                 type="button"
                 onClick={() => handleRevealRationale(currentQ.id)}
-                className="min-h-[44px] px-4 rounded-2xl bg-miku-primary-container hover:bg-miku-primary text-miku-on-primary-container hover:text-miku-on-primary text-xs sm:text-sm font-semibold transition-colors"
+                className="miku-press min-h-[44px] px-4 rounded-lg bg-miku-primary-container hover:bg-miku-primary text-miku-on-primary-container hover:text-miku-on-primary text-sm font-semibold"
               >
                 Cek Jawaban &amp; Pembahasan
               </button>
@@ -734,8 +807,8 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
           )}
 
         {mode === 'practice' && showPracticeRationale[currentQ.id] && currentQ.explanation && (
-          <div className="p-4 rounded-2xl bg-miku-chip border border-miku-border text-sm text-miku-text leading-relaxed">
-            <span className="font-bold text-miku-primary">Pembahasan: </span>
+          <div className="p-4 rounded-lg bg-miku-chip text-sm text-miku-text leading-relaxed">
+            <span className="font-semibold text-miku-primary">Pembahasan: </span>
             <span>{currentQ.explanation}</span>
           </div>
         )}
@@ -745,7 +818,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             type="button"
             onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
             disabled={currentIndex === 0}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-2xl bg-miku-chip hover:bg-miku-elevated border border-miku-border-strong text-xs sm:text-sm font-semibold text-miku-text disabled:opacity-35 transition-colors"
+            className="miku-press min-h-[44px] inline-flex items-center gap-1.5 px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-sm font-semibold text-miku-text disabled:opacity-35"
           >
             <ChevronLeft size={16} aria-hidden="true" />
             <span>Sebelumnya</span>
@@ -755,7 +828,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             <button
               type="button"
               onClick={() => setCurrentIndex(prev => prev + 1)}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-5 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 transition-opacity"
+              className="miku-press min-h-[44px] inline-flex items-center gap-1.5 px-5 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90"
             >
               <span>Selanjutnya</span>
               <ChevronRight size={16} aria-hidden="true" />
@@ -765,20 +838,19 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
               type="button"
               onClick={handleSubmitQuiz}
               disabled={loading}
-              className="min-h-[44px] inline-flex items-center gap-2 px-6 rounded-2xl bg-miku-primary text-miku-on-primary text-xs sm:text-sm font-bold hover:opacity-90 disabled:opacity-50 transition-opacity"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-6 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90 disabled:opacity-50"
             >
               <CheckCircle2 size={16} aria-hidden="true" />
               <span>{loading ? 'Menilai...' : 'Kumpulkan Jawaban'}</span>
             </button>
           )}
         </div>
-      </MikuCard>
+      </div>
 
-      {/* Question Navigator */}
-      <MikuCard className="p-4 sm:p-5 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-miku-muted">
+      <div className="rounded-lg bg-miku-solid p-4 sm:p-5 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-miku-muted">
           <span className="font-semibold text-miku-text">Navigasi Nomor Soal</span>
-          <span className="font-mono">
+          <span className="tabular-nums">
             Terjawab {Object.keys(selectedAnswers).length} / {activeQuestions.length}
           </span>
         </div>
@@ -788,14 +860,13 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             const flagged = flaggedQuestions[q.id];
             const isCurrent = currentIndex === idx;
 
-            let btnClass = 'bg-miku-chip text-miku-muted border-miku-border-strong hover:text-miku-text';
+            let btnClass = 'bg-miku-chip text-miku-muted hover:text-miku-text hover:bg-miku-elevated';
             if (isCurrent) {
-              btnClass = 'bg-miku-primary text-miku-on-primary border-miku-primary font-bold';
+              btnClass = 'bg-miku-primary text-miku-on-primary font-bold';
             } else if (flagged) {
-              btnClass = 'bg-miku-warning-bg text-miku-warning border-miku-warning font-semibold';
+              btnClass = 'bg-miku-warning-bg text-miku-warning font-semibold';
             } else if (answered) {
-              btnClass =
-                'bg-miku-primary-container text-miku-on-primary-container border-miku-primary/50 font-semibold';
+              btnClass = 'bg-miku-primary-container text-miku-on-primary-container font-semibold';
             }
 
             return (
@@ -805,14 +876,14 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
                 aria-label={`Soal nomor ${idx + 1}`}
                 aria-current={isCurrent ? 'step' : undefined}
                 onClick={() => setCurrentIndex(idx)}
-                className={`w-11 h-11 rounded-2xl border text-xs font-mono transition-colors inline-flex items-center justify-center ${btnClass}`}
+                className={`miku-press w-11 h-11 rounded-lg text-sm tabular-nums transition-colors inline-flex items-center justify-center ${btnClass}`}
               >
                 {idx + 1}
               </button>
             );
           })}
         </div>
-      </MikuCard>
+      </div>
     </div>
   );
 };

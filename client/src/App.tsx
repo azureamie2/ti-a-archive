@@ -1,14 +1,18 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
+import { ExternalLink } from 'lucide-react';
 import { Navbar } from './components/Navbar';
 import { CommandMenu } from './components/CommandMenu';
 import { AuthModal } from './components/AuthModal';
 import { MikuStateCard } from './components/MikuUI';
 import { MikuPageBackdrop } from './components/MikuPageBackdrop';
 import { HomePage } from './pages/HomePage';
-import { fetchSubjects, getStoredUser } from './lib/api';
+import { fetchSubjects, getStoredUser, fetchCurrentUser, setStoredUser } from './lib/api';
 import { useTheme } from './lib/theme';
+import { useWallpaper } from './lib/wallpaper';
 import type { Subject, User } from './types';
+
+const GITHUB_REPO_URL = 'https://github.com/zuraruldev/web-study';
 
 const SubjectPage = lazy(() =>
   import('./pages/SubjectPage').then(m => ({ default: m.SubjectPage }))
@@ -18,6 +22,9 @@ const AdminPage = lazy(() =>
 );
 const ToolPage = lazy(() =>
   import('./pages/ToolPage').then(m => ({ default: m.ToolPage }))
+);
+const LeaderboardPage = lazy(() =>
+  import('./pages/LeaderboardPage').then(m => ({ default: m.LeaderboardPage }))
 );
 
 const RouteFallback = () => (
@@ -30,8 +37,161 @@ const RouteFallback = () => (
   </div>
 );
 
+const SiteFooter: React.FC<{ user: User | null; onOpenAuth: () => void }> = ({ user, onOpenAuth }) => {
+  const { pathname } = useLocation();
+  const isHome = pathname === '/' || pathname === '';
+
+  if (!isHome) {
+    return (
+      <footer className="relative z-10 bg-miku-solid py-5 text-sm text-miku-muted">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <span className="font-bold text-miku-text">StudyHub TI</span>
+            <span className="text-[13px] text-miku-muted">D3 Teknik Informatika</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-4 text-sm">
+            <Link to="/tools/php" className="min-h-[44px] inline-flex items-center hover:text-miku-primary transition-colors">
+              PHP Training
+            </Link>
+            <Link to="/tools/sql" className="min-h-[44px] inline-flex items-center hover:text-miku-primary transition-colors">
+              SQL Sandbox
+            </Link>
+            <Link to="/leaderboard" className="min-h-[44px] inline-flex items-center hover:text-miku-primary transition-colors">
+              Peringkat
+            </Link>
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-miku-primary transition-colors"
+            >
+              <span>GitHub</span>
+              <ExternalLink size={13} aria-hidden="true" />
+            </a>
+            {user ? (
+              <span className="text-miku-text font-medium">{user.name}</span>
+            ) : (
+              <button
+                type="button"
+                onClick={onOpenAuth}
+                className="min-h-[44px] inline-flex items-center text-miku-primary font-semibold hover:underline"
+              >
+                Masuk Akun
+              </button>
+            )}
+          </div>
+        </div>
+      </footer>
+    );
+  }
+
+  return (
+    <footer className="relative z-10 bg-miku-solid text-miku-text mt-20 pt-14 pb-12">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-14 sm:gap-20">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8 text-base leading-relaxed">
+          <div className="space-y-2.5">
+            <div className="font-semibold text-miku-text">Praktikum</div>
+            <ul className="space-y-1 text-miku-muted">
+              <li>
+                <Link
+                  to="/tools/sql"
+                  className="min-h-[44px] inline-flex items-center hover:text-miku-primary transition-colors"
+                >
+                  MariaDB SQL Terminal
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/tools/php"
+                  className="min-h-[44px] inline-flex items-center hover:text-miku-primary transition-colors"
+                >
+                  PHP 8.5 Code Runner
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="font-semibold text-miku-text">Komunitas</div>
+            <ul className="space-y-1 text-miku-muted">
+              <li>
+                <Link
+                  to="/leaderboard"
+                  className="min-h-[44px] inline-flex items-center hover:text-miku-primary transition-colors"
+                >
+                  Papan Peringkat
+                </Link>
+              </li>
+              <li>
+                <a
+                  href={GITHUB_REPO_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="min-h-[44px] inline-flex items-center gap-1.5 hover:text-miku-primary transition-colors"
+                >
+                  <span>Repositori GitHub</span>
+                  <ExternalLink size={14} aria-hidden="true" />
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-2.5">
+            <div className="font-semibold text-miku-text">Akses Akun</div>
+            <ul className="space-y-1.5 text-miku-muted">
+              <li>
+                {user ? (
+                  <span className="min-h-[44px] inline-flex items-center text-miku-text font-medium">
+                    Aktif: {user.name}
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={onOpenAuth}
+                    className="min-h-[44px] inline-flex items-center text-left text-miku-primary font-semibold hover:underline"
+                  >
+                    Masuk / Daftar Mahasiswa
+                  </button>
+                )}
+              </li>
+              <li>Prodi D3 Teknik Informatika</li>
+              <li>Semester 1 sampai Semester 4</li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <svg
+            viewBox="0 0 1000 156"
+            className="w-full h-auto block select-none"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <text
+              x="0"
+              y="132"
+              fontFamily="'General Sans', system-ui, sans-serif"
+              fontWeight="700"
+              fontSize="152"
+              letterSpacing="-5"
+              fill="currentColor"
+            >
+              StudyHub{' '}
+              <tspan fill="var(--miku-primary)">TI</tspan>
+            </text>
+          </svg>
+          <p className="text-base text-miku-muted">
+            Portal kuliah mandiri D3 Teknik Informatika: modul resmi, ringkasan bab, kuis CBT, dan terminal praktikum.
+          </p>
+        </div>
+      </div>
+    </footer>
+  );
+};
+
 export default function App() {
   const { theme, toggleTheme } = useTheme();
+  const { wallpaper, selectWallpaper, resetWallpaper } = useWallpaper();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [subjectsLoading, setSubjectsLoading] = useState(true);
   const [subjectsError, setSubjectsError] = useState<string | null>(null);
@@ -57,7 +217,23 @@ export default function App() {
     loadSubjects();
   }, [loadSubjects]);
 
-  // Global Ctrl+K / Cmd+K opens or toggles the quick search palette
+  useEffect(() => {
+    fetchCurrentUser()
+      .then(fresh => {
+        setUser(fresh || null);
+      })
+      .catch(() => {});
+  }, []);
+
+  const handlePointsEarned = useCallback((newTotalPoints: number) => {
+    setUser(prev => {
+      if (!prev) return prev;
+      const updated = { ...prev, totalPoints: newTotalPoints };
+      setStoredUser(updated);
+      return updated;
+    });
+  }, []);
+
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
@@ -71,12 +247,12 @@ export default function App() {
 
   return (
     <BrowserRouter>
-      <div className="relative min-h-screen bg-miku-bg text-miku-text flex flex-col font-sans">
-        <MikuPageBackdrop />
+      <div className="relative min-h-[100svh] bg-miku-bg text-miku-text flex flex-col font-sans">
+        <MikuPageBackdrop wallpaper={wallpaper} />
 
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-xl focus:bg-miku-primary focus:text-miku-on-primary focus:text-sm focus:font-semibold"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:px-4 focus:py-2.5 focus:rounded-lg focus:bg-miku-primary focus:text-miku-on-primary focus:text-sm focus:font-semibold"
         >
           Loncat ke konten utama
         </a>
@@ -93,7 +269,7 @@ export default function App() {
 
         <main
           id="main-content"
-          className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-28 md:pb-16"
+          className="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-16"
         >
           <Suspense fallback={<RouteFallback />}>
             <Routes>
@@ -107,6 +283,9 @@ export default function App() {
                     onRetry={loadSubjects}
                     user={user}
                     onSubjectsChange={loadSubjects}
+                    wallpaper={wallpaper}
+                    onSelectWallpaper={selectWallpaper}
+                    onResetWallpaper={resetWallpaper}
                   />
                 }
               />
@@ -118,6 +297,17 @@ export default function App() {
                     subjectsLoading={subjectsLoading}
                     user={user}
                     onSubjectsChange={loadSubjects}
+                    onOpenAuth={() => setIsAuthOpen(true)}
+                    onPointsEarned={handlePointsEarned}
+                  />
+                }
+              />
+              <Route
+                path="/leaderboard"
+                element={
+                  <LeaderboardPage
+                    user={user}
+                    onOpenAuth={() => setIsAuthOpen(true)}
                   />
                 }
               />
@@ -131,55 +321,34 @@ export default function App() {
                   />
                 }
               />
-              <Route path="/tools/php" element={<ToolPage tool="php" />} />
-              <Route path="/tools/sql" element={<ToolPage tool="sql" />} />
+              <Route
+                path="/tools/php"
+                element={
+                  <ToolPage
+                    tool="php"
+                    user={user}
+                    onOpenAuth={() => setIsAuthOpen(true)}
+                    onPointsEarned={handlePointsEarned}
+                  />
+                }
+              />
+              <Route
+                path="/tools/sql"
+                element={
+                  <ToolPage
+                    tool="sql"
+                    user={user}
+                    onOpenAuth={() => setIsAuthOpen(true)}
+                    onPointsEarned={handlePointsEarned}
+                  />
+                }
+              />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </Suspense>
         </main>
 
-        <footer className="relative z-10 border-t border-miku-border bg-miku-solid py-6 pb-24 md:pb-6 text-xs text-miku-muted">
-          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2 text-sm font-bold">
-                <span className="text-miku-primary">Study</span>
-                <span className="text-miku-text -ml-2">Hub TI</span>
-                <span className="text-xs font-mono font-medium px-2 py-0.5 rounded-full bg-miku-chip text-miku-muted">
-                  D3 TI
-                </span>
-              </div>
-              <p className="text-xs text-miku-muted">
-                Portal pembelajaran, ringkasan bab, latihan CBT, dan sandbox praktikum Semester 1 sampai 4.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 text-xs">
-              <Link
-                to="/tools/php"
-                className="min-h-[44px] inline-flex items-center px-2 text-miku-muted hover:text-miku-primary transition-colors"
-              >
-                PHP Training
-              </Link>
-              <Link
-                to="/tools/sql"
-                className="min-h-[44px] inline-flex items-center px-2 text-miku-muted hover:text-miku-primary transition-colors"
-              >
-                SQL Sandbox
-              </Link>
-              {user ? (
-                <span className="px-2 text-miku-text font-medium">Masuk sebagai {user.name}</span>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setIsAuthOpen(true)}
-                  className="min-h-[44px] inline-flex items-center px-2 text-miku-primary font-semibold hover:underline"
-                >
-                  Masuk Akun
-                </button>
-              )}
-            </div>
-          </div>
-        </footer>
+        <SiteFooter user={user} onOpenAuth={() => setIsAuthOpen(true)} />
 
         <CommandMenu
           isOpen={isCommandOpen}

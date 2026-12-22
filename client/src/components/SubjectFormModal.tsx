@@ -144,7 +144,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="relative w-full max-w-xl bg-miku-solid border border-miku-border-strong rounded-[28px] shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
+        className="relative w-full max-w-xl bg-miku-solid rounded-lg shadow-xl overflow-hidden flex flex-col max-h-[90vh]"
         onClick={e => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-miku-border">
@@ -152,15 +152,15 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
             <h3 id="subject-form-title" className="text-base font-bold text-miku-text">
               {isEdit ? 'Edit Mata Kuliah' : 'Tambah Mata Kuliah Baru'}
             </h3>
-            <p className="text-xs text-miku-muted font-mono">
-              Semester {semester} • {section === 'post-uts' ? 'Post-UTS' : 'Pre-UTS'}
+            <p className="text-[13px] text-miku-muted tabular-nums">
+              Semester {semester} · {section === 'post-uts' ? 'Post-UTS' : 'Pre-UTS'}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup form mata kuliah"
-            className="w-11 h-11 rounded-full text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center transition-colors"
+            className="miku-press w-11 h-11 rounded-lg text-miku-muted hover:text-miku-text hover:bg-miku-chip inline-flex items-center justify-center"
           >
             <X size={18} aria-hidden="true" />
           </button>
@@ -170,7 +170,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
           {errorMessage && (
             <div
               role="alert"
-              className="flex items-center gap-2.5 p-3.5 rounded-2xl bg-miku-error-bg border border-miku-error/40 text-miku-error text-xs"
+              className="flex items-center gap-2.5 p-3.5 rounded-lg bg-miku-error-bg text-miku-error text-[13px]"
             >
               <AlertCircle size={16} aria-hidden="true" className="shrink-0" />
               <span>{errorMessage}</span>
@@ -179,7 +179,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div className="sm:col-span-2">
-              <label htmlFor="sub-name" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="sub-name" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Nama mata kuliah
               </label>
               <input
@@ -188,13 +188,13 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                 value={name}
                 onChange={e => handleNameChange(e.target.value)}
                 placeholder="Pemrograman Web"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="sub-code" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="sub-code" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Kode MK
               </label>
               <input
@@ -203,14 +203,14 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                 value={code}
                 onChange={e => setCode(e.target.value)}
                 placeholder="TI101"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm font-mono focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm font-mono"
               />
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
-              <label htmlFor="sub-slug" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="sub-slug" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Slug URL
               </label>
               <input
@@ -223,20 +223,20 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                 }}
                 disabled={isEdit}
                 placeholder="pemrograman-web"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm font-mono focus:border-miku-primary disabled:opacity-50"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm font-mono disabled:opacity-50"
                 required
               />
             </div>
 
             <div>
-              <label htmlFor="sub-semester" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="sub-semester" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Semester
               </label>
               <select
                 id="sub-semester"
                 value={semester}
                 onChange={e => setSemester(Number(e.target.value))}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
               >
                 <option value={1}>Semester 1</option>
                 <option value={2}>Semester 2</option>
@@ -246,14 +246,14 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
             </div>
 
             <div>
-              <label htmlFor="sub-section" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="sub-section" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Bagian
               </label>
               <select
                 id="sub-section"
                 value={section}
                 onChange={e => setSection(e.target.value === 'post-uts' ? 'post-uts' : 'pre-uts')}
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
               >
                 <option value="pre-uts">Pre-UTS</option>
                 <option value="post-uts">Post-UTS</option>
@@ -262,7 +262,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
           </div>
 
           <div>
-            <label htmlFor="sub-desc" className="block text-xs font-semibold text-miku-text mb-1.5">
+            <label htmlFor="sub-desc" className="block text-[13px] font-semibold text-miku-text mb-1.5">
               Deskripsi singkat
             </label>
             <textarea
@@ -271,13 +271,13 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
               onChange={e => setDescription(e.target.value)}
               rows={3}
               placeholder="Ringkasan topik mata kuliah..."
-              className="w-full px-3.5 py-2.5 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary resize-none"
+              className="w-full px-3.5 py-2.5 rounded-lg bg-miku-chip text-miku-text text-sm resize-none"
             />
           </div>
 
           <div className="space-y-3">
             <div>
-              <span className="block text-xs font-semibold text-miku-text mb-1.5">Ikon</span>
+              <span className="block text-[13px] font-semibold text-miku-text mb-1.5">Ikon</span>
               <div className="flex flex-wrap gap-1.5">
                 {ICON_OPTIONS.map(iconName => {
                   const IconComp = SUBJECT_ICON_MAP[iconName];
@@ -289,10 +289,10 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                       aria-label={`Pilih ikon ${iconName}`}
                       aria-pressed={active}
                       onClick={() => setIcon(iconName)}
-                      className={`w-10 h-10 rounded-2xl border inline-flex items-center justify-center transition-colors ${
+                      className={`miku-press w-11 h-11 rounded-lg inline-flex items-center justify-center transition-colors ${
                         active
-                          ? 'bg-miku-primary text-miku-on-primary border-miku-primary'
-                          : 'bg-miku-chip border-miku-border-strong text-miku-muted hover:text-miku-text'
+                          ? 'bg-miku-primary text-miku-on-primary'
+                          : 'bg-miku-chip text-miku-muted hover:text-miku-text hover:bg-miku-elevated'
                       }`}
                     >
                       <IconComp size={16} aria-hidden="true" />
@@ -303,7 +303,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
             </div>
 
             <div>
-              <span className="block text-xs font-semibold text-miku-text mb-1.5">Nada warna</span>
+              <span className="block text-[13px] font-semibold text-miku-text mb-1.5">Nada warna</span>
               <div className="flex flex-wrap gap-1.5">
                 {ACCENT_OPTIONS.map(colorName => {
                   const active = accent === colorName;
@@ -313,10 +313,10 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                       type="button"
                       aria-pressed={active}
                       onClick={() => setAccent(colorName)}
-                      className={`min-h-[40px] px-3.5 rounded-2xl text-xs font-mono border capitalize transition-colors ${
+                      className={`miku-press min-h-[44px] px-3.5 rounded-lg text-[13px] capitalize transition-colors ${
                         active
-                          ? 'bg-miku-primary text-miku-on-primary border-miku-primary font-bold'
-                          : 'bg-miku-chip text-miku-text border-miku-border-strong hover:bg-miku-elevated'
+                          ? 'bg-miku-primary text-miku-on-primary font-semibold'
+                          : 'bg-miku-chip text-miku-text hover:bg-miku-elevated'
                       }`}
                     >
                       {colorName}
@@ -327,14 +327,14 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
             </div>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-miku-chip border border-miku-border">
-            <label htmlFor="sub-available" className="flex items-center gap-3 text-xs sm:text-sm text-miku-text">
+          <div className="p-3.5 rounded-lg bg-miku-chip">
+            <label htmlFor="sub-available" className="flex items-center gap-3 text-sm text-miku-text">
               <input
                 id="sub-available"
                 type="checkbox"
                 checked={isAvailable}
                 onChange={e => setIsAvailable(e.target.checked)}
-                className="w-4 h-4 rounded accent-[var(--miku-primary)]"
+                className="w-5 h-5 rounded accent-[var(--miku-primary)] shrink-0"
               />
               <span>
                 <strong>Aktif dan bisa dibuka</strong> (tampilkan halaman materi, bab, dan kuis CBT)
@@ -344,7 +344,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
 
           {!isAvailable && (
             <div>
-              <label htmlFor="sub-status" className="block text-xs font-semibold text-miku-text mb-1.5">
+              <label htmlFor="sub-status" className="block text-[13px] font-semibold text-miku-text mb-1.5">
                 Label status (jika belum aktif)
               </label>
               <input
@@ -353,7 +353,7 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
                 value={statusBadge}
                 onChange={e => setStatusBadge(e.target.value)}
                 placeholder="Segera Hadir"
-                className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-miku-chip border border-miku-border-strong text-miku-text text-sm focus:border-miku-primary"
+                className="w-full min-h-[44px] px-3.5 py-2 rounded-lg bg-miku-chip text-miku-text text-sm"
               />
             </div>
           )}
@@ -363,14 +363,14 @@ export const SubjectFormModal: React.FC<SubjectFormModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={isSubmitting}
-              className="min-h-[44px] px-4 rounded-2xl border border-miku-border-strong text-miku-text text-sm font-semibold hover:bg-miku-chip transition-colors"
+              className="miku-press min-h-[44px] px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-miku-text text-sm font-semibold"
             >
               Batal
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="min-h-[44px] inline-flex items-center gap-2 px-5 rounded-2xl bg-miku-primary text-miku-on-primary font-bold text-sm hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="miku-press min-h-[44px] inline-flex items-center gap-2 px-5 rounded-lg bg-miku-primary text-miku-on-primary font-semibold text-sm hover:opacity-90 disabled:opacity-50"
             >
               {isSubmitting ? (
                 <>

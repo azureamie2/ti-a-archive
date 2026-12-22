@@ -4,7 +4,83 @@ const path = require('path');
 const fs = require('fs');
 const rateLimit = require('express-rate-limit');
 const db = require('../db/database');
-const { executeQuery, resetSandbox, getSchemaMetadata } = require('../db/restoranSandbox');
+const { getOptionalUser, requireUser } = require('../lib/userAuth');
+const {
+  awardPointsOnce,
+  awardBestScorePoints,
+  getUserProgressSummary,
+  getLeaderboard
+} = require('../lib/pointsService');
+const {
+  executeQuery,
+  resetSandbox,
+  getSchemaMetadata,
+  checkExamAnswer,
+  getUserSqlWorkspaceState,
+  saveUserSqlProgress,
+  clearUserTerminalHistory
+} = require('../db/sqlSandboxEngine');
+const { SQL_EXAM_QUESTIONS, getExamQuestionById } = require('../db/sqlExamCatalog');
+
+const VALID_SQL_MODULE_IDS = new Set([
+  'db-dasar',
+  'inner-join',
+  'left-right-join',
+  'view',
+  'subquery',
+  'troubleshooting'
+]);
+
+function escapeRegExp(str) {
+  return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+/**
+ * Generates a helpful non-spoiler concept hint from a CBT question's explanation
+ * by masking literal matches of the correct option's key phrases.
+ */
+function buildNonSpoilerCbtHint(question) {
+  const options = JSON.parse(question.options_json || '[]');
+  const correctOpt = String(options[question.correct_index] || '').trim();
+  let clue = String(question.explanation || '').trim();
+
+  if (correctOpt && clue) {
+    // Collect literal option text and sub-terms (e.g. "Definiteness (Kepastian)" -> ["Definiteness (Kepastian)", "Definiteness", "Kepastian"])
+    const rawParts = [correctOpt];
+    const parenSplit = correctOpt.split(/[()]/).map(s => s.trim()).filter(Boolean);
+    for (const part of parenSplit) {
+      if (part.length >= 3) rawParts.push(part);
+    }
+    // Sort longest first to mask full phrases cleanly
+    const uniqueParts = [...new Set(rawParts)].sort((a, b) => b.length - a.length);
+    for (const phrase of uniqueParts) {
+      if (phrase.length >= 2) {
+        const re = new RegExp(escapeRegExp(phrase), 'gi');
+        clue = clue.replace(re, '[...]');
+      }
+    }
+  }
+
+  // Pick a deterministic wrong option index to eliminate for Hint Level 2 (50/50 helper)
+  const wrongIndices = options
+    .map((_, idx) => idx)
+    .filter(idx => idx !== question.correct_index);
+  let hash = 0;
+  for (let i = 0; i < question.id.length; i++) {
+    hash = (hash * 31 + question.id.charCodeAt(i)) % 997;
+  }
+  const eliminatedOptionIndex =
+    wrongIndices.length > 0 ? wrongIndices[hash % wrongIndices.length] : -1;
+
+  return {
+    questionId: question.id,
+    subtopic: question.subtopic,
+    conceptHint: clue
+      ? `Fokus pada topik "${question.subtopic}". ${clue}`
+      : `Perhatikan kembali konsep inti pada subtopik "${question.subtopic}" dan eliminasi opsi yang bertentangan.`,
+    eliminatedOptionIndex
+  };
+}
 
 const phpLimiter = rateLimit({
   windowMs: 60 * 1000,
@@ -16,10 +92,19 @@ const phpLimiter = rateLimit({
 
 const sqlLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 60,
+  max: 120,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: 'Terlalu banyak query SQL. Silakan tunggu sebentar.' }
+});
+
+router.get('/health', (req, res) => {
+  res.json({
+    ok: true,
+    status: 'ok',
+    service: 'studyhub-ti',
+    timestamp: new Date().toISOString()
+  });
 });
 
 router.get('/subjects', (req, res) => {
@@ -91,6 +176,15 @@ router.get('/explanations/:subject', (req, res) => {
   res.json({ chapters });
 });
 
+router.get('/quiz/hint/:questionId', (req, res) => {
+  const { questionId } = req.params;
+  const q = db.prepare('SELECT * FROM questions WHERE id = ?').get(questionId);
+  if (!q) {
+    return res.status(404).json({ error: 'Soal CBT tidak ditemukan.' });
+  }
+  res.json(buildNonSpoilerCbtHint(q));
+});
+
 router.get('/quiz/:subject', (req, res) => {
   const { subject } = req.params;
   const limit = parseInt(req.query.limit, 10) || 40;
@@ -127,6 +221,7 @@ router.get('/quiz/:subject', (req, res) => {
 
 router.post('/quiz/evaluate', (req, res) => {
   const { subject_slug, answers, mode, time_spent_seconds, user_id, guest_name } = req.body;
+  const authedUser = getOptionalUser(req);
 
   if (!subject_slug || !Array.isArray(answers)) {
     return res.status(400).json({ error: 'subject_slug dan answers wajib disertakan.' });
@@ -182,13 +277,16 @@ router.post('/quiz/evaluate', (req, res) => {
     }));
 
   const sessionId = `qs_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
+  const effectiveUserId = authedUser ? authedUser.id : user_id || null;
+  const effectiveName = authedUser ? authedUser.name : guest_name || 'Tamu Mahasiswa';
+
   db.prepare(`
     INSERT INTO quiz_sessions (id, user_id, guest_name, subject_slug, mode, score, total_questions, correct_count, time_spent_seconds)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     sessionId,
-    user_id || null,
-    guest_name || 'Tamu Mahasiswa',
+    effectiveUserId,
+    effectiveName,
     subject_slug,
     mode || 'exam',
     scorePercentage,
@@ -196,6 +294,23 @@ router.post('/quiz/evaluate', (req, res) => {
     correctCount,
     time_spent_seconds || 0
   );
+
+  // Award verified leaderboard points only for authenticated users (up to 100 pts per subject)
+  let pointsReward = { awarded: false, pointsAdded: 0, totalPoints: 0 };
+  if (authedUser && scorePercentage > 0) {
+    const subjRow = db
+      .prepare('SELECT name, semester FROM subjects WHERE slug = ?')
+      .get(subject_slug);
+    pointsReward = awardBestScorePoints({
+      userId: authedUser.id,
+      sourceType: 'cbt_quiz',
+      sourceKey: subject_slug,
+      semester: subjRow?.semester || 1,
+      subjectSlug: subject_slug,
+      points: scorePercentage,
+      label: `Kuis CBT ${subjRow?.name || subject_slug} (Skor ${scorePercentage}%)`
+    });
+  }
 
   res.json({
     sessionId,
@@ -207,32 +322,204 @@ router.post('/quiz/evaluate', (req, res) => {
     totalPoints,
     timeSpentSeconds: time_spent_seconds || 0,
     weakTopics,
-    breakdown
+    breakdown,
+    leaderboardPointsAdded: pointsReward.pointsAdded,
+    leaderboardTotalPoints: pointsReward.totalPoints
   });
 });
 
-router.get('/sql/schema', (req, res) => {
-  const metadata = getSchemaMetadata();
-  res.json({ schema: metadata });
+router.get('/sql/schema', requireUser, (req, res) => {
+  const sessionId = req.query.sessionId || 'default';
+  const requestedDb = req.query.db || null;
+  const metadata = getSchemaMetadata(sessionId, requestedDb, req.user.id);
+  res.json(metadata);
 });
 
-router.post('/sql/execute', sqlLimiter, (req, res) => {
-  const { query } = req.body;
+router.get('/sql/questions', (req, res) => {
+  res.json({
+    questions: SQL_EXAM_QUESTIONS,
+    total: SQL_EXAM_QUESTIONS.length
+  });
+});
+
+router.post('/sql/execute', sqlLimiter, requireUser, (req, res) => {
+  const { query, sessionId } = req.body;
   if (!query) {
-    return res.status(400).json({ error: 'Query tidak boleh kosong.' });
+    return res.status(400).json({ success: false, error: 'Query tidak boleh kosong.' });
   }
 
-  const result = executeQuery(query);
+  const result = executeQuery(query, sessionId || 'default', req.user.id, { recordHistory: true });
+
+  let pointsAwarded = 0;
+  let totalPoints;
+  if (result.success && result.viewCreated) {
+    const reward = awardPointsOnce({
+      userId: req.user.id,
+      sourceType: 'sql_view',
+      sourceKey: 'first_view_created',
+      semester: 0,
+      subjectSlug: 'basdat',
+      points: 25,
+      label: `Membuat VIEW SQL (${result.viewCreated})`
+    });
+    pointsAwarded = reward.pointsAdded;
+    totalPoints = reward.totalPoints;
+  }
+
+  res.json({
+    ...result,
+    pointsAwarded,
+    totalPoints
+  });
+});
+
+router.post('/sql/check', sqlLimiter, requireUser, (req, res) => {
+  const { query, questionId, sessionId, fromLiveSession } = req.body;
+  const question = getExamQuestionById(questionId);
+  if (!question) {
+    return res.status(404).json({ passed: false, error: 'Soal latihan SQL tidak ditemukan.' });
+  }
+  const result = checkExamAnswer({
+    query: query || '',
+    question,
+    sessionId: sessionId || 'default',
+    userId: req.user.id,
+    fromLiveSession: Boolean(fromLiveSession)
+  });
+
+  let pointsAwarded = 0;
+  let totalPoints;
+  if (result.passed) {
+    const reward = awardPointsOnce({
+      userId: req.user.id,
+      sourceType: 'sql_exam',
+      sourceKey: `q_${question.id}`,
+      semester: 0,
+      subjectSlug: 'basdat',
+      points: question.points || 20,
+      label: `SQL Soal #${question.id}: ${question.title}`
+    });
+    pointsAwarded = reward.pointsAdded;
+    totalPoints = reward.totalPoints;
+  }
+
+  res.json({
+    ...result,
+    pointsAwarded,
+    totalPoints
+  });
+});
+
+router.post('/sql/terminal/clear', sqlLimiter, requireUser, (req, res) => {
+  clearUserTerminalHistory(req.user.id);
+  res.json({ success: true, message: 'Riwayat terminal berhasil dibersihkan.' });
+});
+
+router.post('/sql/draft', sqlLimiter, requireUser, (req, res) => {
+  const { questionId, query } = req.body || {};
+  const qNum = Number(questionId);
+  if (Number.isNaN(qNum) || qNum < 1 || qNum > 30 || typeof query !== 'string') {
+    return res.status(400).json({ error: 'questionId (1-30) dan query wajib disertakan.' });
+  }
+  const state = saveUserSqlProgress(req.user.id, {
+    drafts: { [String(qNum)]: query }
+  });
+  res.json({ success: true, savedDraftCount: Object.keys(state.drafts).length });
+});
+
+router.post('/sql/reset', sqlLimiter, requireUser, (req, res) => {
+  const { sessionId, keepActiveDb, onlyDb } = req.body || {};
+  const result = resetSandbox(sessionId || 'default', {
+    keepActiveDb: Boolean(keepActiveDb),
+    userId: req.user.id,
+    onlyDb: onlyDb || null
+  });
   res.json(result);
 });
 
-router.post('/sql/reset', sqlLimiter, (req, res) => {
-  resetSandbox();
-  res.json({ success: true, message: 'Database Restoran sandbox berhasil direset ke status awal.' });
+router.get('/progress/me', requireUser, (req, res) => {
+  const summary = getUserProgressSummary(req.user.id);
+  const sqlWorkspace = getUserSqlWorkspaceState(req.user.id);
+  res.json({
+    user: req.user,
+    ...summary,
+    sqlWorkspace
+  });
+});
+
+router.post('/progress/chapter', requireUser, (req, res) => {
+  const { chapterId } = req.body || {};
+  if (!chapterId) {
+    return res.status(400).json({ error: 'chapterId wajib disertakan.' });
+  }
+  const chapter = db
+    .prepare(
+      `SELECT e.id, e.topic_title, e.subject_slug, COALESCE(s.semester, e.semester, 1) AS semester
+       FROM explanations e
+       LEFT JOIN subjects s ON e.subject_slug = s.slug
+       WHERE e.id = ?`
+    )
+    .get(chapterId);
+
+  if (!chapter) {
+    return res.status(404).json({ error: 'Bab materi tidak ditemukan.' });
+  }
+
+  const reward = awardPointsOnce({
+    userId: req.user.id,
+    sourceType: 'chapter_read',
+    sourceKey: chapter.id,
+    semester: chapter.semester,
+    subjectSlug: chapter.subject_slug,
+    points: 25,
+    label: `Selesai Bab: ${chapter.topic_title}`
+  });
+
+  res.json({
+    success: true,
+    chapterId: chapter.id,
+    ...reward
+  });
+});
+
+router.post('/progress/sql-module', requireUser, (req, res) => {
+  const { moduleId, title } = req.body || {};
+  if (!moduleId || !VALID_SQL_MODULE_IDS.has(String(moduleId))) {
+    return res.status(400).json({ error: 'moduleId materi SQL tidak valid.' });
+  }
+
+  const reward = awardPointsOnce({
+    userId: req.user.id,
+    sourceType: 'sql_module',
+    sourceKey: String(moduleId),
+    semester: 0,
+    subjectSlug: 'basdat',
+    points: 15,
+    label: `Modul Sintaks SQL: ${String(title || moduleId).slice(0, 80)}`
+  });
+
+  res.json({
+    success: true,
+    moduleId,
+    ...reward
+  });
+});
+
+router.get('/leaderboard', (req, res) => {
+  const authedUser = getOptionalUser(req);
+  const scope = String(req.query.scope || 'all');
+  const limit = Number(req.query.limit) || 50;
+  const data = getLeaderboard({
+    scope,
+    limit,
+    currentUserId: authedUser?.id || null
+  });
+  res.json(data);
 });
 
 router.post('/php/execute', phpLimiter, (req, res) => {
-  const { code } = req.body;
+  const authedUser = getOptionalUser(req);
+  const { code, topicId, topicTitle } = req.body;
   if (!code || typeof code !== 'string') {
     return res.status(400).json({ success: false, error: 'Kode PHP tidak boleh kosong.' });
   }
@@ -317,11 +604,35 @@ router.post('/php/execute', phpLimiter, (req, res) => {
       });
     }
 
+    const succeeded = !error || !stderr;
+    let pointsAwarded = 0;
+    let totalPoints;
+
+    if (succeeded && authedUser) {
+      const cleanTopic =
+        typeof topicId === 'string' && /^[a-z0-9_-]{2,40}$/i.test(topicId.trim())
+          ? topicId.trim().toLowerCase()
+          : 'custom_php_run';
+      const reward = awardPointsOnce({
+        userId: authedUser.id,
+        sourceType: 'php_topic',
+        sourceKey: cleanTopic,
+        semester: 0,
+        subjectSlug: 'alpro',
+        points: cleanTopic === 'custom_php_run' ? 15 : 20,
+        label: `PHP Training: ${String(topicTitle || cleanTopic).slice(0, 60)}`
+      });
+      pointsAwarded = reward.pointsAdded;
+      totalPoints = reward.totalPoints;
+    }
+
     res.json({
-      success: !error || !stderr,
+      success: succeeded,
       output: stdout,
       error: stderr || (error ? error.message : null),
-      executionTimeMs
+      executionTimeMs,
+      pointsAwarded,
+      totalPoints
     });
   });
 });
