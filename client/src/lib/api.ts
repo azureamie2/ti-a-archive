@@ -136,7 +136,7 @@ export async function reportQuizQuestion(
     headers: getAuthHeaders(true),
     body: JSON.stringify({ questionId, reason })
   });
-  const data = await res.json();
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(data.error || 'Gagal mengirim laporan soal.');
   return data;
 }

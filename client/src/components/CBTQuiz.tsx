@@ -222,6 +222,19 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
     setReportError(null);
   };
 
+  useEffect(() => {
+    if (!reportTarget) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !reportSubmitting) {
+        setReportTarget(null);
+        setReportReason('');
+        setReportError(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [reportTarget, reportSubmitting]);
+
   const handleSubmitReport = async () => {
     if (!reportTarget || reportSubmitting) return;
     const trimmedReason = reportReason.trim();
@@ -989,6 +1002,7 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
               </label>
               <textarea
                 id="report-question-reason"
+                autoFocus
                 value={reportReason}
                 onChange={e => setReportReason(e.target.value)}
                 rows={4}
