@@ -8,6 +8,7 @@ client/dist
 *.db-shm
 *.db-wal
 server/data/
+server/db/data/reports.json
 .superpowers/
 .taste-skill/
 .agents/

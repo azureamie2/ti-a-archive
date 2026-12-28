@@ -121,6 +121,26 @@ export async function fetchQuizHint(questionId: string): Promise<CbtHint> {
   return data;
 }
 
+export interface QuestionReportResponse {
+  success: boolean;
+  message?: string;
+  error?: string;
+}
+
+export async function reportQuizQuestion(
+  questionId: string,
+  reason: string
+): Promise<QuestionReportResponse> {
+  const res = await fetch(`${API_BASE}/quiz/report`, {
+    method: 'POST',
+    headers: getAuthHeaders(true),
+    body: JSON.stringify({ questionId, reason })
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Gagal mengirim laporan soal.');
+  return data;
+}
+
 export async function evaluateQuiz(
   subject_slug: string,
   answers: AnswerItem[],

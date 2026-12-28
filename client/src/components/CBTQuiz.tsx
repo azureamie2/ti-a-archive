@@ -17,10 +17,18 @@ import {
   AlertCircle,
   Lightbulb,
   Scissors,
-  Trophy
+  Trophy,
+  Flag,
+  X
 } from 'lucide-react';
 import type { Question, AnswerItem, QuizEvaluationResult } from '../types';
-import { evaluateQuiz, fetchQuiz, fetchQuizHint, type CbtHint } from '../lib/api';
+import {
+  evaluateQuiz,
+  fetchQuiz,
+  fetchQuizHint,
+  reportQuizQuestion,
+  type CbtHint
+} from '../lib/api';
 import { MikuSegmentedControl, MikuStateCard } from './MikuUI';
 
 interface CBTQuizProps {
@@ -56,6 +64,11 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
   const [hintsByQuestion, setHintsByQuestion] = useState<Record<string, CbtHint>>({});
   const [hintLevels, setHintLevels] = useState<Record<string, number>>({});
   const [loadingHintId, setLoadingHintId] = useState<string | null>(null);
+  const [reportTarget, setReportTarget] = useState<Question | null>(null);
+  const [reportReason, setReportReason] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportError, setReportError] = useState<string | null>(null);
+  const [reportedQuestions, setReportedQuestions] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (mode !== 'practice') return;
@@ -193,6 +206,42 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
       // ignore hint error
     } finally {
       setLoadingHintId(null);
+    }
+  };
+
+  const openReportQuestion = (question: Question) => {
+    setReportTarget(question);
+    setReportReason('');
+    setReportError(null);
+  };
+
+  const closeReportQuestion = () => {
+    if (reportSubmitting) return;
+    setReportTarget(null);
+    setReportReason('');
+    setReportError(null);
+  };
+
+  const handleSubmitReport = async () => {
+    if (!reportTarget || reportSubmitting) return;
+    const trimmedReason = reportReason.trim();
+    if (!trimmedReason) {
+      setReportError('Tuliskan alasan laporan terlebih dahulu.');
+      return;
+    }
+    setReportSubmitting(true);
+    setReportError(null);
+    try {
+      await reportQuizQuestion(reportTarget.id, trimmedReason);
+      setReportedQuestions(prev => ({ ...prev, [reportTarget.id]: true }));
+      setReportTarget(null);
+      setReportReason('');
+    } catch (err) {
+      setReportError(
+        err instanceof Error ? err.message : 'Gagal mengirim laporan soal. Coba lagi nanti.'
+      );
+    } finally {
+      setReportSubmitting(false);
     }
   };
 
@@ -644,6 +693,22 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
             </div>
           )}
 
+          {mode === 'practice' && (
+            <button
+              type="button"
+              disabled={reportedQuestions[currentQ.id]}
+              onClick={() => openReportQuestion(currentQ)}
+              className={`miku-press min-h-[44px] inline-flex items-center gap-1.5 px-3.5 rounded-lg text-sm font-semibold transition-colors ${
+                reportedQuestions[currentQ.id]
+                  ? 'bg-miku-mint-bg text-miku-mint'
+                  : 'bg-miku-chip text-miku-text hover:bg-miku-elevated'
+              }`}
+            >
+              <Flag size={15} aria-hidden="true" />
+              <span>{reportedQuestions[currentQ.id] ? 'Dilaporkan' : 'Laporkan Soal'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             aria-pressed={!!flaggedQuestions[currentQ.id]}
@@ -884,6 +949,83 @@ export const CBTQuiz: React.FC<CBTQuizProps> = ({
           })}
         </div>
       </div>
+
+      {reportTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="report-question-title"
+          onClick={closeReportQuestion}
+        >
+          <div
+            className="w-full max-w-md rounded-lg bg-miku-solid p-5 sm:p-6 space-y-4"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 id="report-question-title" className="font-bold text-miku-text">
+                  Laporkan Soal
+                </h3>
+                <p className="text-[13px] text-miku-muted mt-0.5">
+                  {reportTarget.subtopic}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeReportQuestion}
+                aria-label="Tutup dialog laporan"
+                className="miku-press min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-lg bg-miku-chip text-miku-text hover:bg-miku-elevated"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+
+            <p className="text-sm text-miku-text line-clamp-3">{reportTarget.question_text}</p>
+
+            <div className="space-y-1.5">
+              <label htmlFor="report-question-reason" className="text-sm font-semibold text-miku-text">
+                Alasan laporan
+              </label>
+              <textarea
+                id="report-question-reason"
+                value={reportReason}
+                onChange={e => setReportReason(e.target.value)}
+                rows={4}
+                maxLength={1000}
+                placeholder="Contoh: kunci jawaban tidak sesuai dengan pembahasan."
+                className="w-full rounded-lg bg-miku-elevated text-miku-text text-sm p-3 outline-none focus:ring-1 focus:ring-miku-primary"
+              />
+            </div>
+
+            {reportError && (
+              <div role="alert" className="text-sm text-miku-error flex items-center gap-2">
+                <AlertCircle size={15} aria-hidden="true" className="shrink-0" />
+                <span>{reportError}</span>
+              </div>
+            )}
+
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={closeReportQuestion}
+                disabled={reportSubmitting}
+                className="miku-press min-h-[44px] px-4 rounded-lg bg-miku-chip hover:bg-miku-elevated text-sm font-semibold text-miku-text disabled:opacity-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitReport}
+                disabled={reportSubmitting}
+                className="miku-press min-h-[44px] px-5 rounded-lg bg-miku-primary text-miku-on-primary text-sm font-semibold hover:opacity-90 disabled:opacity-50"
+              >
+                {reportSubmitting ? 'Mengirim...' : 'Kirim Laporan'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

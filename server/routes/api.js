@@ -185,6 +185,56 @@ router.get('/quiz/hint/:questionId', (req, res) => {
   res.json(buildNonSpoilerCbtHint(q));
 });
 
+const QUESTION_REPORTS_FILE = path.join(__dirname, '..', 'db', 'data', 'reports.json');
+
+function readQuestionReports() {
+  try {
+    if (!fs.existsSync(QUESTION_REPORTS_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(QUESTION_REPORTS_FILE, 'utf8') || '[]');
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+router.post('/quiz/report', (req, res) => {
+  const { questionId, reason } = req.body || {};
+  if (!questionId || typeof questionId !== 'string') {
+    return res.status(400).json({ error: 'questionId wajib disertakan.' });
+  }
+
+  const question = db.prepare('SELECT id, subject_slug FROM questions WHERE id = ?').get(questionId);
+  if (!question) {
+    return res.status(404).json({ error: 'Soal CBT tidak ditemukan.' });
+  }
+
+  const cleanReason = typeof reason === 'string' ? reason.trim().slice(0, 1000) : '';
+  if (!cleanReason) {
+    return res.status(400).json({ error: 'Alasan laporan wajib diisi.' });
+  }
+
+  const authedUser = getOptionalUser(req);
+  const report = {
+    id: `rep_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+    questionId: question.id,
+    subjectSlug: question.subject_slug,
+    reason: cleanReason,
+    reportedBy: authedUser ? authedUser.id : null,
+    createdAt: new Date().toISOString()
+  };
+
+  try {
+    const reports = readQuestionReports();
+    reports.push(report);
+    fs.mkdirSync(path.dirname(QUESTION_REPORTS_FILE), { recursive: true });
+    fs.writeFileSync(QUESTION_REPORTS_FILE, JSON.stringify(reports, null, 2), 'utf8');
+  } catch {
+    return res.status(500).json({ error: 'Gagal menyimpan laporan soal.' });
+  }
+
+  res.status(201).json({ success: true, message: 'Laporan soal berhasil dikirim.' });
+});
+
 router.get('/quiz/:subject', (req, res) => {
   const { subject } = req.params;
   const limit = parseInt(req.query.limit, 10) || 40;
