@@ -145,6 +145,67 @@ router.delete('/questions/:id', (req, res) => {
 });
 
 // ==========================================
+// QUESTION REPORTS MANAGEMENT
+// ==========================================
+
+router.get('/reports', (req, res) => {
+  const subject = typeof req.query.subject === 'string' ? req.query.subject.trim() : '';
+  let stmt = `
+    SELECT
+      r.id,
+      r.question_id,
+      r.subject_slug,
+      r.reason,
+      r.user_id,
+      r.created_at,
+      s.name AS subject_name,
+      q.subtopic AS question_subtopic,
+      q.question_text,
+      q.code_snippet,
+      q.options_json,
+      q.correct_index,
+      q.explanation,
+      q.points,
+      u.name AS reporter_name,
+      u.nim_or_email AS reporter_nim
+    FROM question_reports r
+    LEFT JOIN subjects s ON s.slug = r.subject_slug
+    LEFT JOIN questions q ON q.id = r.question_id
+    LEFT JOIN users u ON u.id = r.user_id
+  `;
+  const params = [];
+  if (subject) {
+    stmt += ' WHERE r.subject_slug = ?';
+    params.push(subject);
+  }
+  stmt += ' ORDER BY r.created_at DESC, r.rowid DESC';
+
+  const rows = db.prepare(stmt).all(...params).map(({ options_json, ...rest }) => {
+    let options = null;
+    if (typeof options_json === 'string') {
+      try {
+        const parsed = JSON.parse(options_json);
+        if (Array.isArray(parsed)) options = parsed;
+      } catch {
+        options = null;
+      }
+    }
+    return { ...rest, options };
+  });
+
+  res.json({ reports: rows });
+});
+
+router.delete('/reports/:id', (req, res) => {
+  const { id } = req.params;
+  const result = db.prepare('DELETE FROM question_reports WHERE id = ?').run(id);
+  if (result.changes === 0) {
+    return res.status(404).json({ error: 'Laporan soal tidak ditemukan.' });
+  }
+  res.json({ success: true, message: 'Laporan soal berhasil dihapus.' });
+});
+
+// ==========================================
 // USER DATABASE MANAGEMENT
 // ==========================================
 

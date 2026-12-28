@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Users,
   HelpCircle,
+  Flag,
   Search,
   X,
   LogOut
@@ -17,6 +18,7 @@ import {
 import type { Subject, User } from '../types';
 import { getAuthToken } from '../lib/api';
 import { MikuSegmentedControl } from '../components/MikuUI';
+import { AdminReportsTab, type AdminQuestionReport } from '../components/AdminReportsTab';
 
 interface AdminPageProps {
   subjects: Subject[];
@@ -41,7 +43,12 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
   );
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'questions' | 'users'>('questions');
+  const [activeTab, setActiveTab] = useState<'questions' | 'reports' | 'users'>('questions');
+
+  const [reports, setReports] = useState<AdminQuestionReport[]>([]);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsError, setReportsError] = useState<string | null>(null);
+  const [deletingReportId, setDeletingReportId] = useState<string | null>(null);
 
   const [questions, setQuestions] = useState<any[]>([]);
   const [selectedSubject, setSelectedSubject] = useState<string>('alpro');
@@ -96,6 +103,29 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
     setAdminKey('');
     setIsAuthenticated(false);
     setAuthError(null);
+    setReports([]);
+    setReportsError(null);
+  };
+
+  const loadReports = async () => {
+    setReportsLoading(true);
+    setReportsError(null);
+    try {
+      const rRes = await fetch('/api/admin/reports', {
+        headers: getAdminHeaders()
+      });
+      const rData = await rRes.json().catch(() => ({}));
+      if (!rRes.ok) {
+        throw new Error(rData.error || 'Gagal memuat daftar laporan soal.');
+      }
+      setReports(Array.isArray(rData.reports) ? rData.reports : []);
+    } catch (err) {
+      setReportsError(
+        err instanceof Error ? err.message : 'Gagal memuat daftar laporan soal.'
+      );
+    } finally {
+      setReportsLoading(false);
+    }
   };
 
   const verifyKey = async () => {
@@ -113,6 +143,8 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         if (adminKey && adminKey.trim().length > 0) {
           localStorage.setItem('studyhub_admin_key', adminKey.trim());
         }
+
+        void loadReports();
 
         if (activeTab === 'users') {
           const uRes = await fetch('/api/admin/users', {
@@ -205,6 +237,52 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
     setCorrectIndex(q.correct_index);
     setExplanation(q.explanation || '');
     setPoints(q.points || 10);
+  };
+
+  const handleEditReportedQuestion = (report: AdminQuestionReport) => {
+    setSelectedSubject(report.subject_slug);
+    setEditingId(report.question_id);
+    setSubtopic(report.question_subtopic || '');
+    setQuestionText(report.question_text || '');
+    setCodeSnippet(report.code_snippet || '');
+    setOptions(
+      Array.isArray(report.options) && report.options.length > 0
+        ? report.options
+        : ['', '', '', '']
+    );
+    setCorrectIndex(typeof report.correct_index === 'number' ? report.correct_index : 0);
+    setExplanation(report.explanation || '');
+    setPoints(typeof report.points === 'number' ? report.points : 10);
+    setMessage({
+      text: 'Soal dari laporan dibuka di formulir edit. Simpan perubahan lalu tandai laporan selesai.',
+      type: 'success'
+    });
+    setActiveTab('questions');
+  };
+
+  const handleDeleteReport = async (id: string) => {
+    if (!window.confirm('Tandai laporan soal ini selesai dan hapus dari daftar?')) return;
+    setDeletingReportId(id);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/reports/${id}`, {
+        method: 'DELETE',
+        headers: getAdminHeaders()
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.error || 'Gagal menghapus laporan soal.');
+      }
+      setReports(prev => prev.filter(r => r.id !== id));
+      setMessage({ text: data.message || 'Laporan soal berhasil dihapus.', type: 'success' });
+    } catch (err) {
+      setMessage({
+        text: err instanceof Error ? err.message : 'Gagal menghapus laporan soal.',
+        type: 'error'
+      });
+    } finally {
+      setDeletingReportId(null);
+    }
   };
 
   const resetQuestionForm = () => {
@@ -484,9 +562,29 @@ export const AdminPage: React.FC<AdminPageProps> = ({ subjects, user, onOpenAuth
         onChange={setActiveTab}
         options={[
           { value: 'questions', label: 'Kelola Bank Soal CBT', shortLabel: 'Bank Soal', icon: <HelpCircle size={15} /> },
+          {
+            value: 'reports',
+            label: 'Laporan Soal',
+            shortLabel: 'Laporan',
+            badge: reports.length > 0 ? reports.length : undefined,
+            icon: <Flag size={15} />
+          },
           { value: 'users', label: 'Data Pengguna', shortLabel: 'Pengguna', icon: <Users size={15} /> }
         ]}
       />
+
+      {activeTab === 'reports' && (
+        <AdminReportsTab
+          reports={reports}
+          subjects={subjects}
+          loading={reportsLoading}
+          error={reportsError}
+          deletingId={deletingReportId}
+          onReload={loadReports}
+          onDeleteReport={handleDeleteReport}
+          onEditQuestion={handleEditReportedQuestion}
+        />
+      )}
 
       {activeTab === 'questions' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
