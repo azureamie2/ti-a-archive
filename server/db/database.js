@@ -138,6 +138,17 @@ db.exec(`
     ip_hash TEXT NOT NULL,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP
   );
+
+  CREATE TABLE IF NOT EXISTS question_reports (
+    id TEXT PRIMARY KEY,
+    question_id TEXT NOT NULL,
+    subject_slug TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    user_id TEXT,
+    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (question_id) REFERENCES questions (id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE SET NULL
+  );
 `);
 
 // Safe column migrations for subjects
